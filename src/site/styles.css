@@ -1,9 +1,13 @@
-@import "tailwindcss";
+/* Only this page's own files are scanned for class names. */
+@import 'tailwindcss' source(none);
+@source '../../index.html';
+@source './**/*.ts';
 
 /* TimeBuddy landing-page tokens.
  *
- * Every colour below is copied from the app's own default palettes in
- * lib/app/theme/app_colors.dart — `AppColors.defaultLight` (Indigo Cloud) for
+ * Still the look of the Flutter app, until stage 6 of docs/rewrite/plano.md
+ * redraws this page in Painel. Every colour below is copied from that app's
+ * own default palettes — `AppColors.defaultLight` (Indigo Cloud) for
  * the light set and `AppColors.defaultDark` for the dark one. Nothing here was
  * picked for the web: a landing page that invents its own indigo is a second
  * brand, and the two drift the first time either is retuned.
@@ -43,9 +47,11 @@
   --color-night: #c0c4cd; /* hourNight: 23:00-06:59 local */
 
   /* Type families — the app loads the same two through google_fonts */
-  --font-display: "Poppins", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-body: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
-    Roboto, sans-serif;
+  --font-display:
+    'Poppins', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-body:
+    'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+    sans-serif;
 
   /* Type scale, poster-scaled for a web hero */
   --text-caption: 12px;

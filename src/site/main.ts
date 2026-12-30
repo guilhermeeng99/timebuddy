@@ -1,5 +1,5 @@
-import "./styles.css";
-import { mountLiveGrid } from "./live-grid";
+import './styles.css';
+import { mountLiveGrid } from './live-grid';
 
 /**
  * The landing page's whole runtime: an old-bookmark redirect, the live grid,
@@ -9,7 +9,7 @@ import { mountLiveGrid } from "./live-grid";
 /**
  * Sends a deep link meant for the app to the app.
  *
- * Until this page existed the Flutter build was served from the Pages root, so
+ * Until this page existed the app itself was served from the Pages root, so
  * every bookmark and every link the app produced looks like
  * `…/timebuddy/#/settings` — go_router's hash strategy. Those URLs now land
  * here. Forwarding them costs three lines and is the difference between a
@@ -20,7 +20,7 @@ import { mountLiveGrid } from "./live-grid";
  */
 function forwardAppDeepLink(): boolean {
   const hash = window.location.hash;
-  if (!hash.startsWith("#/")) return false;
+  if (!hash.startsWith('#/')) return false;
   window.location.replace(`./app/${hash}`);
   return true;
 }
@@ -28,6 +28,6 @@ function forwardAppDeepLink(): boolean {
 if (!forwardAppDeepLink()) {
   mountLiveGrid();
 
-  const year = document.getElementById("year");
+  const year = document.getElementById('year');
   if (year) year.textContent = String(new Date().getFullYear());
 }

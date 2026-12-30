@@ -1,60 +1,29 @@
-# Miscellaneous
-*.class
+node_modules/
+/dist/
+*.local
 *.log
-*.pyc
-*.swp
 .DS_Store
-.atom/
-.build/
-.buildlog/
-.history
-.svn/
-.swiftpm/
-migrate_working_dir/
 
-# IntelliJ related
-*.iml
-*.ipr
-*.iws
+# Playwright
+/test-results/
+/playwright-report/
+
+# Editors. .vscode is not ignored on purpose: it may hold shared settings.
 .idea/
-
-# The .vscode folder contains launch configuration and tasks you configure in
-# VS Code which you may wish to be included in version control, so this line
-# is commented out by default.
-#.vscode/
-
-# Flutter/Dart/Pub related
-**/doc/api/
-**/ios/Flutter/.last_build_id
-.dart_tool/
-.flutter-plugins-dependencies
-.pub-cache/
-.pub/
-/build/
-# The Pages bundle the deploy workflow assembles (landing site at the root,
-# the Flutter app under app/). Built in CI, never committed; present locally
-# only if someone reproduces the assembly step by hand.
-/public/
-/coverage/
-
-# Symbolication related
-app.*.symbols
-
-# Obfuscation related
-app.*.map.json
-
-# Android Studio will place build artifacts here
-/android/app/debug
-/android/app/profile
-/android/app/release
-
-# Widget Preview related
-.widget_preview/
+*.swp
 
 # Claude Code local settings
 .claude/settings.local.json
 
-# Firebase project alias. Committed on purpose: it names the project, and the
-# project id is already public in lib/firebase_options.dart. Firebase web keys
-# identify a project, they do not authorise anything; firestore.rules does.
-# Ignoring this file would only break `firebase deploy` for everyone else.
+# Left behind by the Flutter app when this folder moves between branches. The
+# android folder matters most: a signing key can live there. Delete this block
+# once `main` is no longer the Flutter app.
+/android/
+/build/
+/coverage/
+.dart_tool/
+.flutter-plugins-dependencies
+
+# .firebaserc is committed on purpose. It names the Firebase project, and a
+# Firebase web key only identifies a project: firestore.rules is what protects
+# the data.
