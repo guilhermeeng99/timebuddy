@@ -1,0 +1,103 @@
+import { Check, ChevronDown, Copy } from 'lucide-react';
+import { type ComponentProps, type ReactNode, useState } from 'react';
+import { Button } from './controls';
+import { usePanelText } from './panel-text';
+
+interface ChoiceProps<T extends string> {
+  name: string;
+  label: string;
+  value: T;
+  options: Record<T, string>;
+  onChange: (value: T) => void;
+}
+
+/** A few options side by side: real radio buttons, so the arrows work by themselves. */
+export function Choice<T extends string>({
+  name,
+  label,
+  value,
+  options,
+  onChange,
+}: ChoiceProps<T>) {
+  const entries = Object.entries(options) as [T, string][];
+  return (
+    <fieldset>
+      <legend className="mb-1.5 font-semibold">{label}</legend>
+      <div className="flex gap-1 rounded-2xl bg-canvas p-1">
+        {entries.map(([option, title]) => (
+          <label
+            key={option}
+            className="flex min-h-10 flex-1 cursor-pointer items-center justify-center rounded-xl px-2 text-center text-[15px] text-ink-soft has-checked:bg-surface has-checked:font-semibold has-checked:text-ink has-checked:ring-[1.5px] has-checked:ring-ink has-focus-visible:outline-3 has-focus-visible:outline-action"
+          >
+            <input
+              type="radio"
+              name={name}
+              className="sr-only"
+              checked={option === value}
+              onChange={() => onChange(option)}
+            />
+            {title}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+export function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="grid gap-3 border-line border-t pt-5">
+      <h3 className="font-bold text-lg">{title}</h3>
+      {children}
+    </section>
+  );
+}
+
+export const inputLook =
+  'min-h-11 w-full rounded-2xl border-[1.5px] border-control bg-surface px-3.5 text-base text-ink';
+
+/** The browser's own list, with an arrow that keeps its distance from the edge. */
+export function Select({ children, ...props }: ComponentProps<'select'>) {
+  return (
+    <span className="relative block min-w-0 flex-1">
+      <select className={`${inputLook} appearance-none pr-10`} {...props}>
+        {children}
+      </select>
+      <ChevronDown
+        size={18}
+        aria-hidden
+        className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-ink-soft"
+      />
+    </span>
+  );
+}
+
+/** Copies and says so on the button itself, or explains when the browser refuses. */
+export function CopyButton({ value, children }: { value: string; children: ReactNode }) {
+  const text = usePanelText();
+  const [result, setResult] = useState<'copied' | 'failed' | null>(null);
+  // What was copied before is not what is on the screen any more.
+  const [copiedValue, setCopiedValue] = useState(value);
+  const shown = copiedValue === value ? result : null;
+  const copy = async () => {
+    setCopiedValue(value);
+    try {
+      await navigator.clipboard.writeText(value);
+      setResult('copied');
+    } catch {
+      setResult('failed');
+    }
+  };
+  return (
+    <div>
+      <Button look="solid" onClick={copy}>
+        {shown === 'copied' ? <Check size={18} aria-hidden /> : <Copy size={18} aria-hidden />}
+        {shown === 'copied' ? text.share.copied : children}
+      </Button>
+      <p role="status" className="mt-2 text-ink-soft text-sm empty:hidden">
+        {shown === 'failed' && text.share.copyFailed}
+        {shown === 'copied' && <span className="sr-only">{text.share.copied}</span>}
+      </p>
+    </div>
+  );
+}

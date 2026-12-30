@@ -1,8 +1,120 @@
-/** The reference dictionary: its shape is what every other language must fill. */
+import type { AddProblem } from '../board/board';
+import type { HourBand } from '../time/band';
+
+/** Joins names the way people say them: "a, b and c". */
+export const list = (names: string[]): string =>
+  names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
+
+/**
+ * The reference dictionary: its shape is what every other language must fill. The texts
+ * of the panels are in panels.en.ts.
+ */
 export const en = {
-  app: {
-    comingTitle: 'The new TimeBuddy starts here',
-    comingBody: 'This screen is still being built. Your cities will show up here.',
+  close: 'Close',
+  cancel: 'Cancel',
+
+  bar: {
+    share: 'Share',
+    settings: 'Settings',
+  },
+
+  ask: {
+    label: 'Type a city, or a time and a city',
+    placeholder: 'A city, or 3pm in Lisbon',
+    clear: 'Clear',
+    options: 'Suggestions',
+    moment: (time: string, city: string) => `See ${time} in ${city}`,
+    momentHere: (time: string, day: string, home: string) => `${time}, ${day}, in ${home}`,
+    add: (city: string) => `Add ${city}`,
+    show: (city: string) => `Go to ${city}`,
+    alreadyThere: 'Already on your board',
+    now: 'Back to now',
+    nothing: (typed: string) =>
+      `Nothing found for “${typed}”. Try a city, a country or “3pm in Lisbon”.`,
+    impossible: (typed: string) => `“${typed}” does not exist. Check the time or the date.`,
+  },
+
+  summary: {
+    alone: 'Add a city to compare the hours.',
+    shared: (spans: string[], home: string) => `Everyone can talk ${list(spans)}, ${home} time.`,
+    span: (from: string, until: string) => `from ${from} to ${until}`,
+    wholeDay: 'all day',
+    best: (from: string, until: string, count: number, total: number) =>
+      `No hour works for everyone. The best is from ${from} to ${until}, with ${count} of ${total} cities.`,
+    noneAtAll: 'No hour of this day works for two cities at once.',
+    works: (time: string, home: string) => `At ${time} in ${home}, everyone can talk.`,
+    fails: (time: string, home: string, cities: string[]) =>
+      `At ${time} in ${home}, it is off hours in ${list(cities)}.`,
+    moreCities: (count: number) => `${count} more`,
+  },
+
+  day: {
+    label: 'Day on the board',
+    previous: 'Previous day',
+    next: 'Next day',
+    today: 'Today',
+    backToNow: 'Back to now',
+    limit: 'The board goes ten years to each side.',
+    pick: 'Pick a date',
+    delta: { yesterday: 'yesterday', today: 'today', tomorrow: 'tomorrow' },
+  },
+
+  board: {
+    label: 'Your cities',
+    hoursOf: (city: string) => `Hours of ${city}`,
+    ruler: (city: string) => `Hour to compare, in ${city}`,
+    home: 'your city',
+    band: {
+      work: 'working hours',
+      edge: 'almost working hours',
+      off: 'off hours',
+      night: 'late night',
+    } satisfies Record<HourBand, string>,
+    hour: (hour: string, band: string) => `${hour}, ${band}`,
+    shared: 'works for everyone',
+    now: 'now',
+    open: (city: string) => `${city}: details and options`,
+    sameHour: 'same time',
+    clockChange: (days: number) =>
+      days === 0
+        ? 'clock changes today'
+        : days === 1
+          ? 'clock changes tomorrow'
+          : `clock changes in ${days} days`,
+    unknownZone: 'This time zone is not in our table. Pick the city again.',
+    doubtful: 'Your browser shows another time here. Check before you trust it.',
+    visitor: 'Not on your board',
+    addVisitor: 'Add',
+    unknownHome: 'We do not know the time zone of your city, so the hours at the top are in UTC.',
+    empty: 'Which cities do you talk to?',
+    emptyHint: 'Type one at the top, or start with one of these:',
+    skipped: (time: string, city: string) =>
+      `The clock in ${city} jumps over ${time} on that day. This is the hour right after.`,
+    twice: (time: string, city: string) =>
+      `${time} happens twice in ${city} on that day. This is the first one.`,
+    seeSecond: 'See the second',
+  },
+
+  notice: {
+    removed: (city: string) => `${city} left the board.`,
+    undo: 'Undo',
+    added: (city: string) => `${city} is on the board.`,
+    problem: {
+      'already-there': (city: string) => `${city} is already on your board.`,
+      full: () => 'The board already has 20 cities. Remove one to add another.',
+    } satisfies Record<AddProblem, (city: string) => string>,
+    unsaved:
+      'This browser is not letting us save. Your cities will be gone when you close the tab.',
+    savedShared: (count: number) =>
+      count === 1 ? 'One city joined your board.' : `${count} cities joined your board.`,
+    nothingNew: 'Your board already had all of them.',
+  },
+
+  preview: {
+    title: 'Somebody shared these cities with you',
+    body: 'Your own board is safe. This one is only a preview.',
+    save: 'Add to my board',
+    leave: 'Go to my board',
   },
 };
 

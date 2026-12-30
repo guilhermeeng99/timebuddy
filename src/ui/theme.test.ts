@@ -14,6 +14,8 @@ const PAIRS: readonly [token: string, on: string, minimum: number][] = [
   ['ink-soft', 'canvas', TEXT],
   ['ink-soft', 'surface', TEXT],
   ['on-bar', 'bar', TEXT],
+  // The notice at the foot of the screen, and the handle on the ruler.
+  ['canvas', 'ink', TEXT],
   ['action', 'canvas', TEXT],
   ['action', 'surface', TEXT],
   ['on-action', 'action', TEXT],

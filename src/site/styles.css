@@ -1,4 +1,4 @@
-@import '@fontsource-variable/hanken-grotesk';
+@import '../ui/font.css';
 /* Only the reset and one utility come from Tailwind here. The page is drawn by hand
  * below, because almost nothing in it repeats. */
 @import 'tailwindcss' source(none);

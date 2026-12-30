@@ -1,0 +1,341 @@
+/* The board: a ruler, one line of dots per city, and two hands crossing them all.
+ * Every horizontal position is a percentage of the day, so a day of 23 or 25 hours
+ * and a city half an hour off need nothing special. */
+@layer components {
+  .board-card {
+    --casing: var(--canvas);
+    --label: 0px;
+    --row: 60px;
+    /* Where the ruler begins: below the date on a phone, beside it on a wide screen. */
+    --ruler: 44px;
+    container-type: inline-size;
+    margin-inline: -16px;
+  }
+
+  .board-scroll {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--control) transparent;
+  }
+
+  .board {
+    --hour: 46px;
+    position: relative;
+    width: calc(24 * var(--hour));
+    margin-inline: 16px;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  /* On a phone the label sits above its hours and stays put while they scroll. */
+  .board-label {
+    position: sticky;
+    left: 16px;
+    z-index: 4;
+    width: calc(100cqw - 32px);
+  }
+
+  /* The hands pass behind the hours, never through a name. */
+  .board-unknown {
+    background: var(--casing);
+  }
+
+  .board-label-text {
+    justify-self: start;
+    max-width: 100%;
+    background: var(--casing);
+  }
+
+  .board-track {
+    position: relative;
+    height: var(--row);
+    overflow: hidden;
+    cursor: ew-resize;
+  }
+
+  .board-ruler-track {
+    height: 44px;
+    overflow: visible;
+    touch-action: none;
+  }
+
+  .board-ruler-number,
+  .board-hour {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    display: grid;
+    place-items: center;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .board-ruler-number {
+    font-size: 13.5px;
+    color: var(--ink-soft);
+  }
+
+  .board-shared {
+    position: absolute;
+    top: 8px;
+    bottom: 8px;
+    overflow: hidden;
+    border-radius: 9px;
+    background: var(--shared-hour);
+  }
+
+  .board-shared .board-ruler-number {
+    color: var(--on-shared-hour);
+    font-weight: 720;
+  }
+
+  .board-hours {
+    z-index: 2;
+  }
+
+  .board-dot {
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    font-size: 0;
+    line-height: 1;
+    font-weight: 660;
+    transition:
+      width 0.12s,
+      height 0.12s;
+  }
+
+  /* On a small laptop the hours get narrower than the disc, and it gives way. */
+  .board-dot-work {
+    width: min(38px, var(--hour) - 2px);
+    height: min(38px, var(--hour) - 2px);
+    font-size: 15.5px;
+    background: var(--band-work);
+    color: var(--on-band-work);
+  }
+
+  .board-dot-edge {
+    width: 28px;
+    height: 28px;
+    font-size: 13.5px;
+    background: var(--band-edge);
+    color: var(--on-band-edge);
+  }
+
+  .board-dot-off {
+    width: 9px;
+    height: 9px;
+    background: var(--band-off);
+  }
+
+  .board-dot-night {
+    width: 9px;
+    height: 9px;
+    background: var(--casing);
+    box-shadow: inset 0 0 0 1.6px var(--band-night);
+  }
+
+  /* The hour of a small dot shows when it is the current one, or under the mouse. */
+  .board-dot-open {
+    width: 28px;
+    height: 28px;
+    font-size: 13.5px;
+    background: var(--casing);
+    color: var(--ink);
+    box-shadow: inset 0 0 0 1.6px var(--band-night);
+  }
+
+  @media (hover: hover) {
+    .board-hour:hover .board-dot-off,
+    .board-hour:hover .board-dot-night {
+      width: 28px;
+      height: 28px;
+      font-size: 13.5px;
+      background: var(--casing);
+      color: var(--ink);
+      box-shadow: inset 0 0 0 1.6px var(--band-night);
+    }
+  }
+
+  /* A disc cut by the edge of the day would cut its number too. */
+  .board-hour-cut .board-dot {
+    font-size: 0 !important;
+  }
+
+  .board-midnight {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    z-index: 1;
+    border-left: 1.5px solid var(--line);
+    padding-left: 4px;
+    font-size: 11.5px;
+    font-weight: 600;
+    line-height: 11px;
+    color: var(--ink-soft);
+    white-space: nowrap;
+    pointer-events: none;
+  }
+
+  .board-midnight span {
+    background: var(--casing);
+  }
+
+  .board-hands {
+    position: absolute;
+    inset: 0 0 0 var(--label);
+    z-index: 1;
+    pointer-events: none;
+  }
+
+  .board-hand {
+    position: absolute;
+    bottom: 0;
+    transform: translateX(-50%);
+  }
+
+  .board-hand-now {
+    top: calc(var(--ruler) + 40px);
+    width: 2px;
+    background: var(--now);
+    box-shadow: 0 0 0 1.5px var(--casing);
+  }
+
+  .board-hand-chosen {
+    top: calc(var(--ruler) + 22px);
+    width: 3px;
+    background: var(--ink);
+    box-shadow: 0 0 0 1.5px var(--casing);
+  }
+
+  .board-handle {
+    position: absolute;
+    top: 0;
+    z-index: 3;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    transform: translateX(-50%);
+    border-radius: 22px;
+  }
+
+  /* At the foot of the ruler, so it does not cover the number of the hour. */
+  .board-handle-now span {
+    align-self: end;
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+    background: var(--now);
+    box-shadow: 0 0 0 2.5px var(--casing);
+  }
+
+  .board-handle-chosen {
+    width: max-content;
+    min-width: 58px;
+  }
+
+  .board-handle-chosen span {
+    padding-inline: 10px;
+    border-radius: 9px;
+    background: var(--ink);
+    color: var(--canvas);
+    font-size: 14px;
+    font-weight: 650;
+    line-height: 28px;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Room for the label beside the hours. */
+  @media (min-width: 720px) {
+    .board-card {
+      --casing: var(--surface);
+      --label: 310px;
+      --ruler: 0px;
+      margin-inline: 0;
+      border-radius: 24px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+    }
+
+    .board-scroll {
+      border-radius: 24px;
+      padding-block: 14px;
+    }
+
+    .board {
+      --hour: max(33px, (100cqw - var(--label) - 22px) / 24);
+      width: auto;
+      min-width: calc(var(--label) + 24 * 33px);
+      margin-inline: 0 20px;
+    }
+
+    .board-line {
+      display: grid;
+      grid-template-columns: var(--label) minmax(0, 1fr);
+      align-items: center;
+    }
+
+    .board-label {
+      left: 0;
+      width: var(--label);
+      padding-inline: 20px;
+      background: var(--surface);
+    }
+
+    .board-row {
+      margin-top: 2px;
+    }
+  }
+
+  .board-legend .board-dot {
+    --casing: var(--canvas);
+    font-size: 0;
+  }
+
+  .board-legend .board-dot-work {
+    width: 20px;
+    height: 20px;
+  }
+
+  .board-legend .board-dot-edge {
+    width: 15px;
+    height: 15px;
+  }
+
+  .dialog {
+    width: 100%;
+    max-width: 480px;
+    max-height: min(92dvh, 860px);
+    margin: auto auto 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-radius: 26px 26px 0 0;
+    background: var(--surface);
+    color: var(--ink);
+    transition:
+      transform 0.18s ease-out,
+      opacity 0.18s ease-out;
+
+    @starting-style {
+      transform: translateY(24px);
+      opacity: 0;
+    }
+
+    &::backdrop {
+      background: color-mix(in srgb, var(--ink) 45%, transparent);
+    }
+  }
+
+  [data-theme='dark'] .dialog::backdrop {
+    background: color-mix(in srgb, var(--canvas) 72%, transparent);
+  }
+
+  @media (min-width: 560px) {
+    .dialog {
+      margin: auto;
+      border-radius: 26px;
+    }
+  }
+}

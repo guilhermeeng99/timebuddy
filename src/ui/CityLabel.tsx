@@ -1,0 +1,128 @@
+import { TriangleAlert } from 'lucide-react';
+import { type SavedCity, savedCountry, savedName } from '../board/board';
+import { daysBetween } from '../time/dates';
+import { formatClock, formatDifference } from '../time/format';
+import { zones } from '../time/zone-table';
+import { DAY } from '../time/zones';
+import {
+  useGridZone,
+  useInstant,
+  useLanguage,
+  usePreferences,
+  useServices,
+  useText,
+  useToday,
+  useView,
+} from './services';
+
+/** How far ahead a clock change is worth a line on the board. */
+const WARNING_DAYS = 14;
+
+interface CityLabelProps {
+  city: SavedCity;
+  isHome: boolean;
+  isDoubtful: boolean;
+}
+
+/** Everything about a city except its hours: name, place, clock and warnings. */
+export function CityLabel({ city, isHome, isDoubtful }: CityLabelProps) {
+  const text = useText();
+  const language = useLanguage();
+  const { view } = useServices();
+  const name = savedName(city, language);
+  const isKnown = zones.has(city.zoneId);
+  return (
+    <div className="board-label grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 py-1.5">
+      <div className="board-label-text">
+        <button
+          type="button"
+          id={rowId(city.key)}
+          aria-label={text.board.open(city.nickname ? `${city.nickname}, ${name}` : name)}
+          // The whole label opens it, not only the letters of the name.
+          className="block max-w-full truncate text-left font-semibold text-[17px] leading-tight after:absolute after:inset-0 after:content-[''] hover:underline"
+          onClick={() => view.setState({ panel: { kind: 'city', key: city.key } })}
+        >
+          {city.nickname ?? name}
+        </button>
+        <Place city={city} name={name} isHome={isHome} isKnown={isKnown} />
+        {isKnown && <ClockChangeWarning zoneId={city.zoneId} />}
+        {isDoubtful && <Warning>{text.board.doubtful}</Warning>}
+      </div>
+      {isKnown && <RowClock zoneId={city.zoneId} />}
+    </div>
+  );
+}
+
+export const rowId = (key: string) => `city-${key}`;
+
+function Warning({ children }: { children: string }) {
+  return (
+    <p className="mt-0.5 flex items-start gap-1 text-[13px] text-ink leading-snug">
+      <TriangleAlert size={14} className="mt-0.5 shrink-0" aria-hidden />
+      {children}
+    </p>
+  );
+}
+
+interface PlaceProps {
+  city: SavedCity;
+  name: string;
+  isHome: boolean;
+  isKnown: boolean;
+}
+
+/** "Portugal, +3h". The difference belongs to the moment on the screen (rule 2). */
+function Place({ city, name, isHome, isKnown }: PlaceProps) {
+  const text = useText();
+  const language = useLanguage();
+  const homeZone = useGridZone();
+  const instant = useInstant();
+  const country = savedCountry(city, language);
+  const difference = () =>
+    formatDifference(zones.offsetAt(city.zoneId, instant) - zones.offsetAt(homeZone, instant)) ??
+    text.board.sameHour;
+  const isPreview = useView((view) => view.preview !== null);
+  const role = isHome ? (isPreview ? null : text.board.home) : isKnown ? difference() : null;
+  const parts = [city.nickname ? name : country === name ? null : country, role];
+  return (
+    <p className="truncate text-[13.5px] text-ink-soft leading-snug">
+      {parts.filter(Boolean).join(', ')}
+    </p>
+  );
+}
+
+function RowClock({ zoneId }: { zoneId: string }) {
+  const text = useText();
+  const homeZone = useGridZone();
+  const instant = useInstant();
+  const { clock, showSeconds } = usePreferences();
+  const { moment } = useServices();
+  const local = zones.localAt(zoneId, instant);
+  const days = daysBetween(zones.localAt(homeZone, instant), local);
+  const isLive = moment.chosen() === null;
+  const [time, half] = formatClock(local, clock, showSeconds && isLive).split(' ');
+  return (
+    <div className="board-label-text text-right">
+      <p className="font-semibold text-[27px] tabular-nums leading-none tracking-tight">
+        {time}
+        {half && <span className="ml-1 text-[13px] tracking-normal">{half}</span>}
+      </p>
+      {days !== 0 && (
+        <p className="mt-1 text-[13px] text-ink-soft leading-none">
+          {days < 0 ? text.day.delta.yesterday : text.day.delta.tomorrow}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function ClockChangeWarning({ zoneId }: { zoneId: string }) {
+  const text = useText();
+  const today = useToday();
+  const homeZone = useGridZone();
+  const { start } = zones.dayBounds(homeZone, today);
+  const change = zones.changesBetween(zoneId, start, start + WARNING_DAYS * DAY)[0];
+  if (!change) return null;
+  const days = daysBetween(zones.localAt(zoneId, start), zones.localAt(zoneId, change.at));
+  return <Warning>{text.board.clockChange(Math.max(0, days))}</Warning>;
+}

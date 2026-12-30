@@ -1,9 +1,4 @@
-import { en, type Messages } from './en';
-import { ptBR } from './pt-BR';
-
 export type Language = 'en' | 'pt-BR';
-
-export const messages: Record<Language, Messages> = { en, 'pt-BR': ptBR };
 
 /**
  * Picks the app's language from the browser's list, which is in order of

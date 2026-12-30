@@ -1,8 +1,9 @@
-@import '@fontsource-variable/hanken-grotesk';
+@import './font.css';
 /* Only the app's own files are scanned for class names. Left to itself, Tailwind
  * reads the whole repository and turns words from the docs into CSS. */
 @import 'tailwindcss' source(none);
 @import './tokens.css';
+@import './board.css';
 @source '../../app/index.html';
 @source './**/*.tsx';
 
