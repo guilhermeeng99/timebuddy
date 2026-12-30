@@ -1,15 +1,33 @@
 /** Words the box understands, already without accents or capitals. Both languages always. */
 
-export const NOW = ['agora', 'now'];
+export const NOW = [
+  'agora',
+  'now',
+  'que horas sao',
+  'que hora e',
+  'what time is it',
+  'what is the time',
+  "what's the time",
+];
 
-export const NAMED_TIMES: Record<string, number> = {
-  'meio dia': 12,
-  meiodia: 12,
-  noon: 12,
-  midday: 12,
-  'meia noite': 0,
-  meianoite: 0,
-  midnight: 0,
+/** Turn "Wednesday" into the one that is not today. */
+export const NEXT = ['proxima', 'proximo', 'next', 'que vem'];
+
+const HALF_PAST_NOON = { hour: 12, minute: 30 };
+const NOON = { hour: 12, minute: 0 };
+const MIDNIGHT = { hour: 0, minute: 0 };
+
+/** Longer ones first, because the first that fits wins. */
+export const NAMED_TIMES: Record<string, { hour: number; minute: number }> = {
+  'meio dia e meia': HALF_PAST_NOON,
+  'meio dia e meio': HALF_PAST_NOON,
+  'meio dia': NOON,
+  meiodia: NOON,
+  noon: NOON,
+  midday: NOON,
+  'meia noite': MIDNIGHT,
+  meianoite: MIDNIGHT,
+  midnight: MIDNIGHT,
 };
 
 /** Days from today. Longer ones first: "depois de amanha" holds "amanha". */
@@ -24,7 +42,7 @@ export const NAMED_DAYS: [string, number][] = [
   ['yesterday', -1],
 ];
 
-/** 0 is Sunday. No short forms: "sat" and "mon" also begin the names of places. */
+/** 0 is Sunday. */
 export const WEEKDAYS: Record<string, number> = {
   domingo: 0,
   segunda: 1,
@@ -40,6 +58,26 @@ export const WEEKDAYS: Record<string, number> = {
   thursday: 4,
   friday: 5,
   saturday: 6,
+};
+
+/** They also begin the names of places, so they count only beside a time. */
+export const SHORT_WEEKDAYS: Record<string, number> = {
+  dom: 0,
+  seg: 1,
+  ter: 2,
+  qua: 3,
+  qui: 4,
+  sex: 5,
+  sab: 6,
+  sun: 0,
+  mon: 1,
+  tue: 2,
+  tues: 2,
+  wed: 3,
+  thu: 4,
+  thurs: 4,
+  fri: 5,
+  sat: 6,
 };
 
 export const MONTHS: Record<string, number> = {
@@ -89,12 +127,8 @@ export const MONTHS: Record<string, number> = {
 
 /** Dropped only from the ends of what is left: "Rio de Janeiro" keeps its "de". */
 export const FILLERS = [
-  'que horas sao',
-  'que hora e',
   'quando forem',
   'quando for',
-  'what time is it',
-  'what is the time',
   'when it is',
   'em',
   'no',
