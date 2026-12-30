@@ -53,14 +53,18 @@ const formatters = new Map<string, Intl.DateTimeFormat>();
  */
 export function formatDate(
   { year, month, day }: CalendarDate,
-  language: string,
+  locale: string,
   style: keyof typeof DATE_STYLES,
 ): string {
-  const key = `${language} ${style}`;
+  const key = `${locale} ${style}`;
   let formatter = formatters.get(key);
   if (!formatter) {
-    formatter = new Intl.DateTimeFormat(language, { ...DATE_STYLES[style], timeZone: 'UTC' });
+    formatter = new Intl.DateTimeFormat(locale, { ...DATE_STYLES[style], timeZone: 'UTC' });
     formatters.set(key, formatter);
   }
   return formatter.format(Date.UTC(year, month - 1, day)).replaceAll('.', '');
 }
+
+/** Whether 3/4 is 4 March there, as in the United States, or 3 April. */
+export const readsMonthFirst = (locale: string): boolean =>
+  new Intl.DateTimeFormat(locale).formatToParts(0)[0]?.type === 'month';

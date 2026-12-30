@@ -9,7 +9,7 @@ import {
   weekdayOf,
 } from './dates';
 import cases from './fixtures/flutter-cases.json';
-import { formatClock, formatDate, formatDifference, formatOffset } from './format';
+import { formatClock, formatDate, formatDifference, formatOffset, readsMonthFirst } from './format';
 import { zones } from './zone-table';
 
 const withRealMinus = (text: string | null) => text?.replace('-', '−') ?? null;
@@ -78,4 +78,8 @@ describe('dates', () => {
     const early = dateLimits(zones, { year: 2026, month: 1, day: 1 });
     expect(toIsoDate(early.first)).toBe('2016-01-03');
   });
+});
+
+it('knows who writes the month first', () => {
+  expect(['en-US', 'en-GB', 'pt-BR', 'en-AU'].filter(readsMonthFirst)).toEqual(['en-US']);
 });
