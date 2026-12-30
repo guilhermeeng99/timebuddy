@@ -19,6 +19,7 @@ node_modules/
 # android folder matters most: a signing key can live there. Delete this block
 # once `main` is no longer the Flutter app.
 /android/
+/site/
 /build/
 /coverage/
 .dart_tool/

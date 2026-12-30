@@ -12,6 +12,7 @@ branch**; what replaces it arrives in stages.
 
 | Stage | What it brings | State |
 | ----- | -------------- | ----- |
+| 0 | On `main`: newer zone rules in the Flutter app, then the tag `flutter-final` | pending, needed before 6 |
 | 1 | Project, landing page moved in, empty app, checks | done |
 | 2 | `src/time/`: zone table, resolver, hour bands, formats | next |
 | 3 | `src/cities/`, `src/board/`, `src/preferences/`, import of old data | |
@@ -59,17 +60,24 @@ src/
   share/              link, copy as text, calendar
   ui/                 the screen, and the design tokens in theme.css
   i18n/               en.ts and pt-BR.ts
+scripts/              generators for the zone table and the city catalog
 tests/e2e/            Playwright, against the built site
 docs/specs/           one contract per feature
 ```
 
 A folder appears when its stage starts. Do not create it empty.
 
+`index.html` and `src/site/` came over unchanged from the Flutter days. Until
+stage 6 redraws them they are exempt from the time, colour, font and text rules
+below, so do not copy from them.
+
 ### Dependencies between folders
 
 * **Only `src/ui/` may import React.** `time`, `cities`, `board`, `preferences`,
   `sync` and `share` are plain TypeScript, so the interface can be replaced
-  without touching a rule. Biome fails the build on a React import in them.
+  without touching a rule. They never import from `src/ui/` either, and a store in
+  them comes from `zustand/vanilla`: plain `zustand` brings React along. Biome
+  fails the build on all three.
 * **Only `src/sync/` may import Firebase**, and only through a dynamic
   `import()`: someone without an account never downloads it.
 * **Only `src/time/` may do time zone maths.** Everything else asks it and shows
@@ -121,8 +129,7 @@ cite them by number, so do not renumber them.
    same time tomorrow. Build the target from its calendar fields and resolve it.
 4. **Never read the wall clock outside `src/time/`.** No `Date.now()` and no bare
    `new Date()` in rules or components: the current instant is passed in, so a
-   test can choose it. `src/site/` predates this rule and is exempt until stage 6
-   redraws it.
+   test can choose it.
 5. **A zone id that does not resolve is kept and flagged**, never dropped and
    never replaced by another zone. The person is offered the choice of a new one.
    A plausible clock that belongs to somewhere else is the worst answer possible.
@@ -137,10 +144,12 @@ cite them by number, so do not renumber them.
    refuses instants outside its range instead of guessing. The browser is used
    only to name the visitor's zone and, when the table is older than 30 days, to
    cross-check it.
-9. **Every zone id goes through the table's lookup before it is saved or
-   compared.** Browsers still return old names (`Asia/Calcutta`), and two
-   spellings of one clock must not look like two clocks. Aliases come from the
-   IANA files, never from a list kept by hand.
+9. **Save a zone id as it came, once the table knows it.** Browsers still return
+   old names (`Asia/Calcutta`), so resolve spellings only when comparing, and only
+   through the link pairs in the IANA files, never a list kept by hand. Never save
+   or compare by the table's own grouping (`canonical` in the prototype): it joins
+   zones that merely behave alike, which turns Berlin into Ceuta and makes London
+   and Lisbon one city, and the groups change with every release.
 
 Name the time you mean: `utcInstant`, `localHour`, `zoneId`. A bare `time` or
 `date` is a bug waiting to happen here.
@@ -152,7 +161,9 @@ Name the time you mean: `utcInstant`, `localHour`, `zoneId`. A bare `time` or
 People already have boards saved by the Flutter app, in the browser and in
 Firestore. Losing one silently is the failure this section prevents.
 
-* **The old data is read, never written.** Browser keys start with
+* **The old data is read, never written, and deleted only when the person signs
+  out or deletes the account.** Then it goes together with the new keys, or the
+  import would bring the previous person's board back. Browser keys start with
   `flutter.timebuddy.`; the Firestore documents are `users/{uid}/settings/board`
   and `users/{uid}/settings/preferences`. A Flutter tab left open rewrites them
   whole, so anything new stored there can vanish.
@@ -179,7 +190,8 @@ Firestore. Losing one silently is the failure this section prevents.
 * **Colours come from the tokens** in `src/ui/theme.css`, never as a hex value in
   a component. Yellow means only "works for everyone" and red only "now".
 * **A band is never told by colour alone.** Size and fill carry it too.
-* Text contrast is at least 4.5:1 and meaningful shapes 3:1, in both themes.
+* Text contrast is at least 4.5:1, in both themes. A dot or mark without text
+  reaches 3:1; a filled shape that carries text is measured by that text.
   `src/ui/theme.test.ts` measures the pairs; add the pair when you add a token.
 * Everything works by keyboard and by touch, and nothing scrolls sideways at
   320 px except the hours themselves.

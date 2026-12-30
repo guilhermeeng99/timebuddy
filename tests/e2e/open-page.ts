@@ -34,10 +34,13 @@ export async function expectAccessible(page: Page): Promise<void> {
 }
 
 export async function expectNoSidewaysScroll(page: Page): Promise<void> {
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-  );
-  expect(overflow).toBe(0);
+  const { content, visible } = await page.evaluate(() => ({
+    content: document.documentElement.scrollWidth,
+    visible: document.documentElement.clientWidth,
+  }));
+  // Without the viewport tag a phone lays the page out wider and shrinks it.
+  expect(visible).toBe(page.viewportSize()?.width);
+  expect(content).toBe(visible);
 }
 
 export { expect };

@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import css from './theme.css?raw';
 
-/** WCAG 2.2 AA: 4.5 for text, 3 for a shape that carries meaning. */
+/**
+ * WCAG 2.2 AA: 4.5 for text, 3 for a mark that carries meaning without text. A
+ * filled shape with text on it (band-edge, shared-hour) is measured by the text.
+ */
 const TEXT = 4.5;
 const SHAPE = 3;
 
@@ -28,10 +31,18 @@ const PAIRS: readonly [token: string, on: string, minimum: number][] = [
   ['band-night', 'surface', SHAPE],
 ];
 
+/**
+ * Strict on purpose. A block that is not found, or a colour written another way,
+ * would otherwise fall back to the light value and pass as a good dark one.
+ */
 function tokensIn(selector: string): Map<string, string> {
-  const block = css.split(`${selector} {`)[1]?.split('\n}')[0] ?? '';
+  const block = css.split(`${selector} {`)[1]?.split('\n}')[0];
+  if (!block) throw new Error(`theme.css has no ${selector} block`);
   return new Map(
-    [...block.matchAll(/--([\w-]+): (#[\da-f]{6});/g)].map((m) => [m[1] ?? '', m[2] ?? '']),
+    [...block.matchAll(/--([\w-]+): ([^;]+);/g)].map(([, name = '', value = '']) => {
+      if (!/^#[\da-f]{6}$/.test(value)) throw new Error(`--${name} is not a six-digit hex`);
+      return [name, value];
+    }),
   );
 }
 

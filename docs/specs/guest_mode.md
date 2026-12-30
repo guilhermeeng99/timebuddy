@@ -23,7 +23,7 @@ GuestSession {
 }
 ```
 
-`GuestSession` is a `ChangeNotifier` over [`LocalStore`](../../lib/core/storage/local_store.dart)
+`GuestSession` is a `ChangeNotifier` over `LocalStore`
 registered as a singleton, and it is what `AppRouter` merges into its
 `refreshListenable` alongside `AuthBloc`.
 

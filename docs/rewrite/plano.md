@@ -93,7 +93,7 @@ As regras de tempo do `CLAUDE.md` seguem iguais, com quatro ajustes:
 - Um dia pode ter de 21 a 27 horas, ou nem existir, como 30/12/2011 em Samoa. O código atual para em 26 horas; esse limite sai.
 - Os apelidos de fuso saem dos arquivos da IANA, não de uma lista mantida à mão.
 - Uma cidade cujo fuso a tabela não conhece nunca é apagada: fica no lugar, marcada, com a opção de trocar o fuso.
-- O navegador pode devolver o nome antigo de um fuso (`Asia/Calcutta`). Todo nome passa pela tabela antes de ser salvo ou comparado.
+- O navegador pode devolver o nome antigo de um fuso (`Asia/Calcutta`). Todo nome é conferido na tabela e salvo como veio; as grafias só se juntam na hora de comparar, pelos pares de apelidos da IANA. O agrupamento interno da tabela não serve para isso: nele, Berlim vira Ceuta, e Londres e Lisboa viram a mesma cidade.
 
 ## 4. Conta e dados salvos
 
@@ -120,6 +120,8 @@ Na primeira vez em que abre, o app novo lê o que o Flutter deixou no navegador 
 | `flutter.timebuddy.board.v1` | quadro |
 | `flutter.timebuddy.preferences.v1` | preferências |
 | `flutter.timebuddy.guest.v1` | marca de quem usa sem conta; sem ela, o app procura uma sessão do Google |
+| `flutter.timebuddy.dirty.board`, `flutter.timebuddy.dirty.preferences` | marcas de envio pendente |
+| `flutter.timebuddy.auth.webRedirect.v1` | marca de uma entrada no Google pela metade |
 
 Os valores precisam de dois `JSON.parse`. As regras:
 
@@ -252,7 +254,7 @@ Testei o pacote novo numa cópia: das nove cidades, só Havana continua errada. 
 
 ### Etapa 2. Fusos (M)
 
-- Resolvedor, gerador da tabela, faixas de hora e formatos.
+- Resolvedor, gerador da tabela com os pares de apelidos, faixas de hora e formatos.
 - Script da tarefa diária e comparação com o navegador.
 - Portar os casos de `prototipos/`.
 
@@ -288,7 +290,7 @@ Testei o pacote novo numa cópia: das nove cidades, só Havana continua errada. 
 
 ### Etapa 6. Ensaio e troca (M)
 
-- Site de apresentação no visual novo, os dois desenhos do ícone e imagem de compartilhamento. O atual tem três defeitos que não devem ir junto: contraste baixo em alguns textos, uma grade que o teclado não alcança e 8 px sobrando em telas de 320 px. Os testes já existem, desligados, em `tests/e2e/landing.spec.ts`.
+- Site de apresentação no visual novo, os dois desenhos do ícone e imagem de compartilhamento. O atual tem três defeitos que não devem ir junto: contraste baixo em alguns textos, uma grade que o teclado não alcança e 8 px sobrando em telas de 320 px. Os testes já esperam por isso em `tests/e2e/landing.spec.ts`.
 - Redirecionar os endereços antigos (`#/clocks`, `#/converter`, `#/settings` e os demais).
 - **Ensaio:** publicar o app novo em `/timebuddy/next/`, sem divulgar, ao lado do atual. É o único jeito de testar com o quadro e a sessão reais, que pertencem a esse endereço. Ele guarda os dados com nomes só do ensaio, não apaga as chaves antigas e não oferece excluir a conta. Sair da conta num deles sai dos dois.
 - Para o ensaio, a publicação da `main` passa a juntar três partes: a apresentação, o app atual e o app do branch. Cada publicação substitui o site inteiro.

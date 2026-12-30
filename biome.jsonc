@@ -5,6 +5,7 @@
     "includes": [
       "src/**",
       "tests/**",
+      "scripts/**",
       "*.ts",
       "*.json",
       "*.jsonc",
@@ -41,8 +42,20 @@
               "options": {
                 "patterns": [
                   {
-                    "group": ["react", "react/**", "react-dom", "react-dom/**"],
+                    // Plain "zustand" re-exports its React hook; "zustand/vanilla" does not.
+                    "group": [
+                      "react",
+                      "react/**",
+                      "react-dom",
+                      "react-dom/**",
+                      "zustand",
+                      "zustand/react"
+                    ],
                     "message": "Only src/ui may import React (CLAUDE.md, Dependencies between folders)."
+                  },
+                  {
+                    "group": ["**/ui/**"],
+                    "message": "Rules never depend on the screen (CLAUDE.md, Dependencies between folders)."
                   },
                   {
                     "group": ["firebase", "firebase/**", "@firebase/**"],
@@ -85,8 +98,20 @@
               "options": {
                 "patterns": [
                   {
-                    "group": ["react", "react/**", "react-dom", "react-dom/**"],
+                    // Plain "zustand" re-exports its React hook; "zustand/vanilla" does not.
+                    "group": [
+                      "react",
+                      "react/**",
+                      "react-dom",
+                      "react-dom/**",
+                      "zustand",
+                      "zustand/react"
+                    ],
                     "message": "Only src/ui may import React (CLAUDE.md, Dependencies between folders)."
+                  },
+                  {
+                    "group": ["**/ui/**"],
+                    "message": "Rules never depend on the screen (CLAUDE.md, Dependencies between folders)."
                   }
                 ]
               }

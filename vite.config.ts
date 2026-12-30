@@ -14,7 +14,7 @@ export default defineConfig({
     rolldownOptions: { input: ['index.html', 'app/index.html'] },
   },
   test: {
-    include: ['src/**/*.test.ts'],
+    include: ['{src,scripts}/**/*.test.ts'],
     // Without this Vitest hands theme.test.ts an empty string for the stylesheet.
     css: { include: [/theme\.css/] },
   },
