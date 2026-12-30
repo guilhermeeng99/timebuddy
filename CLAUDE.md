@@ -15,8 +15,8 @@ which is still the Flutter app, built from the tag `flutter-final`.
 | ----- | -------------- | ----- |
 | 0 | On `main`: newer zone rules in the Flutter app, then the tag `flutter-final` | done |
 | 1 | Project, landing page moved in, empty app, checks | done |
-| 2 | `src/time/`: zone table, resolver, hour bands, formats | next |
-| 3 | `src/cities/`, `src/board/`, `src/preferences/`, import of old data | |
+| 2 | `src/time/`: zone table, resolver, hour bands, formats | done |
+| 3 | `src/cities/`, `src/board/`, `src/preferences/`, import of old data | next |
 | 4 | `src/ui/`: the screen | |
 | 5 | `src/sync/`: account and Firestore | |
 | 6 | Landing page in Painel, icons, old bookmarks, then the switch | |
@@ -146,7 +146,7 @@ cite them by number, so do not renumber them.
 9. **Save a zone id as it came, once the table knows it.** Browsers still return
    old names (`Asia/Calcutta`), so resolve spellings only when comparing, and only
    through the link pairs in the IANA files, never a list kept by hand. Never save
-   or compare by the table's own grouping (`canonical` in the prototype): it joins
+   or compare by the table's own grouping: it joins
    zones that merely behave alike, which turns Berlin into Ceuta and makes London
    and Lisbon one city, and the groups change with every release.
 

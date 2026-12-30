@@ -1,0 +1,66 @@
+import type { CalendarDate, LocalTime } from './zones';
+
+export type ClockFormat = 'h24' | 'h12';
+
+const two = (value: number) => String(value).padStart(2, '0');
+
+/**
+ * ```ts
+ * formatClock({ hour: 15, minute: 5, second: 0 }, 'h24'); // '15:05'
+ * formatClock({ hour: 15, minute: 5, second: 0 }, 'h12'); // '3:05 PM'
+ * ```
+ */
+export function formatClock(
+  { hour, minute, second }: Pick<LocalTime, 'hour' | 'minute' | 'second'>,
+  format: ClockFormat,
+  showSeconds = false,
+): string {
+  const tail = `${two(minute)}${showSeconds ? `:${two(second)}` : ''}`;
+  if (format === 'h24') return `${two(hour)}:${tail}`;
+  return `${hour % 12 || 12}:${tail} ${hour < 12 ? 'AM' : 'PM'}`;
+}
+
+/** Difference to UTC: `+05:30`. The minus is a real one, so it is read aloud. */
+export function formatOffset(minutes: number): string {
+  const size = Math.abs(minutes);
+  return `${minutes < 0 ? '−' : '+'}${two(Math.floor(size / 60))}:${two(size % 60)}`;
+}
+
+/** Difference between two cities: `+3h`, `−5h30`. Null when there is none. */
+export function formatDifference(minutes: number): string | null {
+  if (minutes === 0) return null;
+  const size = Math.abs(minutes);
+  const rest = size % 60 ? two(size % 60) : '';
+  return `${minutes < 0 ? '−' : '+'}${Math.floor(size / 60)}h${rest}`;
+}
+
+const DATE_STYLES = {
+  /** Wed, 30 Dec */
+  short: { weekday: 'short', day: 'numeric', month: 'short' },
+  /** Wednesday, 30 December */
+  long: { weekday: 'long', day: 'numeric', month: 'long' },
+  /** 30 December 2026 */
+  full: { day: 'numeric', month: 'long', year: 'numeric' },
+  /** 30 Dec */
+  dayMonth: { day: 'numeric', month: 'short' },
+} as const satisfies Record<string, Intl.DateTimeFormatOptions>;
+
+const formatters = new Map<string, Intl.DateTimeFormat>();
+
+/**
+ * Names a date in the person's language. `Intl` only supplies the words here: the
+ * date is already local, so it is read as UTC and no zone rule is involved.
+ */
+export function formatDate(
+  { year, month, day }: CalendarDate,
+  language: string,
+  style: keyof typeof DATE_STYLES,
+): string {
+  const key = `${language} ${style}`;
+  let formatter = formatters.get(key);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat(language, { ...DATE_STYLES[style], timeZone: 'UTC' });
+    formatters.set(key, formatter);
+  }
+  return formatter.format(Date.UTC(year, month - 1, day)).replaceAll('.', '');
+}

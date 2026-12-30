@@ -80,7 +80,7 @@ docs/specs/           as specs atuais, revisadas
 
 **Por que não usar só o navegador:** mesmo atualizado, o Chrome passou 39 dias de 2026 com alguma cidade errada, e ele não informa que versão das regras tem.
 
-**O que já foi testado** (arquivos em [`prototipos/`](prototipos/)):
+**O que já foi testado** (os casos hoje rodam em `src/time/`):
 
 - 3.770 comparações com respostas geradas pela suíte do app atual: nenhuma diferença. Esse teste usa uma tabela mais longa, que começa em 2010, porque há casos de 2011.
 - De 2016 a 2046, os 597 nomes contra o Chrome 159 e 593 contra o motor do Safari, que não aceita os outros quatro: nenhuma diferença. Esse teste foi feito à parte e não está na pasta.

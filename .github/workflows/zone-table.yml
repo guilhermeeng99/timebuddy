@@ -1,0 +1,61 @@
+name: Zone table
+
+# Looks for a new release of the time zone rules every day. When there is one, or
+# when the last check is a week old, it builds the table again, tests it, records it
+# on `main` and publishes.
+#
+# The weekly commit has two jobs. The app starts to doubt a table nobody has checked
+# for 30 days, and GitHub switches off the schedules of a repository without a commit
+# for 60.
+on:
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: zone-table
+
+jobs:
+  refresh:
+    name: Refresh the zone table
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build the table if there is a reason to
+        run: node scripts/zone-table.ts
+
+      - name: Rules
+        run: npm run typecheck && npm test
+
+      # A push made by a workflow starts no other workflow, so publishing is asked for
+      # by name. That run checks everything again before it replaces the site.
+      - name: Record and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- src/time/zone-table.json; then
+            echo 'Nothing to record.'
+            exit 0
+          fi
+          release=$(node -p "require('./src/time/zone-table.json').release")
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "chore(time): confirm the zone rules, release $release" -- src/time/zone-table.json
+          git pull --rebase origin main
+          git push origin HEAD:main
+          gh workflow run deploy-pages.yml --ref main
