@@ -23,6 +23,7 @@ concurrency:
 jobs:
   check:
     name: Check and build
+    timeout-minutes: 15
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -70,6 +71,7 @@ jobs:
   # run right there. Nothing reaches the Firebase project.
   account:
     name: Account and sync
+    timeout-minutes: 15
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -92,6 +94,7 @@ jobs:
 
   deploy:
     name: Publish
+    timeout-minutes: 15
     needs: [check, account]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
