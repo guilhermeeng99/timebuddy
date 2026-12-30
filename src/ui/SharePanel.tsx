@@ -3,7 +3,7 @@ import { useId, useState } from 'react';
 import { allCities, savedName } from '../board/board';
 import { type CalendarEvent, googleCalendarUrl, icsFile } from '../share/calendar';
 import { writeSharedHash } from '../share/link';
-import { formatClock, formatDate } from '../time/format';
+import { formatClock, formatDay } from '../time/format';
 import { zones } from '../time/zone-table';
 import { Button, linkButton } from './controls';
 import { Dialog } from './Dialog';
@@ -17,6 +17,7 @@ import {
   useLocale,
   usePreferences,
   useServices,
+  useToday,
 } from './services';
 
 const DURATIONS = [15, 30, 45, 60, 90, 120];
@@ -37,7 +38,9 @@ export function SharePanel() {
         <p className="text-ink-soft">
           {chosen === null ? text.share.linkHintNow : text.share.linkHint}
         </p>
-        <CopyButton value={link}>{text.share.copyLink}</CopyButton>
+        <CopyButton value={link} isHidden>
+          {text.share.copyLink}
+        </CopyButton>
       </Section>
       <Section title={text.share.text}>
         <pre className="select-all whitespace-pre-wrap rounded-2xl bg-canvas p-4 font-sans text-[15px] tabular-nums">
@@ -56,12 +59,13 @@ function useTimes(): string {
   const language = useLanguage();
   const locale = useLocale();
   const instant = useInstant();
+  const today = useToday();
   const { clock } = usePreferences();
   return allCities(useBoard())
     .filter(({ zoneId }) => zones.has(zoneId))
     .map((city) => {
       const local = zones.localAt(city.zoneId, instant);
-      const day = formatDate(local, locale, 'short');
+      const day = formatDay(local, locale, today);
       return text.share.lineDay(savedName(city, language), formatClock(local, clock), day);
     })
     .join('\n');

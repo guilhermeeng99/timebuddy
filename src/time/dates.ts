@@ -15,9 +15,6 @@ function dateFromDayNumber(days: number): CalendarDate {
 export const addDays = (date: CalendarDate, days: number): CalendarDate =>
   dateFromDayNumber(dayNumber(date) + days);
 
-export const sameDate = (a: CalendarDate, b: CalendarDate): boolean =>
-  dayNumber(a) === dayNumber(b);
-
 /** Whole days from `from` to `to`: 1 when `to` is the next day. */
 export const daysBetween = (from: CalendarDate, to: CalendarDate): number =>
   dayNumber(to) - dayNumber(from);

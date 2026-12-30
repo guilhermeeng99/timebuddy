@@ -27,7 +27,7 @@ export function Choice<T extends string>({
         {entries.map(([option, title]) => (
           <label
             key={option}
-            className="flex min-h-10 flex-1 cursor-pointer items-center justify-center rounded-xl px-2 text-center text-[15px] text-ink-soft has-checked:bg-surface has-checked:font-semibold has-checked:text-ink has-checked:ring-[1.5px] has-checked:ring-ink has-focus-visible:outline-3 has-focus-visible:outline-action"
+            className="choice flex min-h-11 flex-1 cursor-pointer items-center justify-center rounded-xl px-2 text-center text-[15px] text-ink-soft has-checked:bg-surface has-checked:font-semibold has-checked:text-ink has-checked:ring-[1.5px] has-checked:ring-ink has-focus-visible:outline-3 has-focus-visible:outline-action"
           >
             <input
               type="radio"
@@ -72,8 +72,15 @@ export function Select({ children, ...props }: ComponentProps<'select'>) {
   );
 }
 
+interface CopyButtonProps {
+  value: string;
+  children: ReactNode;
+  /** The text is nowhere on the screen, so it has to appear when copying fails. */
+  isHidden?: boolean;
+}
+
 /** Copies and says so on the button itself, or explains when the browser refuses. */
-export function CopyButton({ value, children }: { value: string; children: ReactNode }) {
+export function CopyButton({ value, children, isHidden = false }: CopyButtonProps) {
   const text = usePanelText();
   const [result, setResult] = useState<'copied' | 'failed' | null>(null);
   // What was copied before is not what is on the screen any more.
@@ -98,6 +105,15 @@ export function CopyButton({ value, children }: { value: string; children: React
         {shown === 'failed' && text.share.copyFailed}
         {shown === 'copied' && <span className="sr-only">{text.share.copied}</span>}
       </p>
+      {shown === 'failed' && isHidden && (
+        <input
+          readOnly
+          aria-label={text.share.link}
+          className={`${inputLook} mt-2`}
+          value={value}
+          onFocus={(event) => event.target.select()}
+        />
+      )}
     </div>
   );
 }

@@ -3,22 +3,26 @@ import { type KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
 import { readRequest } from '../ask/read';
 import { type Suggestion, suggest } from '../ask/suggest';
 import { savedCountry, savedName } from '../board/board';
-import { formatClock, formatDate, readsMonthFirst } from '../time/format';
+import { formatClock, formatDay, readsMonthFirst } from '../time/format';
 import { zones } from '../time/zone-table';
 import { IconButton } from './controls';
 import {
   useBoard,
+  useGridName,
   useGridZone,
   useLanguage,
   useLocale,
+  useNow,
   usePreferences,
   useShownDate,
   useText,
   useToday,
+  useView,
 } from './services';
 import { usePick } from './use-pick';
 
 const keyOf = (option: Suggestion) => (option.kind === 'now' ? 'now' : option.city.key);
+const optionId = (listId: string, index: number) => `${listId}-${index}`;
 
 /**
  * One box for everything: a city to add, or a time to convert. It follows the ARIA
@@ -36,7 +40,6 @@ export function AskBox() {
   useSlashKey(input);
 
   const isShown = isOpen && asked !== null;
-  const optionId = (index: number) => `${listId}-${index}`;
 
   const choose = (option: Suggestion | undefined) => {
     if (!option) return;
@@ -72,7 +75,7 @@ export function AskBox() {
           aria-expanded={isShown}
           aria-controls={listId}
           aria-autocomplete="list"
-          aria-activedescendant={isShown && options.length ? optionId(active) : undefined}
+          aria-activedescendant={isShown && options.length ? optionId(listId, active) : undefined}
           placeholder={text.ask.placeholder}
           autoComplete="off"
           autoCorrect="off"
@@ -106,25 +109,13 @@ export function AskBox() {
       <div
         className={`absolute inset-x-0 top-full z-20 mt-2 overflow-hidden rounded-3xl border border-line bg-surface p-1.5 text-ink shadow-xl shadow-ink/15 ${isShown ? '' : 'hidden'}`}
       >
-        <div role="listbox" id={listId} aria-label={text.ask.options}>
-          {options.map((option, index) => (
-            // biome-ignore lint/a11y/useKeyWithClickEvents: the keys are read by the input, which keeps the focus
-            <div
-              key={`${option.kind}-${keyOf(option)}`}
-              id={optionId(index)}
-              role="option"
-              tabIndex={-1}
-              aria-selected={index === active}
-              className="cursor-pointer rounded-2xl px-3.5 py-2.5 aria-selected:bg-canvas"
-              onPointerMove={() => setActive(index)}
-              // Before the click, or the input would lose the focus and close the list.
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={() => choose(option)}
-            >
-              <OptionText option={option} />
-            </div>
-          ))}
-        </div>
+        <OptionList
+          id={listId}
+          options={options}
+          active={active}
+          onPoint={setActive}
+          onPick={choose}
+        />
         <p role="status" className="px-3.5 py-2.5 text-[15px] text-ink-soft empty:hidden">
           {isShown && asked?.impossible && text.ask.impossible(asked.impossible)}
           {isShown && !asked?.impossible && !options.length && text.ask.nothing(typed.trim())}
@@ -134,14 +125,48 @@ export function AskBox() {
   );
 }
 
+interface OptionListProps {
+  id: string;
+  options: Suggestion[];
+  active: number;
+  onPoint: (index: number) => void;
+  onPick: (option: Suggestion) => void;
+}
+
+function OptionList({ id, options, active, onPoint, onPick }: OptionListProps) {
+  const text = useText();
+  return (
+    <div role="listbox" id={id} aria-label={text.ask.options}>
+      {options.map((option, index) => (
+        // biome-ignore lint/a11y/useKeyWithClickEvents: the keys are read by the input, which keeps the focus
+        <div
+          key={`${option.kind}-${keyOf(option)}`}
+          id={optionId(id, index)}
+          role="option"
+          tabIndex={-1}
+          aria-selected={index === active}
+          className="ask-option cursor-pointer rounded-2xl px-3.5 py-2.5 aria-selected:bg-canvas"
+          onPointerMove={() => onPoint(index)}
+          // Before the click, or the input would lose the focus and close the list.
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => onPick(option)}
+        >
+          <OptionText option={option} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function useOptions(typed: string) {
   const locale = useLocale();
-  const today = useToday();
   const board = useBoard();
+  const gridZone = useGridZone();
   const day = useShownDate();
+  const now = useNow();
   if (!typed.trim()) return { asked: null, options: [] };
-  const asked = readRequest(typed, { monthFirst: readsMonthFirst(locale), today });
-  return { asked, options: suggest(asked, { zones, board, day }) };
+  const asked = readRequest(typed, { monthFirst: readsMonthFirst(locale) });
+  return { asked, options: suggest(asked, { zones, board, gridZone, day, now }) };
 }
 
 function OptionText({ option }: { option: Suggestion }) {
@@ -149,25 +174,30 @@ function OptionText({ option }: { option: Suggestion }) {
   const language = useLanguage();
   const locale = useLocale();
   const gridZone = useGridZone();
-  const { home } = useBoard();
+  const gridName = useGridName();
+  const today = useToday();
   const { clock } = usePreferences();
+  const isPreview = useView((view) => view.preview !== null);
   if (option.kind === 'now') return <OptionLines title={text.ask.now} />;
   const { city } = option;
   const name = savedName(city, language);
   if (option.kind === 'add') {
-    return <OptionLines title={text.ask.add(name)} detail={savedCountry(city, language)} />;
+    // Somebody else's board does not change, so there it only comes along.
+    const title = isPreview ? text.ask.compare(name) : text.ask.add(name);
+    return <OptionLines title={title} detail={savedCountry(city, language)} />;
   }
   if (option.kind === 'show') {
-    return <OptionLines title={text.ask.show(name)} detail={text.ask.alreadyThere} />;
+    const detail = isPreview ? text.ask.onScreen : text.ask.alreadyThere;
+    return <OptionLines title={text.ask.show(name)} detail={detail} />;
   }
   const { utcInstant } = option.moment;
   const there = zones.localAt(city.zoneId, utcInstant);
   const here = zones.localAt(gridZone, utcInstant);
-  const day = formatDate(here, locale, 'short');
+  const day = formatDay(here, locale, today);
   return (
     <OptionLines
       title={text.ask.moment(formatClock(there, clock), name)}
-      detail={text.ask.momentHere(formatClock(here, clock), day, savedName(home, language))}
+      detail={text.ask.momentHere(formatClock(here, clock), day, gridName)}
     />
   );
 }

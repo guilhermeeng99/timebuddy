@@ -6,7 +6,7 @@ export const sitePtBR: SiteMessages = {
     description:
       'Relógio mundial, comparação e conversor de fusos numa tela só. Veja quando dá para falar com todo mundo. De graça, sem anúncios e sem precisar de conta.',
     imageAlt:
-      'TimeBuddy: que hora é boa para todo mundo? Uma fileira de pontos, um para cada hora do dia, que crescem no expediente.',
+      'TimeBuddy: que hora é boa para todo mundo? Uma fileira de pontos, um por hora, que crescem no expediente.',
   },
 
   otherLanguage: { name: 'English', offer: 'Read in English' },
@@ -45,6 +45,7 @@ export const sitePtBR: SiteMessages = {
     look: {
       title: 'É só olhar',
       body: 'É um relógio mundial. Cada cidade mostra a hora de lá, e um ponteiro vermelho marca o agora.',
+      example: 'Um exemplo, num dia de janeiro.',
     },
     pick: {
       title: 'Escolha uma hora',

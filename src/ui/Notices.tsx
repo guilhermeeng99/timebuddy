@@ -1,8 +1,11 @@
 import { X } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { addCity, allCities, type Board, findCity } from '../board/board';
+import { addCity, allCities, type Board, findCity, savedName } from '../board/board';
+import { rowId } from './CityLabel';
 import { Button, IconButton } from './controls';
-import { useOwnBoard, useServices, useText, useView } from './services';
+import { focusLater } from './focus-later';
+import { useLanguage, useOwnBoard, useServices, useText, useView } from './services';
+import type { Notice } from './view';
 
 const LASTS = 8000;
 
@@ -11,7 +14,10 @@ export function NoticeBar() {
   const text = useText();
   const { view } = useServices();
   const notice = useView((state) => state.notice);
-  const [isHeld, setHeld] = useState(false);
+  // Which one, and not only "yes": a notice closed by a click goes away from under the
+  // pointer, which then never leaves it, and the next one would stay for good.
+  const [held, setHeld] = useState<Notice | null>(null);
+  const isHeld = held === notice;
   const close = () => view.setState({ notice: null });
 
   // It waits while somebody is reading it or has the focus on its button.
@@ -30,10 +36,10 @@ export function NoticeBar() {
         // biome-ignore lint/a11y/noStaticElementInteractions: it only holds the timer while somebody reads
         <div
           className="pointer-events-auto flex max-w-xl items-center gap-2 rounded-3xl bg-ink py-1.5 pr-1.5 pl-5 text-canvas shadow-ink/25 shadow-lg"
-          onPointerEnter={() => setHeld(true)}
-          onPointerLeave={() => setHeld(false)}
-          onFocus={() => setHeld(true)}
-          onBlur={() => setHeld(false)}
+          onPointerEnter={() => setHeld(notice)}
+          onPointerLeave={() => setHeld(null)}
+          onFocus={() => setHeld(notice)}
+          onBlur={() => setHeld(null)}
         >
           <p className="py-2">{notice.text}</p>
           {notice.action && (
@@ -60,7 +66,9 @@ export function NoticeBar() {
 /** Lasts while the browser refuses to save: losing a board in silence is the worst case. */
 export function UnsavedWarning() {
   const text = useText();
-  if (!useOwnBoard().unsaved) return null;
+  const { board } = useServices();
+  const { unsaved, untouched } = useOwnBoard();
+  if (!unsaved && (untouched || !board.isTemporary)) return null;
   return (
     <p role="alert" className="rounded-3xl border-[1.5px] border-control bg-surface px-5 py-3">
       {text.notice.unsaved}
@@ -71,10 +79,13 @@ export function UnsavedWarning() {
 /** Says whose board this is, and that the person's own is safe. */
 export function PreviewBanner() {
   const text = useText();
-  const { view } = useServices();
+  const { board, view } = useServices();
   const preview = useView((state) => state.preview);
   const save = useSavePreview();
-  const leave = () => view.setState({ preview: null, visitor: null });
+  const leave = () => {
+    view.setState({ preview: null, visitor: null });
+    focusLater(rowId(board.getState().board.home.key));
+  };
   if (!preview) return null;
   return (
     <section
@@ -89,8 +100,7 @@ export function PreviewBanner() {
         <Button
           look="solid"
           onClick={() => {
-            save(preview.board);
-            leave();
+            if (save(preview.board)) leave();
           }}
         >
           {text.preview.save}
@@ -101,17 +111,27 @@ export function PreviewBanner() {
   );
 }
 
-/** Adds the shared cities that are missing. The person's own home stays home. */
+/**
+ * Adds the shared cities that are missing. The person's own home stays home. The answer
+ * is false when some did not fit: the preview then stays, or they would be gone.
+ */
 function useSavePreview() {
   const { board, view } = useServices();
   const text = useText();
-  return (shared: Board) => {
+  const language = useLanguage();
+  return (shared: Board): boolean => {
     const before = board.getState().board;
     const missing = allCities(shared).filter(({ key }) => !findCity(before, key));
     board.change((current) => missing.reduce((grown, city) => addCity(grown, city), current));
-    const count = board.getState().board.cities.length - before.cities.length;
-    const isFull = count < missing.length;
-    const said = count ? text.notice.savedShared(count) : text.notice.nothingNew;
-    view.setState({ notice: { text: isFull ? text.notice.problem.full() : said } });
+    const after = board.getState().board;
+    const left = missing.filter(({ key }) => !findCity(after, key));
+    const count = missing.length - left.length;
+    const said = [
+      count > 0 && text.notice.savedShared(count),
+      left.length > 0 && text.notice.noRoom(left.map((city) => savedName(city, language))),
+      !missing.length && text.notice.nothingNew,
+    ];
+    view.setState({ notice: { text: said.filter(Boolean).join(' ') } });
+    return !left.length;
   };
 }

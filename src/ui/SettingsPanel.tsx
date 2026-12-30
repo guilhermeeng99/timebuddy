@@ -85,7 +85,7 @@ function WorkingHoursFields({ value, onChange }: WorkingHoursProps) {
   return (
     <fieldset aria-describedby={hintId}>
       <legend className="mb-1.5 font-semibold">{text.settings.working}</legend>
-      <div className="grid grid-cols-2 gap-2.5">
+      <div className="grid gap-2.5 min-[400px]:grid-cols-2">
         <HourField
           label={text.settings.from}
           value={value.start}
@@ -119,7 +119,7 @@ function HourField({ label, value, hours, onChange }: HourFieldProps) {
   const show = (hour: number) => formatClock({ hour: hour % 24, minute: 0, second: 0 }, clock);
   return (
     <div className="flex items-center gap-2.5">
-      <label htmlFor={id} className="text-ink-soft">
+      <label htmlFor={id} className="min-w-9 text-ink-soft min-[400px]:min-w-0">
         {label}
       </label>
       <Select id={id} value={value} onChange={(event) => onChange(Number(event.target.value))}>

@@ -6,7 +6,8 @@ came from is [visual.html](../rewrite/prototipos/visual.html).
 
 ## Colour
 
-Tokens are in `src/ui/tokens.css`, the only place with hex values.
+Tokens are in `src/ui/tokens.css`. Outside it, the brand hex is repeated only where CSS
+cannot reach: the colour of the browser's own bar, the web app manifest and the icons.
 `src/ui/theme.test.ts` measures the contrast of every pair, in both themes.
 
 * **Lilac `#CAB4F2` is the brand.** It fills large areas and always carries dark plum
@@ -25,14 +26,18 @@ Tokens are in `src/ui/tokens.css`, the only place with hex values.
 | Off hours | 9 px solid dot |
 | Late night | 9 px ring |
 
+In forced colours (Windows' high contrast) the same shapes are drawn with the person's
+own colours, as borders where there was only a background.
+
 Size and fill tell them apart without colour. On a small laptop the large disc shrinks
 with the width of the hour, down to 31 px.
 
 ## Shape and type
 
 * Hanken Grotesk, served by the site. Numbers that change use tabular figures.
-* Buttons and fields are fully rounded, 44 px high at least. Panels are native
-  `<dialog>`: centred on a computer, rising from the bottom on a phone.
+* Buttons are fully rounded. Fields and options have 16 and 12 px corners. All of them
+  are 44 px high at least. Panels are native `<dialog>`: centred on a computer, rising
+  from the bottom on a phone.
 * From 720 px the board is a white card with the names beside the hours. Below that it
   sits on the page, with each name above its hours.
 * Movement is limited to panels appearing and dots opening, and stops for people who

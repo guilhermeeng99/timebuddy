@@ -10,7 +10,7 @@ import { createClock } from '../time/clock';
 import { zones } from '../time/zone-table';
 import { App } from './App';
 import { createMoment } from './moment';
-import { type Services, ServicesContext } from './services';
+import { languageOf, messages, type Services, ServicesContext } from './services';
 import './theme.css';
 import { createView } from './view';
 
@@ -52,7 +52,7 @@ const clearAddress = () => history.replaceState(null, '', location.pathname + lo
  * bookmark of the Flutter app may point. A shared address stays while its board is on
  * the screen, so reloading shows it again.
  */
-function openAddress({ view, moment }: Services): void {
+function openAddress({ view, moment, preferences }: Services): void {
   const shared = readSharedHash(location.hash, zones);
   if (shared) {
     view.setState({ preview: shared, visitor: null, panel: null });
@@ -60,6 +60,10 @@ function openAddress({ view, moment }: Services): void {
     return;
   }
   if (location.hash === '#/settings') view.setState({ panel: { kind: 'settings' } });
+  if (location.hash.startsWith('#c=')) {
+    const text = messages[languageOf(preferences.getState())].notice.brokenLink;
+    view.setState({ notice: { text } });
+  }
   if (location.hash) clearAddress();
 }
 

@@ -1,6 +1,6 @@
 # Plano: TimeBuddy só para web
 
-Escrito em 30/12/2026. O trabalho acontece direto na `main`, sem enviar nada até o app novo ficar completo: cada envio publica, e o app no ar ainda é o Flutter. O andamento está na tabela do `CLAUDE.md`.
+Escrito em 30/12/2026, antes de o app novo existir, e concluído no mesmo dia. Fica como registro do porquê de cada decisão: "hoje", aqui, é o app Flutter. O que cada parte faz agora está em [docs/specs/](../specs/).
 
 O app Flutter (Android e web) vira um site rápido, claro e lilás, feito em React. O Android acaba. O endereço, as contas e as cidades salvas continuam valendo. Neste documento, "quadro" é a lista de cidades salvas de uma pessoa.
 
@@ -157,7 +157,7 @@ As regras da tela:
 - **Arrastar rola as horas**, como você pediu em agosto. Para escolher uma hora, toque nela, arraste a alça do cursor ou use as setas.
 - **A hora escolhida tem precisão de minuto.** "15h em Mumbai" cai às 6h30 em São Paulo, e todas as linhas mostram a hora exata.
 - **Digitar uma cidade que não está no quadro** mostra uma linha temporária, com a opção de adicionar. Nada é salvo sozinho.
-- **A caixa de texto é um atalho.** Continuam os botões de dia anterior, "Hoje" e dia seguinte, e os campos de data e hora do próprio navegador. O limite continua em dez anos para cada lado, com aviso.
+- **A caixa de texto é um atalho.** Continuam os botões de dia anterior e dia seguinte e o campo de data do próprio navegador. O botão "Hoje" virou "Voltar para agora", e a hora se escolhe no quadro ou digitando. O limite continua em dez anos para cada lado, com aviso.
 - **Quem chega pela primeira vez** cai direto na tela, com a própria hora e a busca pronta. A apresentação de três passos sai, e a conta só aparece no painel.
 
 ### Na troca
@@ -170,7 +170,7 @@ E mais:
 2. **Uma caixa** que adiciona cidade, converte hora e pula de data.
 3. **Aviso de mudança de relógio** na linha da cidade.
 4. **Faixas de hora que não dependem só de cor.**
-5. **Teclado:** `/` busca, setas movem o cursor, `T` volta para agora.
+5. **Teclado:** `/` busca, setas movem o cursor, `Esc` no cursor volta para agora.
 6. **Amarelo nas horas que servem para todos**, na própria grade, com uma frase: "Dá para falar com todos das 10h às 12h". São as horas em que cada cidade está no expediente ou a uma hora dele. Não é a volta do planejador: não tem página, modo nem botão.
 
 Também corrige: a grade não vira o dia à meia-noite, as datas aparecem sem o mês e não há como pular para uma data distante.

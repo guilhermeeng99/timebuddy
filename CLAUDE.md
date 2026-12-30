@@ -67,7 +67,7 @@ docs/specs/           one contract per feature
 | Aspect | Choice |
 | ------ | ------ |
 | Interface | React 19 with the React Compiler |
-| Build | Vite 8, two pages (landing and app) in one build |
+| Build | Vite 8, three pages (landing in two languages, and the app) in one build |
 | Language | TypeScript 7, strict |
 | Styles | Tailwind 4, colours as CSS variables |
 | Font | Hanken Grotesk, served by the site itself |
@@ -82,8 +82,8 @@ Also zustand for the stores, Lucide for the icons and Firebase for accounts.
   `<details>` before a component library. A whole one would double the
   weight of the app.
 * **Do not hand-memoise.** The compiler does it. Even so, moving the hour must
-  not draw the dots again: the clock and the chosen moment live in `ui/moment.ts`,
-  outside the components that draw them. A browser test watches for it.
+  not draw the dots again: the clock (`time/clock.ts`) and the chosen moment
+  (`ui/moment.ts`) live outside the components that draw them. A browser test watches for it.
 * **Budget: 160 KB compressed** for the first load of the app, fonts included. A
   browser test measures it. What the board does not need loads after it, through
   `ui/panels.ts` and `src/sync/`.
@@ -186,7 +186,8 @@ Firestore. Losing one silently is the failure this section prevents.
 
 ## Code style
 
-* Functions of 5 to 25 lines, files under about 400. One responsibility each.
+* Functions of 5 to 25 lines, files under about 400. One responsibility each. Two may be
+  longer: a component that is mostly markup, and a `create…` whose functions share state.
 * Names say what the thing is and can be searched for. Avoid `data`, `manager`,
   `handler`, `utils`.
 * Early returns over nesting, two levels at most.
@@ -213,7 +214,7 @@ npm run lint         # Biome, check only
 npm run format       # Biome, writes the fixes
 npm test             # rules, with Vitest
 npm run e2e          # builds, then opens it in a real browser
-npm run verify       # everything above, in order; what CI runs
+npm run verify       # everything above, in order
 npm run e2e:sync     # accounts, on the Firebase emulators; CI runs it too
 ```
 

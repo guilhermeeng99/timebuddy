@@ -37,6 +37,8 @@ export function formatDifference(minutes: number): string | null {
 const DATE_STYLES = {
   /** Wed, 30 Dec */
   short: { weekday: 'short', day: 'numeric', month: 'short' },
+  /** Wed, 29 Dec 2027 */
+  shortYear: { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' },
   /** Wednesday, 30 December */
   long: { weekday: 'long', day: 'numeric', month: 'long' },
   /** 30 December 2026 */
@@ -64,6 +66,13 @@ export function formatDate(
   }
   return formatter.format(Date.UTC(year, month - 1, day)).replaceAll('.', '');
 }
+
+/**
+ * A date on the board. It travels ten years to each side, so a year that is not this
+ * one has to be said: "29 Dec" typed on the 30th is almost a year away.
+ */
+export const formatDay = (date: CalendarDate, locale: string, today: CalendarDate): string =>
+  formatDate(date, locale, date.year === today.year ? 'short' : 'shortYear');
 
 /** Whether 3/4 is 4 March there, as in the United States, or 3 April. */
 export const readsMonthFirst = (locale: string): boolean =>

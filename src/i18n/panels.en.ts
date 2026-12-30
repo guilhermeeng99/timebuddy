@@ -9,7 +9,7 @@ export const panelsEn = {
     offset: 'From UTC',
     difference: (home: string) => `From ${home}`,
     nextChange: 'Next clock change',
-    noChange: 'None in the next year',
+    noChange: 'None in the next 12 months',
     change: (date: string, forward: boolean, size: string) =>
       `${date}: ${forward ? 'forward' : 'back'}\u00a0${size}`,
     size: (minutes: number) => (minutes % 60 ? `${minutes} min` : `${minutes / 60}h`),
@@ -21,6 +21,7 @@ export const panelsEn = {
     remove: 'Remove from the board',
     replace: 'Choose the city again',
     replaceHint: 'We kept this line because we do not know its time zone. Pick the right city:',
+    nothing: (typed: string) => `Nothing found for “${typed}”. Try a city or a country.`,
   },
 
   settings: {

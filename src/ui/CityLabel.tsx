@@ -1,13 +1,15 @@
 import { TriangleAlert } from 'lucide-react';
-import { type SavedCity, savedCountry, savedName } from '../board/board';
+import { type SavedCity, savedName, savedPlace } from '../board/board';
 import { daysBetween } from '../time/dates';
-import { formatClock, formatDifference } from '../time/format';
+import { formatClock, formatDate, formatDifference } from '../time/format';
 import { zones } from '../time/zone-table';
-import { DAY } from '../time/zones';
+import { type CalendarDate, DAY } from '../time/zones';
 import {
   useGridZone,
   useInstant,
   useLanguage,
+  useLocale,
+  useNow,
   usePreferences,
   useServices,
   useText,
@@ -77,13 +79,13 @@ function Place({ city, name, isHome, isKnown }: PlaceProps) {
   const language = useLanguage();
   const homeZone = useGridZone();
   const instant = useInstant();
-  const country = savedCountry(city, language);
+  const place = savedPlace(city, language);
   const difference = () =>
     formatDifference(zones.offsetAt(city.zoneId, instant) - zones.offsetAt(homeZone, instant)) ??
     text.board.sameHour;
   const isPreview = useView((view) => view.preview !== null);
   const role = isHome ? (isPreview ? null : text.board.home) : isKnown ? difference() : null;
-  const parts = [city.nickname ? name : country === name ? null : country, role];
+  const parts = [city.nickname ? name : place === name ? null : place, role];
   return (
     <p className="truncate text-[13.5px] text-ink-soft leading-snug">
       {parts.filter(Boolean).join(', ')}
@@ -92,7 +94,6 @@ function Place({ city, name, isHome, isKnown }: PlaceProps) {
 }
 
 function RowClock({ zoneId }: { zoneId: string }) {
-  const text = useText();
   const homeZone = useGridZone();
   const instant = useInstant();
   const { clock, showSeconds } = usePreferences();
@@ -109,20 +110,31 @@ function RowClock({ zoneId }: { zoneId: string }) {
       </p>
       {days !== 0 && (
         <p className="mt-1 text-[13px] text-ink-soft leading-none">
-          {days < 0 ? text.day.delta.yesterday : text.day.delta.tomorrow}
+          <OtherDay date={local} days={days} />
         </p>
       )}
     </div>
   );
 }
 
+/** Kiritimati is 25 hours ahead of Pago Pago, so for an hour a day it is two dates away. */
+function OtherDay({ date, days }: { date: CalendarDate; days: number }) {
+  const text = useText();
+  const locale = useLocale();
+  if (Math.abs(days) > 1) return formatDate(date, locale, 'dayMonth');
+  return days < 0 ? text.day.delta.yesterday : text.day.delta.tomorrow;
+}
+
+/** Counted on the home calendar, which is the one the person is looking at. */
 function ClockChangeWarning({ zoneId }: { zoneId: string }) {
   const text = useText();
   const today = useToday();
   const homeZone = useGridZone();
+  const now = useNow();
   const { start } = zones.dayBounds(homeZone, today);
   const change = zones.changesBetween(zoneId, start, start + WARNING_DAYS * DAY)[0];
   if (!change) return null;
-  const days = daysBetween(zones.localAt(zoneId, start), zones.localAt(zoneId, change.at));
-  return <Warning>{text.board.clockChange(Math.max(0, days))}</Warning>;
+  if (change.at <= now) return <Warning>{text.board.clockChanged}</Warning>;
+  const days = daysBetween(today, zones.localAt(homeZone, change.at));
+  return <Warning>{text.board.clockChange(days)}</Warning>;
 }

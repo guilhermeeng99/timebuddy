@@ -10,9 +10,11 @@ Colours, sizes and contrast are in [design_system.md](design_system.md).
 2. The date on the board is the date of that moment in the home city. So midnight
    turns the page by itself, and an arrow past 23:45 goes on into the next day.
 3. Changing the date keeps the local time of day, resolved for the new date. It does
-   not add 24 hours.
+   not add 24 hours. When a clock change takes that time away, the screen says so and
+   the next date has it back.
 4. The board travels ten years to each side of today.
-5. "Back to now", `Esc` on the handle, or typing "now" returns to the present.
+5. A date in another year shows its year.
+6. "Back to now", `Esc` on the handle, or typing "now" returns to the present.
 
 ## The board
 
@@ -24,12 +26,16 @@ Colours, sizes and contrast are in [design_system.md](design_system.md).
    the current hour, under the mouse, or after a touch. A screen reader hears the
    hour and the band of every one.
 4. A disc cut by the edge of the day does not show its number.
-5. A thin line with the date marks midnight inside a row.
+5. A thin line with the date marks midnight inside a row. Near the end of the day the
+   date goes before the line.
 6. **Yellow on the ruler** marks where every city is at work or one hour from it. A
    board with one city has no yellow: it would always agree with itself.
 7. The numbers on the dots are always 0 to 23. The clocks follow the chosen format.
-8. A row says when its clock changes within 14 days, and when the browser disagrees
-   with a table older than 30 days.
+8. A row says when its clock changes within 14 days, counted on the home city's
+   calendar, and all through the day in which it changed. It also says when the browser
+   disagrees with a table older than 30 days.
+9. With the hour of the home city in UTC because nobody knows its zone, every sentence
+   says UTC and never the name of that city.
 
 ## Choosing
 
@@ -46,8 +52,10 @@ Moving the moment must not draw the dots again. A browser test watches for it.
 
 * The stretches of the day that work for everybody, in the home city's time.
 * When none does, the longest stretch with the most cities, and how many.
-* With a chosen moment, also whether that hour works and where it does not. On a phone
-  this takes the place of the first sentence, so the board does not move down.
+* With a chosen moment, also whether that hour works and who is off. Below 1280 px this
+  takes the place of the first sentence, so the board does not move down.
+* A city whose zone nobody knows is not part of "everyone", and is named: "Not counting
+  Olympus."
 
 ## The box
 
@@ -55,23 +63,34 @@ It reads a city, a time, a date, or any mix, in Portuguese and in English whatev
 language of the screen. Code: `src/ask/`.
 
 1. A city alone is offered to be added, or shown if it is already there. Nicknames
-   count as names.
+   count as names, with or without their accents. So do the zone abbreviations that name
+   one place: "3pm EST".
 2. A time with a city is converted. Without a date it is the one inside the day on the
-   screen; with a date, the date is that city's.
+   screen; with a date, the date is that city's. "Tomorrow" is too: at 22:00 in São
+   Paulo it is already the 31st in Tokyo, and tomorrow there is the 1st.
 3. A time without a city belongs to the home city. A date without a time means noon.
 4. `3/4` follows the order of the person's region, unless only the other makes sense.
-   A date without a year is the next one to come.
-5. A time or date that does not exist ("25h", "31/2") is said to not exist. It is
-   never rounded to one that does.
-6. A time the clock jumps over moves forward and says so. One that happens twice takes
-   the first and offers the second.
-7. A city that was asked about and is not on the board gets a temporary line, with a
-   button to keep it. It does not count for the yellow.
-8. `/` jumps to the box. Enter takes the first suggestion, and arrows walk the list.
+   A date without a year is the next one to come, and so is "the 15th" (`dia 15`).
+5. "Wednesday" said on a Wednesday is today, and "next Wednesday" is not.
+6. `24h` is the midnight that ends the date, and `0h` the one that starts it.
+7. "In 2 hours" counts from now.
+8. A time or date that does not exist ("25h", "15am", "31/2") is said to not exist. It
+   is never rounded to one that does.
+9. The name of a city is never read as a date, whatever it has inside: Santo Domingo,
+   Rio de Janeiro, Chiang Mai. A test runs every name in the catalog.
+10. A time the clock jumps over moves forward and says so. One that happens twice takes
+    the first and offers the second.
+11. "What time is it in Lisbon now" leaves the chosen moment.
+12. A city that was asked about and is not on the board gets a temporary line, with a
+    button to keep it. It does not count for the yellow.
+13. `/` jumps to the box. Enter takes the first suggestion, and arrows walk the list.
 
 ## Working with everything
 
 * No mouse needed, no keyboard needed, and nothing but the hours scrolls sideways at
   320 px.
-* The settings, the panel of a city and sharing load after the board, on their own.
+* The focus never falls off the page: when a button goes away with the click, it moves on
+  to the line or the handle that the click was about.
+* The settings, the panel of a city and sharing load after the board, on their own. When
+  they cannot, the board stays and the person hears what to do.
 * First load: 160 KB compressed, fonts included. A browser test measures it.

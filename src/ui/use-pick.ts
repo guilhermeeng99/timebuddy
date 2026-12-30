@@ -1,29 +1,14 @@
 import type { Suggestion } from '../ask/suggest';
-import { findCity, type SavedCity, savedName } from '../board/board';
+import { findCity, type SavedCity } from '../board/board';
 import { dateLimits } from '../time/dates';
-import { formatClock } from '../time/format';
 import { zones } from '../time/zone-table';
 import type { Resolution } from '../time/zones';
 import { rowId } from './CityLabel';
+import { focusLater } from './focus-later';
 import { HANDLE_ID } from './Ruler';
-import {
-  useBoard,
-  useGridZone,
-  useLanguage,
-  usePreferences,
-  useServices,
-  useText,
-  useToday,
-} from './services';
+import { useBoard, useGridZone, useServices, useText, useToday } from './services';
 import { useAddCity } from './use-add-city';
-
-/** After React has drawn what the choice brought. */
-const focusLater = (id: string) =>
-  requestAnimationFrame(() => {
-    const element = document.getElementById(id);
-    element?.focus({ preventScroll: true });
-    element?.scrollIntoView({ block: 'nearest' });
-  });
+import { useClockChangeNotice } from './use-clock-change-notice';
 
 /** Does what a line under the box says. */
 export function usePick(): (option: Suggestion) => void {
@@ -33,6 +18,8 @@ export function usePick(): (option: Suggestion) => void {
   return (option) => {
     if (option.kind === 'now') return moment.choose(null);
     if (option.kind === 'moment') return showMoment(option.city, option.moment);
+    // "What time is it in Lisbon now", with another hour on the screen.
+    if (option.now) moment.choose(null);
     if (option.kind === 'show') return focusLater(rowId(option.city.key));
     // Somebody else's board is not theirs to change, but they may still compare.
     if (view.getState().preview) return view.setState({ visitor: option.city });
@@ -60,26 +47,5 @@ function useShowMoment() {
     });
     // On the handle, the arrows go on from there, and a phone puts its keyboard away.
     focusLater(HANDLE_ID);
-  };
-}
-
-/** A time the clock jumped over, or went through twice, needs a word (rule 3). */
-function useClockChangeNotice() {
-  const { moment } = useServices();
-  const text = useText();
-  const language = useLanguage();
-  const { clock } = usePreferences();
-  return (city: SavedCity, { utcInstant, later, skippedMinutes }: Resolution) => {
-    const name = savedName(city, language);
-    const timeAt = (instant: number) => formatClock(zones.localAt(city.zoneId, instant), clock);
-    if (later !== null) {
-      const action = { label: text.board.seeSecond, run: () => moment.choose(later) };
-      return { text: text.board.twice(timeAt(utcInstant), name), action };
-    }
-    if (!skippedMinutes) return null;
-    const { hour, minute, second } = zones.localAt(city.zoneId, utcInstant);
-    const minutes = hour * 60 + minute - skippedMinutes;
-    const asked = { hour: Math.floor(minutes / 60), minute: ((minutes % 60) + 60) % 60, second };
-    return { text: text.board.skipped(formatClock(asked, clock), name) };
   };
 }

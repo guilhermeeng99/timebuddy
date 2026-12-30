@@ -146,11 +146,13 @@ function waysHtml({ text, clock }: Edition, language: Language): string {
   const { title, look, pick, type } = text.ways;
   const reading = { zones, text, language, clock, now: null };
   const clocks = `<ul role="list" class="clocks">${clocksHtml(ANSWER_PLACES, reading, EXAMPLE_INSTANT)}</ul>`;
+  // Goes away with the example, when the clocks of now take its place.
+  const example = `<p class="note">${look.example}</p>`;
   const way = (words: { title: string; body: string }, drawing: string, id = '') =>
     `<li class="way"><div><h3>${words.title}</h3><p class="lead">${words.body}</p></div><div class="drawing"${id}>${drawing}</div></li>`;
   return `<section class="wrap section ways"><h2>${title}</h2>
 <ol role="list">
-${way(look, clocks, ' id="clocks"')}
+${way(look, clocks + example, ' id="clocks"')}
 ${way(pick, `<div class="picking" aria-hidden="true">${pickedHtml(zones, text, clock)}</div>`)}
 ${way(type, `<p class="typed" aria-hidden="true">${type.typed}</p>${clocks}`)}
 </ol></section>`;
@@ -227,7 +229,7 @@ const closingHtml = (edition: Edition): string => `<section class="closing">
 ${stripHtml(zones, 'sao-paulo')}</section>`;
 
 const footerHtml = (edition: Edition): string => `<footer class="foot"><div class="wrap bar">
-<p class="brand">${markHtml(edition.root, 32)}TimeBuddy</p>
+<p class="brand"><img src="/favicon.svg" alt="" width="32" height="32" />TimeBuddy</p>
 <nav class="links" aria-label="${edition.text.footer.label}">${languageLink(edition)}
 <a class="link" href="https://github.com/guilhermeeng99/timebuddy">${edition.text.footer.code}</a>
 <a class="link" href="https://www.linkedin.com/in/guigapassos/">LinkedIn</a></nav>

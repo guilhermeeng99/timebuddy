@@ -27,7 +27,9 @@ export const en = {
     momentHere: (time: string, day: string, home: string) => `${time}, ${day}, in ${home}`,
     add: (city: string) => `Add ${city}`,
     show: (city: string) => `Go to ${city}`,
+    compare: (city: string) => `Compare with ${city}`,
     alreadyThere: 'Already on your board',
+    onScreen: 'Already on the screen',
     now: 'Back to now',
     nothing: (typed: string) =>
       `Nothing found for “${typed}”. Try a city, a country or “3pm in Lisbon”.`,
@@ -35,28 +37,28 @@ export const en = {
   },
 
   summary: {
-    alone: 'Add a city to compare the hours.',
+    alone: 'Type a city to compare the hours.',
     shared: (spans: string[], home: string) => `Everyone can talk ${list(spans)}, ${home} time.`,
     span: (from: string, until: string) => `from ${from} to ${until}`,
-    wholeDay: 'all day',
     best: (from: string, until: string, count: number, total: number) =>
       `No hour works for everyone. The best is from ${from} to ${until}, with ${count} of ${total} cities.`,
     noneAtAll: 'No hour of this day works for two cities at once.',
     works: (time: string, home: string) => `At ${time} in ${home}, everyone can talk.`,
     fails: (time: string, home: string, cities: string[]) =>
-      `At ${time} in ${home}, it is off hours in ${list(cities)}.`,
+      `At ${time} in ${home}, it is off hours for ${list(cities)}.`,
     moreCities: (count: number) => `${count} more`,
+    /** Lines whose zone nobody knows, so the sentence cannot speak for them. */
+    without: (cities: string[]) => `Not counting ${list(cities)}.`,
   },
 
   day: {
     label: 'Day on the board',
     previous: 'Previous day',
     next: 'Next day',
-    today: 'Today',
     backToNow: 'Back to now',
     limit: 'The board goes ten years to each side.',
     pick: 'Pick a date',
-    delta: { yesterday: 'yesterday', today: 'today', tomorrow: 'tomorrow' },
+    delta: { yesterday: 'yesterday', tomorrow: 'tomorrow' },
   },
 
   board: {
@@ -81,15 +83,17 @@ export const en = {
         : days === 1
           ? 'clock changes tomorrow'
           : `clock changes in ${days} days`,
+    clockChanged: 'clock changed today',
     unknownZone: 'This time zone is not in our table. Pick the city again.',
     doubtful: 'Your browser shows another time here. Check before you trust it.',
     visitor: 'Not on your board',
+    justToCompare: 'Just to compare',
     addVisitor: 'Add',
     unknownHome: 'We do not know the time zone of your city, so the hours at the top are in UTC.',
     empty: 'Which cities do you talk to?',
     emptyHint: 'Type one at the top, or start with one of these:',
-    skipped: (time: string, city: string) =>
-      `The clock in ${city} jumps over ${time} on that day. This is the hour right after.`,
+    skipped: (time: string, city: string) => `The clock in ${city} jumps over ${time} on that day.`,
+    hourAfter: 'This is the hour right after.',
     twice: (time: string, city: string) =>
       `${time} happens twice in ${city} on that day. This is the first one.`,
     seeSecond: 'See the second',
@@ -101,13 +105,17 @@ export const en = {
     added: (city: string) => `${city} is on the board.`,
     problem: {
       'already-there': (city: string) => `${city} is already on your board.`,
-      full: () => 'The board already has 20 cities. Remove one to add another.',
+      full: () => 'The board already has 20 cities besides yours. Remove one to add another.',
     } satisfies Record<AddProblem, (city: string) => string>,
     unsaved:
       'This browser is not letting us save. Your cities will be gone when you close the tab.',
     savedShared: (count: number) =>
       count === 1 ? 'One city joined your board.' : `${count} cities joined your board.`,
+    noRoom: (cities: string[]) =>
+      `There was no room for ${list(cities)}: the limit is 20 cities besides yours.`,
     nothingNew: 'Your board already had all of them.',
+    brokenLink: 'This link arrived incomplete. Ask for it again.',
+    notLoaded: 'We could not open this. Check your connection and reload the page.',
   },
 
   preview: {

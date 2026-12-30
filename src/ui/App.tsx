@@ -1,5 +1,5 @@
 import { Settings2, Share2 } from 'lucide-react';
-import { lazy, Suspense, useEffect } from 'react';
+import { useEffect } from 'react';
 import { saveCity, savedName } from '../board/board';
 import { cityByCode } from '../cities/catalog';
 import { zones } from '../time/zone-table';
@@ -20,12 +20,15 @@ import {
   useView,
 } from './services';
 import { useAddCity } from './use-add-city';
+import { usePanels } from './use-panels';
 
 const WIDTH = 'mx-auto max-w-[1400px] px-4 sm:px-8';
 
 export function App() {
   useDocument();
   const hasLeftovers = useAccount().leftovers.length > 0;
+  const panel = useView((view) => view.panel);
+  const panels = usePanels(panel !== null || hasLeftovers);
   return (
     <>
       <header className="bg-bar pt-4 pb-3 text-on-bar sm:pt-5">
@@ -39,13 +42,15 @@ export function App() {
       <main className={`${WIDTH} grid gap-4 py-4 pb-28 sm:py-6`}>
         <PreviewBanner />
         <UnsavedWarning />
-        <Suspense>{hasLeftovers && <Leftovers />}</Suspense>
+        {hasLeftovers && panels && <panels.Leftovers />}
         <UnknownHome />
         <Board />
         <FirstCities />
         <Legend />
       </main>
-      <Panels />
+      {panels && panel?.kind === 'city' && <panels.CityPanel cityKey={panel.key} />}
+      {panels && panel?.kind === 'settings' && <panels.SettingsPanel />}
+      {panels && panel?.kind === 'share' && <panels.SharePanel />}
       <NoticeBar />
     </>
   );
@@ -74,29 +79,6 @@ function TopBar() {
         </Button>
       </div>
     </div>
-  );
-}
-
-const openPanels = () => import('./panels');
-const CityPanel = lazy(async () => ({ default: (await openPanels()).CityPanel }));
-const SettingsPanel = lazy(async () => ({ default: (await openPanels()).SettingsPanel }));
-const SharePanel = lazy(async () => ({ default: (await openPanels()).SharePanel }));
-const Leftovers = lazy(async () => ({ default: (await openPanels()).Leftovers }));
-
-/** Nobody needs the panels to read the hours, so they arrive after the board. */
-function Panels() {
-  const panel = useView((view) => view.panel);
-  useEffect(() => {
-    // Before anybody asks, so the first click does not wait and going offline is fine.
-    const timer = setTimeout(openPanels, 1500);
-    return () => clearTimeout(timer);
-  }, []);
-  return (
-    <Suspense>
-      {panel?.kind === 'city' && <CityPanel cityKey={panel.key} />}
-      {panel?.kind === 'settings' && <SettingsPanel />}
-      {panel?.kind === 'share' && <SharePanel />}
-    </Suspense>
   );
 }
 
@@ -149,7 +131,9 @@ function FirstCities() {
   const language = useLanguage();
   const board = useBoard();
   const addCity = useAddCity();
-  if (board.cities.length) return null;
+  const isPreview = useView((view) => view.preview !== null);
+  // These buttons add to the person's own board, which a preview hides.
+  if (board.cities.length || isPreview) return null;
   const offered = SUGGESTED.map(cityByCode)
     .filter((city) => city !== null)
     .filter(({ code }) => code !== board.home.key);
@@ -159,7 +143,7 @@ function FirstCities() {
       <p className="mt-1 mb-4 text-ink-soft">{text.board.emptyHint}</p>
       <div className="flex flex-wrap gap-2.5">
         {offered.map(saveCity).map((city) => (
-          <Button key={city.key} onClick={() => addCity(city)}>
+          <Button key={city.key} onClick={() => addCity(city, true)}>
             {savedName(city, language)}
           </Button>
         ))}

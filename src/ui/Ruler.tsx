@@ -1,5 +1,4 @@
 import type { KeyboardEvent } from 'react';
-import { savedName } from '../board/board';
 import { dateLimits } from '../time/dates';
 import { formatClock } from '../time/format';
 import { localHours, type Span } from '../time/hours';
@@ -8,11 +7,10 @@ import { HOUR, MINUTE } from '../time/zones';
 import { place, placed } from './HourDots';
 import { STEP } from './moment';
 import {
-  useBoard,
   useChosen,
+  useGridName,
   useGridZone,
   useInstant,
-  useLanguage,
   useMeeting,
   useNow,
   usePreferences,
@@ -80,8 +78,7 @@ const KEYS: Record<string, number> = {
 /** The chosen moment. While nobody chose one it is the red dot, sitting on now. */
 function Handle({ day }: { day: Span }) {
   const text = useText();
-  const language = useLanguage();
-  const { home } = useBoard();
+  const gridName = useGridName();
   const { clock } = usePreferences();
   const { moment } = useServices();
   const today = useToday();
@@ -106,7 +103,7 @@ function Handle({ day }: { day: Span }) {
       role="slider"
       id={HANDLE_ID}
       tabIndex={0}
-      aria-label={text.board.ruler(savedName(home, language))}
+      aria-label={text.board.ruler(gridName)}
       aria-valuemin={0}
       aria-valuemax={(day.until - day.from) / MINUTE}
       aria-valuenow={Math.round((instant - day.from) / MINUTE)}

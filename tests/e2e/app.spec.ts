@@ -1,54 +1,24 @@
 import { readFileSync } from 'node:fs';
-import type { Page } from '@playwright/test';
+import {
+  ask,
+  box,
+  clockOf,
+  handle,
+  LISBON,
+  line,
+  MUMBAI,
+  NOWHERE,
+  openApp,
+  row,
+  SAO_PAULO,
+  TOKYO,
+} from './board';
 import { expect, expectAccessible, expectNoSidewaysScroll, test } from './open-page';
 
 /** What the Flutter app wrote in a real browser: São Paulo, Vladivostok and London. */
 const flutterStorage: Record<string, string> = JSON.parse(
   readFileSync(new URL('../../src/board/fixtures/flutter-storage.json', import.meta.url), 'utf8'),
 );
-
-const line = (key: string, zoneId: string, label: string) => ({ key, zoneId, label });
-const SAO_PAULO = line('sao-paulo', 'America/Sao_Paulo', 'São Paulo');
-const LISBON = line('lisbon', 'Europe/Lisbon', 'Lisbon');
-const MUMBAI = line('mumbai', 'Asia/Kolkata', 'Mumbai');
-const TOKYO = line('tokyo', 'Asia/Tokyo', 'Tokyo');
-const NOWHERE = line('Mars/Olympus|Olympus', 'Mars/Olympus', 'Olympus');
-
-/** A Wednesday, 10:20 in São Paulo. */
-const NOW = '2026-12-30T13:20:00Z';
-
-interface Setup {
-  cities?: ReturnType<typeof line>[];
-  storage?: Record<string, string>;
-  now?: string;
-  hash?: string;
-}
-
-async function openApp(page: Page, { cities, storage = {}, now = NOW, hash = '' }: Setup = {}) {
-  const [home = SAO_PAULO, ...others] = cities ?? [];
-  const board = JSON.stringify({ version: 1, home, cities: others });
-  const saved = cities ? { ...storage, 'timebuddy.board': board } : storage;
-  await page.clock.install({ time: new Date(now) });
-  await page.addInitScript((values) => {
-    // Only the first time: reloading must find what the app itself saved.
-    if (sessionStorage.getItem('ready')) return;
-    sessionStorage.setItem('ready', '1');
-    for (const [key, value] of Object.entries(values)) localStorage.setItem(key, value);
-  }, saved);
-  await page.goto(`app/${hash}`);
-  await expect(page.locator('.board')).toBeVisible();
-}
-
-const row = (page: Page, name: string) =>
-  page.locator('.board-row').filter({ has: page.getByRole('button', { name }) });
-const clockOf = (page: Page, name: string) => row(page, name).locator('.tabular-nums').first();
-const handle = (page: Page) => page.getByRole('slider');
-const box = (page: Page) => page.getByRole('combobox');
-
-async function ask(page: Page, text: string) {
-  await box(page).fill(text);
-  await box(page).press('Enter');
-}
 
 test.use({ locale: 'pt-BR', timezoneId: 'America/Sao_Paulo' });
 
@@ -91,7 +61,7 @@ test.describe('the hours', () => {
     const london = line('london', 'Europe/London', 'London');
     await openApp(page, { cities: [london, LISBON], now: '2027-03-28T12:00:00Z' });
     await expect(row(page, 'Londres').locator('.board-hour:not([aria-hidden])')).toHaveCount(23);
-    await expect(row(page, 'Londres')).toContainText('o relógio muda hoje');
+    await expect(row(page, 'Londres')).toContainText('o relógio mudou hoje');
   });
 
   test('say when everybody can talk', async ({ page }) => {
@@ -131,7 +101,7 @@ test.describe('choosing a moment', () => {
     await (isPhone ? hour.tap() : hour.click());
     await expect(clockOf(page, 'São Paulo')).toHaveText('07:30');
     await expect(row(page, 'São Paulo').locator('.board-dot-open')).toHaveText('07');
-    await expect(page.getByText('Às 07:30 em São Paulo, está fora de hora em')).toBeVisible();
+    await expect(page.getByText('Às 07:30 em São Paulo, fora do expediente:')).toBeVisible();
     await page.getByRole('button', { name: 'Voltar para agora' }).click();
     await expect(clockOf(page, 'São Paulo')).toHaveText('10:20');
   });
@@ -199,7 +169,7 @@ test.describe('the box', () => {
     await openApp(page, { cities: [SAO_PAULO, LISBON] });
     await ask(page, '28/03/2027 1h30 em Lisboa');
     await expect(clockOf(page, 'Lisboa')).toHaveText('02:30');
-    await expect(page.getByText('o relógio de Lisboa pula as 01:30')).toBeVisible();
+    await expect(page.getByText('o relógio de Lisboa pula a 01:30')).toBeVisible();
   });
 });
 
@@ -319,7 +289,7 @@ test.describe('sharing', () => {
     await page.getByRole('button', { name: 'Copiar horários' }).click();
     await expect
       .poll(copied)
-      .toBe('São Paulo: 12:30 (qui, 4 de mar)\nLisboa: 15:30 (qui, 4 de mar)');
+      .toBe('São Paulo: 12:30 (qui, 4 de mar de 2027)\nLisboa: 15:30 (qui, 4 de mar de 2027)');
     await expect(page.getByRole('link', { name: 'Google Agenda' })).toHaveAttribute(
       'href',
       /dates=20270304T153000Z%2F20270304T160000Z/,

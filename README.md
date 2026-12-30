@@ -23,8 +23,9 @@ npm run dev
 The landing page opens at <http://localhost:5173/> and the app at
 <http://localhost:5173/app/>.
 
-Before a commit, `npm run verify` runs everything the CI runs: types, lint, rules
-and browser tests. The first time, install the browser it uses:
+Before a commit, `npm run verify` runs types, lint, rules and browser tests. The CI runs
+the same and also the [account tests](docs/firebase_setup.md), which need the Firebase
+emulators. The first time, install the browser it uses:
 
 ```bash
 npx playwright install chromium

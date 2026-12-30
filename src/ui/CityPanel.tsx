@@ -12,15 +12,19 @@ import {
   saveCity,
   savedCountry,
   savedName,
+  savedPlace,
   setHome,
+  whyNotAdd,
 } from '../board/board';
 import { searchCities } from '../cities/search';
 import { formatClock, formatDate, formatDifference, formatOffset } from '../time/format';
 import { zones } from '../time/zone-table';
 import { DAY } from '../time/zones';
+import { rowId } from './CityLabel';
 import { Button } from './controls';
 import { Dialog } from './Dialog';
 import { inputLook } from './fields';
+import { focusLater } from './focus-later';
 import { usePanelText } from './panel-text';
 import {
   useBoard,
@@ -79,12 +83,12 @@ function Facts({ city, home }: { city: SavedCity; home: SavedCity }) {
   return (
     <div>
       <p className="-mt-3 mb-2 text-ink-soft">
-        {[savedCountry(city, language), text.city.now(formatClock(local, clock), day)]
+        {[savedPlace(city, language), text.city.now(formatClock(local, clock), day)]
           .filter(Boolean)
           .join(' · ')}
       </p>
       <dl>
-        {city.key !== home.key && (
+        {city.key !== home.key && zones.has(home.zoneId) && (
           <Fact label={text.city.difference(savedName(home, language))}>
             {difference ?? text.board.sameHour}
           </Fact>
@@ -126,14 +130,14 @@ function Actions({ board, city, onDone }: ActionsProps) {
       <Nickname city={city} />
       {!isHome && (
         <div className="grid grid-cols-2 gap-2.5">
-          <Button disabled={index === 0} onClick={() => move(index - 1)}>
+          <MoveButton isLast={index === 0} onClick={() => move(index - 1)}>
             <ArrowUp size={18} aria-hidden />
             {text.city.up}
-          </Button>
-          <Button disabled={index === board.cities.length - 1} onClick={() => move(index + 1)}>
+          </MoveButton>
+          <MoveButton isLast={index === board.cities.length - 1} onClick={() => move(index + 1)}>
             <ArrowDown size={18} aria-hidden />
             {text.city.down}
-          </Button>
+          </MoveButton>
           {zones.has(city.zoneId) && (
             <Button
               className="col-span-2"
@@ -162,6 +166,19 @@ function Actions({ board, city, onDone }: ActionsProps) {
   );
 }
 
+interface MoveButtonProps {
+  isLast: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}
+
+/** Said to be disabled, and not made so: the browser would take the focus away. */
+const MoveButton = ({ isLast, onClick, children }: MoveButtonProps) => (
+  <Button aria-disabled={isLast} onClick={() => isLast || onClick()}>
+    {children}
+  </Button>
+);
+
 /** Takes the city off at once and offers it back, instead of asking first. */
 function useRemove() {
   const { board, view } = useServices();
@@ -169,16 +186,18 @@ function useRemove() {
   const language = useLanguage();
   return (city: SavedCity, index: number) => {
     board.change((current) => removeCity(current, city.key));
+    const { home, cities } = board.getState().board;
+    focusLater(rowId((cities[index] ?? cities.at(-1) ?? home).key));
+    const offer = (said: string) =>
+      view.setState({ notice: { text: said, action: { label: text.notice.undo, run: undo } } });
     const undo = () => {
+      // Another tab, or the leftovers, may have taken its place since.
+      const isFull = whyNotAdd(board.getState().board, city.key) === 'full';
+      if (isFull) return offer(text.notice.problem.full());
       board.change((current) => addCity(current, city, index));
-      view.setState({ notice: null });
+      focusLater(rowId(city.key));
     };
-    view.setState({
-      notice: {
-        text: text.notice.removed(city.nickname ?? savedName(city, language)),
-        action: { label: text.notice.undo, run: undo },
-      },
-    });
+    offer(text.notice.removed(city.nickname ?? savedName(city, language)));
   };
 }
 
@@ -217,6 +236,12 @@ function Replace({ city, onDone }: { city: SavedCity; onDone: () => void }) {
   const { board } = useServices();
   const id = useId();
   const [query, setQuery] = useState(city.label);
+  const [taken, setTaken] = useState<string | null>(null);
+  const choose = (chosen: SavedCity) => {
+    if (findCity(board.getState().board, chosen.key)) return setTaken(savedName(chosen, language));
+    board.change((current) => replaceCity(current, city.key, chosen));
+    onDone();
+  };
   const results = searchCities(query, 5);
   return (
     <div className="grid gap-2.5">
@@ -231,7 +256,10 @@ function Replace({ city, onDone }: { city: SavedCity; onDone: () => void }) {
         autoCorrect="off"
         className={inputLook}
         value={query}
-        onChange={(event) => setQuery(event.target.value)}
+        onChange={(event) => {
+          setQuery(event.target.value);
+          setTaken(null);
+        }}
       />
       <ul>
         {results.map((found) => (
@@ -239,10 +267,7 @@ function Replace({ city, onDone }: { city: SavedCity; onDone: () => void }) {
             <button
               type="button"
               className="min-h-11 w-full rounded-2xl px-3.5 text-left hover:bg-canvas"
-              onClick={() => {
-                board.change((current) => replaceCity(current, city.key, saveCity(found)));
-                onDone();
-              }}
+              onClick={() => choose(saveCity(found))}
             >
               <span className="font-semibold">{savedName(saveCity(found), language)}</span>{' '}
               <span className="text-ink-soft">{savedCountry(saveCity(found), language)}</span>
@@ -251,7 +276,8 @@ function Replace({ city, onDone }: { city: SavedCity; onDone: () => void }) {
         ))}
       </ul>
       <p role="status" className="text-ink-soft empty:hidden">
-        {query.trim() && !results.length && text.ask.nothing(query.trim())}
+        {taken && text.notice.problem['already-there'](taken)}
+        {query.trim() && !results.length && text.city.nothing(query.trim())}
       </p>
     </div>
   );

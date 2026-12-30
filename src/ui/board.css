@@ -36,6 +36,11 @@
     width: calc(100cqw - 32px);
   }
 
+  /* The label of the next row begins right below and would cut a ring drawn outside. */
+  .board-label fieldset :focus-visible {
+    outline-offset: -3px;
+  }
+
   /* The hands pass behind the hours, never through a name. */
   .board-unknown {
     background: var(--casing);
@@ -181,6 +186,13 @@
     background: var(--casing);
   }
 
+  /* No room left before the end of the day: the date goes to the other side of its line. */
+  .board-midnight-late span {
+    position: absolute;
+    right: 100%;
+    padding-right: 4px;
+  }
+
   .board-hands {
     position: absolute;
     inset: 0 0 0 var(--label);
@@ -277,15 +289,23 @@
       align-items: center;
     }
 
+    /* As tall as its row, or the hours show above and below the name as they scroll by. */
     .board-label {
       left: 0;
+      align-self: stretch;
+      align-content: center;
       width: var(--label);
       padding-inline: 20px;
       background: var(--surface);
     }
 
-    .board-row {
-      margin-top: 2px;
+    /* In the place of the hours: beside the name, however far they scroll. */
+    .board-unknown {
+      left: var(--label);
+      z-index: 3;
+      justify-self: start;
+      width: calc(100cqw - var(--label) - 22px);
+      padding-inline: 8px 0;
     }
   }
 
@@ -337,5 +357,65 @@
       margin: auto;
       border-radius: 26px;
     }
+  }
+}
+
+/* Windows' high contrast throws away every background and shadow, and this board is
+ * made of them. The person's own colours come back as borders and system colours. */
+@media (forced-colors: active) {
+  .board-dot,
+  .board-shared,
+  .board-hand,
+  .board-handle span,
+  .board-legend .bg-shared-hour {
+    forced-color-adjust: none;
+  }
+
+  .board-dot-work {
+    background: CanvasText;
+    color: Canvas;
+  }
+
+  .board-dot-edge,
+  .board-dot-open {
+    border: 2px solid CanvasText;
+    background: Canvas;
+    color: CanvasText;
+  }
+
+  .board-dot-off {
+    background: CanvasText;
+  }
+
+  .board-dot-night {
+    border: 1.6px solid CanvasText;
+    background: Canvas;
+    box-shadow: none;
+  }
+
+  .board-shared,
+  .board-legend .bg-shared-hour {
+    background: Mark;
+  }
+
+  .board-shared .board-ruler-number {
+    color: MarkText;
+  }
+
+  .board-hand-now,
+  .board-handle-now span {
+    background: LinkText;
+  }
+
+  .board-hand-chosen,
+  .board-handle-chosen span {
+    background: Highlight;
+    color: HighlightText;
+  }
+
+  .ask-option[aria-selected='true'],
+  .choice:has(:checked) {
+    outline: 3px solid Highlight;
+    outline-offset: -3px;
   }
 }

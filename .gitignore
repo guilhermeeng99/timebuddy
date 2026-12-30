@@ -15,9 +15,8 @@ node_modules/
 # Claude Code local settings
 .claude/settings.local.json
 
-# Left behind by the Flutter app when this folder moves between branches. The
-# android folder matters most: a signing key can live there. Delete this block
-# once `main` is no longer the Flutter app.
+# Left behind by the Flutter app when this folder goes to the tag `flutter-final`
+# and back. The android folder matters most: a signing key can live there.
 /android/
 /site/
 /build/

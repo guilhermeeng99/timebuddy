@@ -10,7 +10,7 @@ export const siteEn = {
     description:
       'A world clock, a comparison and a time zone converter on one screen. See when everyone can talk. Free, with no ads and no account needed.',
     imageAlt:
-      'TimeBuddy: when can everyone talk? A row of dots, one for each hour of the day, that swell during working hours.',
+      'TimeBuddy: when can everyone talk? A row of dots, one per hour, that swell during working hours.',
   },
 
   /** The link to the page in the other language, in that language. */
@@ -50,6 +50,7 @@ export const siteEn = {
     look: {
       title: 'Just look',
       body: 'It is a world clock. Every city shows its time, and a red hand marks now.',
+      example: 'An example, on a day in January.',
     },
     pick: {
       title: 'Pick an hour',

@@ -1,13 +1,14 @@
 import type { PanelMessages } from './panels.en';
 import { list } from './pt-BR';
+import { toCity } from './pt-grammar';
 
 export const panelsPtBR: PanelMessages = {
   city: {
     now: (time, day) => `${time}, ${day}`,
     offset: 'Em relação ao UTC',
-    difference: (home) => `Em relação a ${home}`,
+    difference: (home) => `Em relação ${toCity(home)}`,
     nextChange: 'Próxima mudança do relógio',
-    noChange: 'Nenhuma no próximo ano',
+    noChange: 'Nenhuma nos próximos 12 meses',
     change: (date, forward, size) => `${date}: ${forward ? 'adianta' : 'atrasa'}\u00a0${size}`,
     size: (minutes) => (minutes % 60 ? `${minutes} min` : `${minutes / 60}h`),
     nickname: 'Apelido da linha',
@@ -18,6 +19,7 @@ export const panelsPtBR: PanelMessages = {
     remove: 'Remover do quadro',
     replace: 'Escolher a cidade de novo',
     replaceHint: 'Guardamos esta linha porque não conhecemos o fuso dela. Escolha a cidade certa:',
+    nothing: (typed) => `Nada encontrado para “${typed}”. Tente uma cidade ou um país.`,
   },
 
   settings: {
@@ -89,7 +91,7 @@ export const panelsPtBR: PanelMessages = {
     text: 'Texto',
     copyText: 'Copiar horários',
     copied: 'Copiado',
-    copyFailed: 'O navegador não deixou copiar. Selecione o texto e copie você.',
+    copyFailed: 'O navegador não deixou copiar. Selecione o texto e copie manualmente.',
     calendar: 'Agenda',
     eventTitle: 'Título',
     eventDefault: 'Reunião',

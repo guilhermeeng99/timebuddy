@@ -17,6 +17,7 @@ export function Dialog({ title, onClose, children }: DialogProps) {
   const text = useText();
   const titleId = useId();
   const ref = useRef<HTMLDialogElement>(null);
+  const pressedOutside = useRef(false);
 
   // Before the element leaves the page, or the browser has nowhere to return the focus.
   useLayoutEffect(() => {
@@ -33,7 +34,13 @@ export function Dialog({ title, onClose, children }: DialogProps) {
       className="dialog"
       // React's strict mode opens it twice, and the first close arrives late.
       onClose={() => ref.current?.open || onClose()}
-      onClick={(event) => event.target === event.currentTarget && ref.current?.close()}
+      // Selecting text can begin in a field and end out here, and that is no goodbye.
+      onPointerDown={(event) => {
+        pressedOutside.current = event.target === event.currentTarget;
+      }}
+      onClick={(event) => {
+        if (event.target === event.currentTarget && pressedOutside.current) ref.current?.close();
+      }}
     >
       <div className="grid gap-5 px-5 pb-5 sm:px-6 sm:pb-6">
         {/* Stays in sight, so a long panel on a phone always shows the way out. */}

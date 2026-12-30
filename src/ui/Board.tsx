@@ -94,8 +94,12 @@ function Visitor({ city }: { city: SavedCity }) {
     <>
       <li className="mt-3 flex items-center gap-3 border-line border-t pt-2">
         <div className="board-label flex min-h-11 items-center justify-between gap-3">
-          <span className="text-[15px] text-ink-soft">{text.board.visitor}</span>
-          {!isPreview && <Button onClick={() => addCity(city)}>{text.board.addVisitor}</Button>}
+          <span className="text-[15px] text-ink-soft">
+            {isPreview ? text.board.justToCompare : text.board.visitor}
+          </span>
+          {!isPreview && (
+            <Button onClick={() => addCity(city, true)}>{text.board.addVisitor}</Button>
+          )}
         </div>
       </li>
       <Row city={city} isHome={false} isDoubtful={false} />

@@ -2,6 +2,7 @@ import type { SavedCity } from '../board/board';
 import { formatClock, formatDate } from '../time/format';
 import { type LocalHour, localHours, type Span } from '../time/hours';
 import { zones } from '../time/zone-table';
+import { HOUR } from '../time/zones';
 import { useInstant, useLocale, usePreferences, useShownDay, useText } from './services';
 
 /** Where an instant falls on the day, as a CSS percentage. */
@@ -16,6 +17,9 @@ export const placed = (span: Span, day: Span) => ({
 const two = (value: number) => String(value).padStart(2, '0');
 
 const isWhole = (hour: Span, day: Span) => hour.from >= day.from && hour.until <= day.until;
+
+/** Too close to the end of the day for a date to fit after it. */
+const isLate = (hour: Span, day: Span) => day.until - hour.from < 1.5 * HOUR;
 
 /**
  * One city's hours. It draws from the day alone: neither the clock nor the chosen
@@ -49,7 +53,7 @@ function Hour({ hour, day, zoneId }: { hour: LocalHour; day: Span; zoneId: strin
       style={placed(hour, day)}
     >
       {date && (
-        <span className="board-midnight">
+        <span className={`board-midnight ${isLate(hour, day) ? 'board-midnight-late' : ''}`}>
           <span>{formatDate(date, locale, 'dayMonth')}</span>
         </span>
       )}

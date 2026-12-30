@@ -10,7 +10,7 @@ const BUTTONS = {
 type ButtonProps = ComponentProps<'button'> & { look?: keyof typeof BUTTONS };
 
 const SHAPE =
-  'inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-4 font-semibold text-[15px] disabled:opacity-45';
+  'inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-4 font-semibold text-[15px] disabled:opacity-45 aria-disabled:opacity-45';
 
 export function Button({ look = 'outline', className = '', ...props }: ButtonProps) {
   return <button type="button" className={`${SHAPE} ${BUTTONS[look]} ${className}`} {...props} />;

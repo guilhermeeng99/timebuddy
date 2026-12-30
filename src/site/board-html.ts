@@ -129,7 +129,8 @@ function spanText(
   zoneId: string,
   { zones, text, clock }: BoardLook,
 ): string {
-  const read = (at: number) => formatClock(zones.localAt(zoneId, at), clock);
+  // On a narrow screen "AM" would go to the next line on its own.
+  const read = (at: number) => formatClock(zones.localAt(zoneId, at), clock).replace(' ', '\u00a0');
   return text.board.span(read(from), read(until));
 }
 
