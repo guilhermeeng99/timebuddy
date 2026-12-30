@@ -11,6 +11,15 @@ const ARTICLES: [RegExp, Article][] = [
 const articleOf = (city: string): Article | null =>
   ARTICLES.find(([names]) => names.test(city))?.[1] ?? null;
 
+/**
+ * The verb of a sentence about one city, since "Açores entraram":
+ * `verbFor('Lisboa', 'entrou', 'entraram')` is "entrou".
+ */
+export const verbFor = (city: string, singular: string, plural: string): string => {
+  const article = articleOf(city);
+  return article === 'os' || article === 'as' ? plural : singular;
+};
+
 const joined = (alone: string, withArticle: Record<Article, string>) => (city: string) => {
   const article = articleOf(city);
   return `${article ? withArticle[article] : alone} ${city}`;

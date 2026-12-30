@@ -101,11 +101,12 @@ export const en = {
   },
 
   notice: {
+    // No verb here agrees with the city: "Azores is" and "Azores are" both sound wrong.
     removed: (city: string) => `${city} left the board.`,
     undo: 'Undo',
-    added: (city: string) => `${city} is on the board.`,
+    added: (city: string) => `${city} joined the board.`,
     problem: {
-      'already-there': (city: string) => `${city} is already on your board.`,
+      'already-there': (city: string) => `Your board already has ${city}.`,
       full: () => 'The board already has 20 cities besides yours. Remove one to add another.',
     } satisfies Record<AddProblem, (city: string) => string>,
     unsaved:

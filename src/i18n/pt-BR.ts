@@ -1,5 +1,14 @@
 import type { Messages } from './en';
-import { atTime, capitalized, forCity, fromTime, inCity, ofCity, theTime } from './pt-grammar';
+import {
+  atTime,
+  capitalized,
+  forCity,
+  fromTime,
+  inCity,
+  ofCity,
+  theTime,
+  verbFor,
+} from './pt-grammar';
 
 export const list = (names: string[]): string =>
   names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} e ${names.at(-1)}`;
@@ -23,8 +32,8 @@ export const ptBR: Messages = {
     add: (city) => `Adicionar ${city}`,
     show: (city) => `Ir ${forCity(city)}`,
     compare: (city) => `Comparar com ${city}`,
-    alreadyThere: 'Já está no seu quadro',
-    onScreen: 'Já está na tela',
+    alreadyThere: 'Já no seu quadro',
+    onScreen: 'Já na tela',
     now: 'Voltar para agora',
     nothing: (typed) =>
       `Nada encontrado para “${typed}”. Tente uma cidade, um país ou “15h em Lisboa”.`,
@@ -95,19 +104,19 @@ export const ptBR: Messages = {
   },
 
   notice: {
-    removed: (city) => `${city} saiu do quadro.`,
+    removed: (city) => `${city} ${verbFor(city, 'saiu', 'saíram')} do quadro.`,
     undo: 'Desfazer',
-    added: (city) => `${city} entrou no quadro.`,
+    added: (city) => `${city} ${verbFor(city, 'entrou', 'entraram')} no quadro.`,
     problem: {
-      'already-there': (city) => `${city} já está no seu quadro.`,
+      'already-there': (city) => `${city} já ${verbFor(city, 'está', 'estão')} no seu quadro.`,
       full: () => 'O quadro já tem 20 cidades além da sua. Remova uma para adicionar outra.',
     },
     unsaved:
       'Este navegador não está deixando salvar. Suas cidades somem quando você fechar a aba.',
     savedShared: (count) =>
       count === 1 ? 'Uma cidade entrou no seu quadro.' : `${count} cidades entraram no seu quadro.`,
-    noRoom: (cities) =>
-      `${cities.length === 1 ? 'Não coube' : 'Não couberam'} ${list(cities)}: o limite é de 20 cidades além da sua.`,
+    noRoom: ([first = '', ...others]) =>
+      `Não ${others.length ? 'couberam' : verbFor(first, 'coube', 'couberam')} ${list([first, ...others])}: o limite é de 20 cidades além da sua.`,
     nothingNew: 'Seu quadro já tinha todas.',
     brokenLink: 'Este link veio incompleto. Peça para mandarem de novo.',
     notLoaded: 'Não deu para abrir. Confira sua conexão e recarregue a página.',
