@@ -38,8 +38,8 @@ Update this table in the commit that finishes a stage.
 
    After the switch `main` is this code, so read the tag `flutter-final` instead.
 
-`README.md` and `docs/roadmap.md` still describe the Flutter app. Stage 6 rewrites
-them.
+`docs/roadmap.md` and `docs/firebase_setup.md` still describe the Flutter app.
+Stage 6 rewrites the first and stage 5 the second.
 
 ---
 
@@ -256,9 +256,9 @@ tests follow the spec, and the code follows the tests.
 
 ## Publishing
 
-`.github/workflows/deploy-pages.yml` runs every check on each push and pull
-request. **Only `main` publishes**, and it replaces the whole site, so a push to
-this branch never touches what is online.
+`.github/workflows/deploy-pages.yml` runs every check on pushes to `main` and
+`rewrite/web` and on pull requests. **Only `main` publishes**, and it replaces the
+whole site, so a push to this branch never touches what is online.
 
 The site lives at `/timebuddy/`, not at the root of the domain. The build uses
 relative addresses, which is also what will let the rehearsal run at

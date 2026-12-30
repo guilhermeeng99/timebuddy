@@ -1,6 +1,6 @@
 # Plano: TimeBuddy só para web
 
-Escrito em 30/12/2026. Nada do código mudou ainda: este documento é a proposta.
+Escrito em 30/12/2026. A etapa 1 está pronta no branch `rewrite/web`; o app no ar ainda é o Flutter, na `main`.
 
 O app Flutter (Android e web) vira um site rápido, claro e lilás, feito em React. O Android acaba. O endereço, as contas e as cidades salvas continuam valendo. Neste documento, "quadro" é a lista de cidades salvas de uma pessoa.
 
@@ -55,6 +55,7 @@ Trocar o React por outra opção no futuro continua barato, porque fusos, quadro
 index.html            site de apresentação, sem JavaScript obrigatório
 app/index.html        o app
 src/
+  site/               estilo e grade viva do site de apresentação
   time/               tabela, resolvedor, faixas de hora, formatos (único lugar que conhece fusos)
   cities/             catálogo e busca
   board/              cidades salvas: regras, armazenamento, importação do app antigo
@@ -287,7 +288,7 @@ Testei o pacote novo numa cópia: das nove cidades, só Havana continua errada. 
 
 ### Etapa 6. Ensaio e troca (M)
 
-- Site de apresentação no visual novo, os dois desenhos do ícone e imagem de compartilhamento.
+- Site de apresentação no visual novo, os dois desenhos do ícone e imagem de compartilhamento. O atual tem três defeitos que não devem ir junto: contraste baixo em alguns textos, uma grade que o teclado não alcança e 8 px sobrando em telas de 320 px. Os testes já existem, desligados, em `tests/e2e/landing.spec.ts`.
 - Redirecionar os endereços antigos (`#/clocks`, `#/converter`, `#/settings` e os demais).
 - **Ensaio:** publicar o app novo em `/timebuddy/next/`, sem divulgar, ao lado do atual. É o único jeito de testar com o quadro e a sessão reais, que pertencem a esse endereço. Ele guarda os dados com nomes só do ensaio, não apaga as chaves antigas e não oferece excluir a conta. Sair da conta num deles sai dos dois.
 - Para o ensaio, a publicação da `main` passa a juntar três partes: a apresentação, o app atual e o app do branch. Cada publicação substitui o site inteiro.
@@ -310,10 +311,10 @@ As etapas seguem essa ordem. A 7 fica por último para a troca ser menor.
 
 | Sai | Fica |
 |---|---|
-| `lib/`, `test/`, `android/`, `web/` | `cities.json`, com Vostok corrigida, e os textos em pt-BR e en |
+| `lib/`, `test/`, `android/`, `web/` | `cities.json`, agora em `src/cities/`, com Vostok a corrigir, e os textos em pt-BR e en, em `prototipos/textos-do-app-atual/` |
 | `pubspec.*`, `analysis_options.yaml`, `slang.yaml` | `firestore.rules`, `firebase.json` (sem a parte Flutter) |
 | `scripts/check_glyphs.py` e os geradores em Dart | `docs/specs/`, revisadas |
-| `docs/android_release.md` | `site/src/live-grid.ts`, como ponto de partida |
+| `docs/android_release.md` | `site/src/live-grid.ts`, agora em `src/site/`, como ponto de partida |
 | 20 paletas | O projeto Firebase e os documentos |
 
 São cerca de 24 mil linhas de Dart. Umas 4 mil são regras puras, que viram TypeScript quase uma a uma; quase metade é interface, que não se traduz: a tela é desenhada de novo. O histórico inteiro continua no git.
