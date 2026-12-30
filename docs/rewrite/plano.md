@@ -35,7 +35,7 @@ O erro das horas não precisa esperar a troca de tecnologia: a etapa 0 corrige o
 | Linguagem | TypeScript 7 | |
 | Estilo | Tailwind 4.3, cores em variáveis CSS | Já usado em `site/` |
 | Estado | zustand 5 | Pequeno, e as regras ficam fora dos componentes |
-| Componentes | HTML nativo primeiro; Base UI só na busca de cidades | Usar a biblioteca inteira dobraria o peso |
+| Componentes | HTML nativo, sem biblioteca | Uma biblioteca inteira dobraria o peso. A busca de cidades era para usar a Base UI e acabou feita à mão, com o mesmo comportamento |
 | Ícones | Lucide, em SVG | Acaba com o problema das fontes de ícone cortadas |
 | Textos | dicionários TypeScript, pt-BR e en | Chave faltando vira erro de compilação, como o slang faz hoje |
 | Testes | Vitest e Playwright, com checagem de acessibilidade | Os mesmos do portfólio |
@@ -232,7 +232,7 @@ O contraste do texto é de pelo menos 4,5:1 e o dos pontos pequenos, de 3:1. As 
 
 ## 7. Etapas
 
-O trabalho acontece na `main`, sem envio, e o site atual fica no ar até a troca. Tamanho relativo: P, M, G.
+**Todas foram feitas em 30/12/2026**, na `main`, com o site antigo no ar até a troca. O que cada uma entregou está nas specs. Tamanho relativo: P, M, G.
 
 ### Etapa 0. Consertar o app atual (P)
 
@@ -290,7 +290,7 @@ Testei o pacote novo numa cópia: das nove cidades, só Havana continua errada. 
 
 ### Etapa 6. Troca (M)
 
-- Site de apresentação no visual novo, os dois desenhos do ícone e imagem de compartilhamento. O atual tem três defeitos que não devem ir junto: contraste baixo em alguns textos, uma grade que o teclado não alcança e 8 px sobrando em telas de 320 px. Os testes já esperam por isso em `tests/e2e/landing.spec.ts`.
+- Site de apresentação no visual novo, os dois desenhos do ícone e imagem de compartilhamento. O antigo tinha três defeitos que não foram junto: contraste baixo em alguns textos, uma grade que o teclado não alcançava e 8 px sobrando em telas de 320 px.
 - Redirecionar os endereços antigos (`#/clocks`, `#/converter`, `#/settings` e os demais).
 - README, specs e roadmap.
 - **Sem ensaio.** A ideia era publicar antes em `/timebuddy/next/`, ao lado do app atual. Em 30/12/2026 ficou decidido fazer tudo de uma vez. No lugar dele, a importação é testada com dados copiados do app Flutter, os dados antigos ficam intactos e a volta é pela tag `flutter-final`.

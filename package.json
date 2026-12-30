@@ -14,6 +14,7 @@
     "format": "biome check --write .",
     "test": "vitest run",
     "e2e": "playwright test",
+    "e2e:sync": "firebase emulators:exec --only auth,firestore --project demo-timebuddy \"playwright test --config tests/sync/playwright.config.ts\"",
     "verify": "npm run typecheck && npm run lint && npm test && npm run e2e"
   },
   "dependencies": {

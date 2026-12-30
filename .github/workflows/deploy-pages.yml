@@ -66,9 +66,33 @@ jobs:
         with:
           path: dist
 
+  # Accounts, with two real browsers and the real firestore.rules, on emulators that
+  # run right there. Nothing reaches the Firebase project.
+  account:
+    name: Account and sync
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install the test browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Two devices and one account
+        run: |
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          npx --yes --package firebase-tools@15 npm run e2e:sync
+
   deploy:
     name: Publish
-    needs: check
+    needs: [check, account]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:

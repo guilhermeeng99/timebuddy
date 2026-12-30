@@ -5,11 +5,11 @@ city you care about, and find an hour that works for all of them.
 
 **<https://guilhermeeng99.github.io/timebuddy/>**
 
-> **This branch is a rewrite in progress.** The app online today is the Flutter
-> one, on `main`. Here it is being replaced by a lighter one in React, for the web
-> only. The plan, in Portuguese, is in
-> [docs/rewrite/plano.md](docs/rewrite/plano.md); the stage it is at is in
-> [CLAUDE.md](CLAUDE.md).
+- Type "3pm in Lisbon" and see that moment in every city.
+- Hours are dots that swell inside working hours, and yellow marks the ones that work
+  for everyone.
+- Time zone rules come from the IANA files and are checked every day.
+- No account needed. With one, your cities follow you to other devices.
 
 ## Running it
 
@@ -34,5 +34,5 @@ npx playwright install chromium
 
 - [CLAUDE.md](CLAUDE.md): conventions, layout and the rules for time zones.
 - [docs/specs/](docs/specs/): what each feature must do.
-- [docs/firebase_setup.md](docs/firebase_setup.md): the backend. It still covers
-  the Flutter setup, and changes when accounts arrive in the new app.
+- [docs/firebase_setup.md](docs/firebase_setup.md): accounts, and how to test them.
+- [docs/roadmap.md](docs/roadmap.md): what was done and what may come.

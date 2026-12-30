@@ -3,54 +3,34 @@
 World clock and time zone comparison for the web, on desktop and on phones.
 React and TypeScript, served as static files from GitHub Pages.
 
-The project is being rewritten from Flutter, on `main`. **Until the new app is
-complete, commit but do not push**: every push to `main` replaces the site online,
-which is still the Flutter app, built from the tag `flutter-final`.
+Every push to `main` publishes, so what is on `main` is what people use.
 
----
+It replaced a Flutter app on 30 December 2026. That one is the tag `flutter-final`:
+it is where to look for old behaviour, and the way back if the site ever has to
+return to it.
 
-## Where the rewrite stands
-
-| Stage | What it brings | State |
-| ----- | -------------- | ----- |
-| 0 | On `main`: newer zone rules in the Flutter app, then the tag `flutter-final` | done |
-| 1 | Project, landing page moved in, empty app, checks | done |
-| 2 | `src/time/`: zone table, resolver, hour bands, formats | done |
-| 3 | `src/cities/`, `src/board/`, `src/preferences/`, import of old data | next |
-| 4 | `src/ui/`: the screen | |
-| 5 | `src/sync/`: account and Firestore | |
-| 6 | Landing page in Painel, icons, old bookmarks, then the switch | |
-| 7 | `src/share/`: link, copy as text, calendar | |
-
-Update this table in the commit that finishes a stage.
+```bash
+git show flutter-final:lib/core/time/hour_band.dart
+```
 
 ### What to believe when two sources disagree
 
-1. [docs/rewrite/plano.md](docs/rewrite/plano.md): what is being built and why.
-   Each stage has a "Pronto quando" line, and that line is the definition of done.
-2. [docs/specs/](docs/specs/): the business rules. They were written for the
-   Flutter app, so read them for the **rules** and ignore the Dart contracts,
-   cubits and widget names. The stage that touches a rule updates its spec.
-3. The Flutter code, for behaviour neither document settles:
-
-   ```bash
-   git show flutter-final:lib/core/time/hour_band.dart
-   git grep -n "clamped" flutter-final -- lib test
-   ```
-
-`docs/roadmap.md` and `docs/firebase_setup.md` still describe the Flutter app.
-Stage 6 rewrites the first and stage 5 the second.
+1. [docs/specs/](docs/specs/): what each feature does. A change of behaviour changes
+   its spec in the same commit.
+2. [docs/rewrite/plano.md](docs/rewrite/plano.md), in Portuguese: why things are the
+   way they are. It is a record of the decisions, not a list of work.
 
 ---
 
 ## Layout
 
 ```
-index.html            landing page, readable without JavaScript
+index.html            landing page in English, readable without JavaScript
+pt/index.html         the same in Portuguese
 app/index.html        the app
 public/               files copied as they are (icons, share image)
 src/
-  site/               landing page: styles and the live grid
+  site/               landing page: its HTML, styles and the live board
   time/               the only folder that knows about time zones
   cities/             city catalog and search
   board/              saved cities: rules, storage, import from the Flutter app
@@ -60,24 +40,20 @@ src/
   sync/               account and Firestore, loaded on demand
   share/              link, copy as text, calendar
   ui/                 the screen, and the design tokens in tokens.css
-  i18n/               en.ts and pt-BR.ts
+  i18n/               en.ts and pt-BR.ts, panels.*.ts for what loads after the
+                      board, and site.*.ts for the landing page
 scripts/              builds the zone table from the IANA files
 tests/e2e/            Playwright, against the built site
+tests/sync/           two browsers and one account, against the Firebase emulators
 docs/specs/           one contract per feature
 ```
 
-A folder appears when its stage starts. Do not create it empty.
-
-`index.html` and `src/site/` came over unchanged from the Flutter days. Until
-stage 6 redraws them they are exempt from the time, colour, font and text rules
-below, so do not copy from them.
-
 ### Dependencies between folders
 
-* **Only `src/ui/` may import React.** Every other folder is plain TypeScript, so the interface can be replaced
-  without touching a rule. They never import from `src/ui/` either, and a store in
-  them comes from `zustand/vanilla`: plain `zustand` brings React along. Biome
-  fails the build on all three.
+* **Only `src/ui/` may import React.** Every other folder is plain TypeScript, so the
+  interface can be replaced without touching a rule. They never import from `src/ui/`
+  either, and a store in them comes from `zustand/vanilla`: plain `zustand` brings
+  React along. Biome fails the build on all three.
 * **Only `src/sync/` may import Firebase**, and only through a dynamic
   `import()`: someone without an account never downloads it.
 * **Only `src/time/` may do time zone maths.** Everything else asks it and shows
@@ -100,16 +76,17 @@ below, so do not copy from them.
 | Packages | npm; `package-lock.json` is committed |
 | Hosting | GitHub Pages |
 
-Decided, and added only when their stage needs them: zustand (3), Lucide icons
-and Base UI for the city search only (4), Firebase (5).
+Also zustand for the stores, Lucide for the icons and Firebase for accounts.
 
 * **Native HTML first.** `<dialog>`, `<input type="date">`, `popover` and
-  `<details>` before a component library. The whole Base UI would double the
+  `<details>` before a component library. A whole one would double the
   weight of the app.
-* **Do not hand-memoise.** The compiler does it. Even so, moving the cursor must
-  not re-render the hour cells: keep cursor and clock state out of the component
-  that draws them, so smoothness does not depend on the compiler alone.
-* **Budget: 160 KB compressed** for the first load of the app, fonts included.
+* **Do not hand-memoise.** The compiler does it. Even so, moving the hour must
+  not draw the dots again: the clock and the chosen moment live in `ui/moment.ts`,
+  outside the components that draw them. A browser test watches for it.
+* **Budget: 160 KB compressed** for the first load of the app, fonts included. A
+  browser test measures it. What the board does not need loads after it, through
+  `ui/panels.ts` and `src/sync/`.
 * A new dependency needs a reason that native HTML or thirty lines cannot meet.
 
 ---
@@ -237,6 +214,7 @@ npm run format       # Biome, writes the fixes
 npm test             # rules, with Vitest
 npm run e2e          # builds, then opens it in a real browser
 npm run verify       # everything above, in order; what CI runs
+npm run e2e:sync     # accounts, on the Firebase emulators; CI runs it too
 ```
 
 Node 24 or newer. The first `npm run e2e` on a machine needs
@@ -284,4 +262,4 @@ never use that slash.
 The project `timebuddy-app-2026` stays, with Google as the only way in.
 `firestore.rules` lets each person read and write only what is under their own
 `users/{uid}`, by document id, with no queries. That already covers the new
-documents, so the rewrite does not change the rules.
+documents, next to the old ones, so the rules are the same as in the Flutter days.
