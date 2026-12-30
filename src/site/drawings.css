@@ -1,0 +1,140 @@
+/* What the page draws with the dots of board.css: rows of one city, samples and the dial. */
+@layer components {
+  /* --- Larger drawings --------------------------------------------------------- */
+
+  .strip {
+    --wide: max(100%, 52rem);
+    width: var(--wide);
+    height: max(3rem, 4.5vw);
+  }
+
+  /* Four hours go past the left edge, so a phone opens on the hours that differ. */
+  @media (max-width: 59.99rem) {
+    .care .strip {
+      margin-left: calc(var(--wide) * -4 / 24);
+    }
+  }
+
+  /* One o'clock, the middle of the working day, stands in the middle of the page. */
+  .closing .strip {
+    --wave: max(112vw, 58rem);
+    width: var(--wave);
+    margin: 4rem 0 0 calc(50% - var(--wave) * 13 / 24);
+    height: 6rem;
+  }
+
+  .closing .dot {
+    color: transparent;
+    background: var(--ink);
+  }
+
+  .closing .dot.night {
+    background: none;
+    border-color: var(--ink);
+  }
+
+  .picking {
+    padding-top: 1rem;
+  }
+
+  .picking p {
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+
+  .picking .track {
+    height: 3.5rem;
+  }
+
+  .picking .track + p {
+    margin-top: 0.75rem;
+  }
+
+  /* One line through both cities, across the name between them. */
+  .picking p ~ p + .track .picked {
+    top: -2.5rem;
+  }
+
+  /* Thirteen hours instead of a day, so their numbers fit on a phone too. */
+  @container (min-width: 20rem) {
+    .picking .dot.work {
+      font-size: calc(var(--hour) * 0.42);
+    }
+
+    .picking .dot.edge {
+      font-size: calc(var(--hour) * 0.36);
+    }
+  }
+
+  .flag {
+    bottom: 100%;
+    translate: -50%;
+    padding: 0.25rem 0.75rem;
+    border-radius: 0.5rem;
+    background: var(--ink);
+    color: var(--canvas);
+    font-weight: 650;
+    line-height: 1.3;
+  }
+
+  .sample .dot {
+    --hour: 2.75rem;
+  }
+
+  .yellow {
+    display: block;
+    padding: 0.125rem 0.75rem;
+    font-weight: 720;
+  }
+
+  /* --- The dial ------------------------------------------------------------------ */
+
+  .dial {
+    width: 100%;
+    max-width: 34rem;
+    margin-inline: auto;
+    overflow: visible;
+    text-anchor: middle;
+    font-weight: 660;
+    font-size: 16px;
+  }
+
+  .dial .work {
+    fill: var(--band-work);
+  }
+
+  .dial .on-work {
+    fill: var(--on-band-work);
+  }
+
+  .dial .edge {
+    fill: var(--band-edge);
+  }
+
+  .dial .on-edge {
+    fill: var(--on-band-edge);
+    font-size: 13.5px;
+  }
+
+  .dial .off {
+    fill: var(--band-off);
+  }
+
+  .dial .night {
+    fill: none;
+    stroke: var(--band-night);
+    stroke-width: 1.8;
+  }
+
+  .dial-word {
+    fill: var(--ink-soft);
+    font-size: 14px;
+    font-weight: 500;
+  }
+
+  .dial path {
+    stroke: var(--now);
+    stroke-width: 11;
+    stroke-linecap: round;
+  }
+}

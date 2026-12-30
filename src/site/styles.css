@@ -1,169 +1,222 @@
-/* Only this page's own files are scanned for class names. */
+@import '@fontsource-variable/hanken-grotesk';
+/* Only the reset and one utility come from Tailwind here. The page is drawn by hand
+ * below, because almost nothing in it repeats. */
 @import 'tailwindcss' source(none);
-@source '../../index.html';
-@source './**/*.ts';
-
-/* TimeBuddy landing-page tokens.
- *
- * Still the look of the Flutter app, until stage 6 of docs/rewrite/plano.md
- * redraws this page in Painel. Every colour below is copied from that app's
- * own default palettes — `AppColors.defaultLight` (Indigo Cloud) for
- * the light set and `AppColors.defaultDark` for the dark one. Nothing here was
- * picked for the web: a landing page that invents its own indigo is a second
- * brand, and the two drift the first time either is retuned.
- *
- * The four band colours are the point of the product, so they are tokens here
- * too. `--color-night` is not a palette field in the app either — it is
- * computed as `lerp(surfaceVariant, onBackgroundLight, 0.35)` so it reads as
- * dimmed neutral rather than as a fourth accent, and the value below is that
- * lerp evaluated for the light palette.
- *
- * **The page is light only, and follows the Financo site rather than the app.**
- * The app ships both brightnesses because it is a tool someone keeps open all
- * day; a landing page is read once, and one committed surface is a page that
- * looks the same in every screenshot, link preview and browser. Nothing here
- * reads `prefers-color-scheme`, and no utility class in index.html is
- * theme-aware, so restoring the dark set later means redefining these tokens
- * in one place and nothing else.
- */
-@theme {
-  /* Surfaces & ink — AppColors.defaultLight */
-  --color-canvas: #f6f7fb; /* background */
-  --color-canvas-deep: #eef0f6; /* surfaceVariant */
-  --color-surface: #ffffff;
-  --color-ink: #1a1b1f; /* onBackground */
-  --color-ink-soft: #6b7280; /* onBackgroundLight */
-  --color-hairline: #e4e7f0;
-
-  /* Brand — indigo primary */
-  --color-indigo: #5b5fef; /* primary */
-  --color-indigo-light: #7c83ff; /* primaryLight */
-  --color-indigo-dark: #3f43c9; /* primaryDark */
-
-  /* Hour bands — the app's `hourBandFor` output, in colour */
-  --color-good: #22c55e; /* hourGood: inside the working window */
-  --color-fair: #f59e0b; /* hourFair: the shoulder hour either side */
-  --color-poor: #ef4444; /* hourPoor: awake, but outside it */
-  --color-night: #c0c4cd; /* hourNight: 23:00-06:59 local */
-
-  /* Type families — the app loads the same two through google_fonts */
-  --font-display:
-    'Poppins', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --font-body:
-    'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
-    sans-serif;
-
-  /* Type scale, poster-scaled for a web hero */
-  --text-caption: 12px;
-  --text-caption--line-height: 1.5;
-  --text-body: 14px;
-  --text-body--line-height: 1.6;
-  --text-body-lg: 16px;
-  --text-body-lg--line-height: 1.6;
-  --text-subheading: 19px;
-  --text-subheading--line-height: 1.55;
-  --text-heading: 24px;
-  --text-heading--line-height: 1.3;
-  --text-display-sm: 34px;
-  --text-display-sm--line-height: 1.15;
-  --text-display: 52px;
-  --text-display--line-height: 1.05;
-  --text-display-lg: 68px;
-  --text-display-lg--line-height: 1.03;
-
-  /* Radius — AppRadius.md / .lg / .xl */
-  --radius-control: 12px;
-  --radius-card: 16px;
-  --radius-bubble: 20px;
-  --radius-pill: 999px;
-
-  --shadow-sm: 0 1px 2px rgb(26 27 31 / 0.04), 0 4px 12px rgb(91 95 239 / 0.06);
-  --shadow-card: 0 2px 6px rgb(26 27 31 / 0.05), 0 18px 40px rgb(91 95 239 / 0.1);
-}
+@import '../ui/tokens.css';
+@import './board.css';
+@import './drawings.css';
+@import './sections.css';
+@source inline('sr-only');
 
 @layer base {
   html {
-    -webkit-font-smoothing: antialiased;
-    text-rendering: optimizeLegibility;
-    scroll-behavior: smooth;
-    /* The sticky header is 64px; without this an in-page jump lands with the
-       heading tucked underneath it. */
-    scroll-padding-top: 5rem;
-    color-scheme: light;
+    -webkit-text-size-adjust: 100%;
   }
 
   body {
-    background-color: var(--color-canvas);
-    color: var(--color-ink);
-    font-family: var(--font-body);
-    font-size: var(--text-body-lg);
-    line-height: 1.6;
+    background: var(--canvas);
+    color: var(--ink);
+    font-family: 'Hanken Grotesk Variable', system-ui, sans-serif;
+    font-size: 1.125rem;
+    line-height: 1.55;
+    font-variant-numeric: tabular-nums;
   }
 
-  /* A visible focus ring on every interactive element, in the brand colour.
-     The default outline disappears against the indigo buttons. */
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+    font-weight: 700;
+  }
+
+  h1 {
+    font-size: clamp(2.75rem, 6.5vw, 5.625rem);
+    line-height: 0.98;
+    letter-spacing: -0.04em;
+  }
+
+  h2 {
+    font-size: clamp(2.125rem, 4.6vw, 3.75rem);
+    line-height: 1.04;
+    letter-spacing: -0.032em;
+  }
+
+  h3 {
+    font-size: clamp(1.375rem, 2vw, 1.75rem);
+    line-height: 1.2;
+    letter-spacing: -0.018em;
+  }
+
+  p,
+  dd,
+  li {
+    text-wrap: pretty;
+  }
+
+  a {
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.2em;
+  }
+
+  a:hover {
+    text-decoration-line: underline;
+  }
+
   :focus-visible {
-    outline: 3px solid var(--color-indigo);
+    outline: 3px solid var(--ink);
     outline-offset: 3px;
     border-radius: 4px;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    html {
-      scroll-behavior: auto;
-    }
-    *,
-    *::before,
-    *::after {
-      animation-duration: 0.01ms !important;
-      transition-duration: 0.01ms !important;
-    }
   }
 }
 
 @layer components {
-  /* Skip link: off-screen until focused, then a real button at the top left.
-     The page opens with a nav of six links; a keyboard user should be able to
-     step over them. */
-  .skip-link {
-    position: absolute;
-    left: 1rem;
-    top: 1rem;
-    z-index: 100;
-    transform: translateY(-200%);
-    border-radius: var(--radius-pill);
-    background-color: var(--color-indigo);
-    color: #fff;
-    padding: 0.625rem 1.25rem;
+  .wrap {
+    width: min(80rem, 100% - 2 * var(--gutter));
+    margin-inline: auto;
+    --gutter: clamp(1rem, 4vw, 3.5rem);
+  }
+
+  .piece {
+    display: inline-block;
+  }
+
+  /* --- The lilac at the top ------------------------------------------------ */
+
+  .top,
+  .hero {
+    background: var(--brand);
+    color: var(--on-bar);
+  }
+
+  .bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1rem;
+    padding-block: 1.25rem;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    font-size: 1.25rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 1.5rem;
+    font-size: 1rem;
     font-weight: 600;
   }
-  .skip-link:focus-visible {
-    transform: translateY(0);
+
+  /* Tall enough for a finger. */
+  .link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
   }
 
-  /* One hour cell of the live grid. `--band` is set per cell by the class the
-     renderer picks, so the wash and the digits can never come from two
-     different tokens — the same rule `IconDisc` follows in the app. */
-  .hour-cell {
-    background-color: color-mix(in oklab, var(--band) 16%, var(--color-surface));
-    color: color-mix(in oklab, var(--band) 62%, var(--color-ink));
-  }
-  .band-good {
-    --band: var(--color-good);
-  }
-  .band-fair {
-    --band: var(--color-fair);
-  }
-  .band-poor {
-    --band: var(--color-poor);
-  }
-  .band-night {
-    --band: var(--color-night);
+  .link.offered {
+    text-decoration-line: underline;
   }
 
-  /* The "now" column, drawn as the app draws its cursor: a wash and a rule,
-     never a ring around each cell. */
-  .hour-now {
-    box-shadow: inset 2px 0 0 var(--color-indigo);
+  .button {
+    display: inline-flex;
+    align-items: center;
+    min-height: 3.5rem;
+    padding-inline: 1.75rem;
+    border-radius: 99px;
+    background: var(--ink);
+    color: var(--surface);
+    font-weight: 650;
+    white-space: nowrap;
+    transition: background-color 0.15s;
+  }
+
+  .button:hover {
+    background: var(--action);
+    text-decoration: none;
+  }
+
+  .button.outline {
+    min-height: 2.75rem;
+    padding-inline: 1.25rem;
+    background: none;
+    color: inherit;
+    box-shadow: inset 0 0 0 1.5px currentColor;
+  }
+
+  .button.outline:hover {
+    background: var(--ink);
+    color: var(--surface);
+  }
+
+  .button:focus-visible {
+    border-radius: 99px;
+  }
+
+  .hero .wrap {
+    display: grid;
+    gap: 2rem clamp(2rem, 6vw, 6rem);
+    padding-block: clamp(2rem, 5vw, 4.5rem) calc(7rem + clamp(2.5rem, 4vw, 3.5rem));
+  }
+
+  .pitch {
+    max-width: 30rem;
+    font-size: 1.25rem;
+    line-height: 1.5;
+  }
+
+  .act {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.875rem 1.25rem;
+    margin-top: 1.75rem;
+  }
+
+  .act span {
+    font-size: 1rem;
+  }
+
+  /* --- The way out ----------------------------------------------------------- */
+
+  .closing {
+    padding-top: clamp(5rem, 9vw, 8rem);
+    background: var(--brand);
+    overflow: clip;
+  }
+
+  .closing .act {
+    margin-top: 2.25rem;
+  }
+
+  .foot {
+    padding-block: 0.75rem;
+    background: var(--brand);
+  }
+
+  .foot .links {
+    font-weight: 400;
+  }
+
+  @media (max-width: 30rem) {
+    /* The same button stands right below, and the language matters more here. */
+    .top .button {
+      display: none;
+    }
+  }
+
+  @media (min-width: 60rem) {
+    .hero .wrap {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      align-items: end;
+    }
   }
 }

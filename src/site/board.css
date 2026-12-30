@@ -1,0 +1,300 @@
+/* The board and everything else made of dots.
+ *
+ * A track is as wide as `--hours` hours and each piece says where it stands with
+ * `--at`, in hours. Sizes follow the width of one hour, so the same drawing goes from
+ * a phone to a wide screen without scrolling. */
+@layer components {
+  .board {
+    position: relative;
+    margin-top: -7rem;
+    padding: 1.75rem 1.75rem 1.25rem;
+    border-radius: 1.75rem;
+    background: var(--surface);
+  }
+
+  /* With JavaScript the example is about to be replaced, so it is not flashed first.
+   * If the script never arrives, the example shows after all. */
+  @media (scripting: enabled) {
+    .board[data-example] > * {
+      animation: show-example 0s 2s both;
+    }
+  }
+
+  @keyframes show-example {
+    from {
+      visibility: hidden;
+    }
+  }
+
+  .answer {
+    font-size: clamp(1.25rem, 2vw, 1.5rem);
+    font-weight: 600;
+    line-height: 1.4;
+    letter-spacing: -0.015em;
+  }
+
+  .answer mark,
+  .yellow {
+    border-radius: 0.375rem;
+    background: var(--shared-hour);
+    color: var(--on-shared-hour);
+  }
+
+  .answer mark {
+    padding: 0.125rem 0.375rem;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+
+  .note {
+    margin-top: 1rem;
+    color: var(--ink-soft);
+    font-size: 0.9375rem;
+    text-wrap: balance;
+  }
+
+  .grid-lines {
+    margin-top: 1.25rem;
+  }
+
+  .date {
+    align-self: center;
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+
+  .date::first-letter {
+    text-transform: uppercase;
+  }
+
+  .who {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-content: center;
+    column-gap: 0.75rem;
+    line-height: 1.25;
+  }
+
+  .who strong {
+    font-weight: 700;
+  }
+
+  .who span {
+    grid-column: 1;
+    color: var(--ink-soft);
+    font-size: 0.875rem;
+  }
+
+  .who time {
+    grid-area: 1 / 2 / 3 / 3;
+    align-self: center;
+    font-size: 1.75rem;
+    font-weight: 650;
+    letter-spacing: -0.03em;
+  }
+
+  .who small {
+    font-size: 0.5em;
+    letter-spacing: 0;
+  }
+
+  /* --- The track -------------------------------------------------------------- */
+
+  .track {
+    container-type: inline-size;
+    position: relative;
+    height: 2rem;
+    --hour: calc(100cqw / var(--hours));
+  }
+
+  .track > * {
+    position: absolute;
+    left: calc(var(--at) * var(--hour));
+  }
+
+  .dot {
+    --size: calc(var(--hour, 2.375rem) * var(--share));
+    display: grid;
+    place-items: center;
+    width: var(--size);
+    height: var(--size);
+    border-radius: 50%;
+    font-size: calc(var(--hour, 2.375rem) * 0.42);
+    font-weight: 660;
+    line-height: 1;
+  }
+
+  /* A whole number of pixels, or the smallest ones come out oval. */
+  @supports (width: round(1px, 1px)) {
+    .dot {
+      width: round(var(--size), 1px);
+      height: round(var(--size), 1px);
+    }
+  }
+
+  .track > .dot {
+    top: 50%;
+    translate: -50% -50%;
+  }
+
+  .dot.work {
+    --share: 1;
+    background: var(--band-work);
+    color: var(--on-band-work);
+  }
+
+  .dot.edge {
+    --share: 0.74;
+    background: var(--band-edge);
+    color: var(--on-band-edge);
+    font-size: max(10.5px, var(--hour, 2.375rem) * 0.36);
+  }
+
+  .dot.off,
+  .dot.night {
+    --size: max(4px, var(--hour, 2.375rem) * 0.24);
+    color: transparent;
+    font-size: 0;
+  }
+
+  .dot.off {
+    background: var(--band-off);
+  }
+
+  .dot.night {
+    border: max(1.25px, var(--hour, 2.375rem) * 0.042) solid var(--band-night);
+  }
+
+  .now,
+  .picked {
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    translate: -50%;
+    background: var(--now);
+  }
+
+  .picked {
+    width: 3px;
+    background: var(--ink);
+  }
+
+  .lane,
+  .shared {
+    width: calc(var(--span) * var(--hour));
+    background: var(--canvas);
+    top: 0;
+    bottom: 0;
+  }
+
+  .shared {
+    border-radius: 0.5rem;
+    background: var(--shared-hour);
+  }
+
+  .tick {
+    top: 50%;
+    translate: -50% -50%;
+    color: var(--ink-soft);
+    font-size: 0.8125rem;
+    line-height: 1;
+  }
+
+  /* The number of an hour that only partly works stays plain, half on yellow. */
+  .tick.hit {
+    color: var(--on-shared-hour);
+    font-weight: 720;
+  }
+
+  /* Too narrow for a number in every dot: size and place say it all, as in the icon. */
+  @container (max-width: 38rem) {
+    .track > .dot {
+      font-size: 0;
+    }
+
+    .tick:not(.always) {
+      display: none;
+    }
+
+    /* Keeps the only number it holds inside, when it is one hour wide. */
+    .shared {
+      box-shadow: 0 0 0 2px var(--shared-hour);
+    }
+  }
+
+  @container (min-width: 38.01rem) {
+    /* The hour each city is in shows its number, whatever the size of its dot. */
+    .track > .dot.off.marked,
+    .track > .dot.night.marked {
+      --size: calc(var(--hour) * 0.74);
+      border: 1.6px solid var(--control);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: calc(var(--hour) * 0.36);
+    }
+  }
+
+  @media (max-width: 59.99rem) {
+    .board .row + .row {
+      margin-top: 0.75rem;
+    }
+
+    .board .track {
+      margin-top: 0.25rem;
+    }
+  }
+
+  @media (min-width: 48rem) and (max-width: 59.99rem) {
+    .board li .track {
+      height: 2.625rem;
+    }
+  }
+
+  @media (max-width: 47.99rem) {
+    .board {
+      padding: 1.25rem 1rem 1rem;
+    }
+  }
+
+  @media (min-width: 60rem) {
+    .board .row {
+      display: grid;
+      grid-template-columns: clamp(13rem, 20vw, 17rem) minmax(0, 1fr);
+      column-gap: 2rem;
+    }
+
+    .board .track {
+      height: 3.25rem;
+    }
+
+    .board .ruler .track {
+      height: 2rem;
+    }
+
+    .board li:first-child .now::before {
+      content: '';
+      position: absolute;
+      left: 50%;
+      width: 0.6875rem;
+      height: 0.6875rem;
+      border-radius: 50%;
+      background: var(--now);
+      translate: -50% -50%;
+    }
+  }
+
+  /* --- The one movement: the board's dots grow once, as the day goes by -------- */
+
+  @media (prefers-reduced-motion: no-preference) {
+    .swelling .dot {
+      animation: swell 0.5s cubic-bezier(0.2, 0.8, 0.3, 1) calc(var(--at) * 14ms) backwards;
+    }
+  }
+
+  @keyframes swell {
+    from {
+      scale: 0.24;
+      color: transparent;
+    }
+  }
+}
