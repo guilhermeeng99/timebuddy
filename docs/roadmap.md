@@ -2,6 +2,11 @@
 
 Last reviewed: 2026-08-21.
 
+> **This is the history of the Flutter app.** The web rewrite follows
+> [rewrite/plano.md](rewrite/plano.md) instead, and its last stage before the
+> switch replaces this file. Links to code or to the Android guide point at files
+> that exist only on `main`.
+
 Three states: **Done**, **In progress**, **Planned**. Planned items are ordered
 by priority and each links to the spec that defines it. An item is only Done when
 its spec, its tests and its code all exist and `flutter analyze` is clean.

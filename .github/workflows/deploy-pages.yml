@@ -1,147 +1,82 @@
-name: Deploy web to GitHub Pages
+name: Check and publish
 
-# Every push to main is a candidate release of the published site, and the
-# site is two bundles deployed as one:
+# Every push and pull request is checked. Only `main` publishes, and what it
+# publishes replaces the whole site:
 #
-#   /timebuddy/      the landing page   (site/, Vite + Tailwind)
-#   /timebuddy/app/  the Flutter app    (build/web)
-#
-# Both are built and uploaded by the single `build` job below, because one
-# Pages deployment can only carry one artifact — two jobs racing to publish
-# would leave a site pointing at an app that had not landed yet.
-#
-# The job refuses to deploy anything that does not meet the repository's
-# quality bar (CLAUDE.md: zero analyzer issues, green tests, every icon glyph
-# present), so a red main never reaches the published site.
+#   /timebuddy/      the landing page  (index.html)
+#   /timebuddy/app/  the app           (app/index.html)
 on:
   push:
     branches: [main]
+  pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
-# One deploy at a time. `cancel-in-progress: false` because cancelling a run
-# that is already uploading leaves the Pages deployment half applied.
+# On `main` a run is never cancelled: stopping one halfway through an upload
+# leaves the deployment half applied. Elsewhere a newer push replaces the older.
 concurrency:
-  group: pages
-  cancel-in-progress: false
-
-env:
-  # Pinned to the version the project is developed against. A floating
-  # "stable" turns an upstream Flutter release into a surprise CI failure on
-  # an unrelated commit.
-  FLUTTER_VERSION: 3.47.0
+  group: pages-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
-  build:
-    name: Analyse, test and build
+  check:
+    name: Check and build
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: subosito/flutter-action@v2
+      - uses: actions/setup-node@v7
         with:
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-          channel: stable
-          cache: true
+          node-version-file: .nvmrc
+          cache: npm
 
       - name: Install dependencies
-        run: flutter pub get
+        run: npm ci
 
-      - name: Generate translations
-        # The generated strings are committed, so this is a guard rather than a
-        # build step: if it produces a diff, the committed files were stale.
-        run: dart run slang
+      - name: Types
+        run: npm run typecheck
 
-      - name: Verify translations are up to date
-        run: git diff --exit-code lib/gen
+      - name: Lint and format
+        run: npm run lint
 
-      - name: Analyse
-        run: flutter analyze
+      - name: Rules
+        run: npm test
 
-      - name: Test
-        run: flutter test
+      - name: Install the test browser
+        run: npx playwright install --with-deps chromium
 
-      - name: Build web
-        # The base href must match where the bundle is actually served from.
-        # A project page is served from /timebuddy/, and since the landing
-        # site took that root the app lives one level down at
-        # /timebuddy/app/ — a build made for the wrong prefix requests its
-        # assets where nothing answers.
-        #
-        # Old bookmarks pointing at /timebuddy/#/… still work: the landing
-        # page forwards any hash beginning with `#/` to ./app/
-        # (site/src/main.ts).
-        # `--no-tree-shake-icons` is not optional here, and it is not a
-        # performance oversight. The icon tree-shaker scans the compiled
-        # constants for `IconData` and rewrites each bundled font to hold only
-        # the code points it found. `font_awesome_flutter` wraps every glyph in
-        # a `FaIconData`, and the shaker misses most of them: a build of this
-        # app kept 22 of the 38 icons it uses and silently dropped the other
-        # 16, which then render as empty boxes. It is silent because a missing
-        # glyph is not a build error.
-        #
-        # The cost is roughly 500 KB of font against a bundle whose CanvasKit
-        # alone is 7 MB. The step below is what stops this
-        # regressing quietly.
-        run: >-
-          flutter build web --release --base-href /timebuddy/app/
-          --no-tree-shake-icons
+      - name: Build, then open it in a browser
+        run: npm run e2e
 
-      - name: Verify every icon glyph survived into the bundle
-        run: python scripts/check_glyphs.py
-
-      # The landing site (site/) is a separate Vite bundle with its own
-      # toolchain. It is built here rather than in a job of its own so that
-      # one artifact carries both halves: two jobs uploading to one Pages
-      # deployment is a race, and a site published without the app it links
-      # to is worse than neither.
-      - uses: actions/setup-node@v4
+      - name: Keep the browser report
+        if: failure()
+        uses: actions/upload-artifact@v7
         with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: site/package-lock.json
+          name: playwright-report
+          path: playwright-report/
+          if-no-files-found: ignore
 
-      - name: Build the landing site
-        # `npm ci` and not `npm install`, so the deployed bundle resolves
-        # exactly what package-lock.json pins rather than whatever is latest
-        # at build time. `typecheck` is the site's only test: the page has no
-        # runtime to assert against, and a broken hero grid is a broken
-        # front door.
-        run: |
-          npm ci --prefix site
-          npm run typecheck --prefix site
-          npm run build --prefix site
-
-      - name: Assemble the Pages bundle
-        # Landing page at the Pages root (/timebuddy/), the Flutter web app
-        # one level down (/timebuddy/app/). The copy order matters only in
-        # that `app/` must not exist in site/dist — it does not, and a stray
-        # one would be overwritten here rather than silently merged.
-        run: |
-          rm -rf public
-          mkdir -p public/app
-          cp -r site/dist/. public/
-          cp -r build/web/. public/app/
-          test -f public/index.html
-          test -f public/app/index.html
-
-      - uses: actions/configure-pages@v5
-
-      - uses: actions/upload-pages-artifact@v3
+      # The dist/ the browser tests have just opened, not a second build, so the
+      # files published are the files tested.
+      - name: Hand the site to the deploy job
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v5
         with:
-          path: public
+          path: dist
 
   deploy:
-    name: Deploy
-    needs: build
+    name: Publish
+    needs: check
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
