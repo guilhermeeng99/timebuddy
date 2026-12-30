@@ -1,7 +1,9 @@
 /** Words the box understands, already without accents or capitals. Both languages always. */
 
 export const NOW = [
+  'agora mesmo',
   'agora',
+  'right now',
   'now',
   'que horas sao',
   'que hora e',
@@ -15,7 +17,9 @@ export const NEXT = ['proxima', 'proximo', 'next', 'que vem'];
 
 const HALF_PAST_NOON = { hour: 12, minute: 30 };
 const NOON = { hour: 12, minute: 0 };
-const MIDNIGHT = { hour: 0, minute: 0 };
+/** The end of the day: "today at midnight" is still to come. */
+const MIDNIGHT = { hour: 24, minute: 0 };
+const HALF_PAST_MIDNIGHT = { hour: 24, minute: 30 };
 
 /** Longer ones first, because the first that fits wins. */
 export const NAMED_TIMES: Record<string, { hour: number; minute: number }> = {
@@ -25,9 +29,64 @@ export const NAMED_TIMES: Record<string, { hour: number; minute: number }> = {
   meiodia: NOON,
   noon: NOON,
   midday: NOON,
+  'meia noite e meia': HALF_PAST_MIDNIGHT,
   'meia noite': MIDNIGHT,
   meianoite: MIDNIGHT,
   midnight: MIDNIGHT,
+};
+
+/** Which hours the half of a day is about. */
+export const HALVES: Record<string, 'morning' | 'afternoon' | 'night'> = {
+  manha: 'morning',
+  madrugada: 'morning',
+  morning: 'morning',
+  tarde: 'afternoon',
+  afternoon: 'afternoon',
+  noite: 'night',
+  evening: 'night',
+  night: 'night',
+};
+
+export const PARTS_OF_DAY = Object.keys(HALVES).join('|');
+
+/** Amounts written out, for "in two hours" and "daqui a meia hora". */
+export const NUMBERS: Record<string, number> = {
+  uma: 1,
+  um: 1,
+  an: 1,
+  a: 1,
+  one: 1,
+  duas: 2,
+  dois: 2,
+  two: 2,
+  tres: 3,
+  three: 3,
+  quatro: 4,
+  four: 4,
+  cinco: 5,
+  five: 5,
+  seis: 6,
+  six: 6,
+  sete: 7,
+  seven: 7,
+  oito: 8,
+  eight: 8,
+  nove: 9,
+  nine: 9,
+  dez: 10,
+  ten: 10,
+  onze: 11,
+  eleven: 11,
+  doze: 12,
+  twelve: 12,
+  quinze: 15,
+  fifteen: 15,
+  vinte: 20,
+  twenty: 20,
+  trinta: 30,
+  thirty: 30,
+  quarenta: 40,
+  forty: 40,
 };
 
 /** Days from today. Longer ones first: "depois de amanha" holds "amanha". */
@@ -74,7 +133,9 @@ export const SHORT_WEEKDAYS: Record<string, number> = {
   tue: 2,
   tues: 2,
   wed: 3,
+  weds: 3,
   thu: 4,
+  thur: 4,
   thurs: 4,
   fri: 5,
   sat: 6,
@@ -112,6 +173,7 @@ export const MONTHS: Record<string, number> = {
   september: 9,
   set: 9,
   sep: 9,
+  sept: 9,
   outubro: 10,
   october: 10,
   out: 10,
@@ -124,6 +186,12 @@ export const MONTHS: Record<string, number> = {
   dez: 12,
   dec: 12,
 };
+
+/**
+ * Also a meeting, and that is what most people mean: "reunião amanhã 15h". The island
+ * is meant for sure only after "na", "em" or "in".
+ */
+export const MEETINGS = ['reuniao', 'reunion'];
 
 /** Dropped only from the ends of what is left: "Rio de Janeiro" keeps its "de". */
 export const FILLERS = [
@@ -143,15 +211,32 @@ export const FILLERS = [
   'do',
   'da',
   'dia',
-  'para',
+  'pra',
+  'ate',
+  'pelo',
+  'esta',
+  'este',
+  'essa',
+  'esse',
+  'nesta',
+  'neste',
+  'nessa',
+  'nesse',
   'proxima',
   'proximo',
-  'next',
+  'hora',
+  'horas',
+  'horario',
   'in',
   'at',
   'on',
   'the',
+  'for',
+  'by',
+  'until',
+  'this',
+  'next',
+  'current time',
   'time',
-  'hora',
-  'horas',
+  'meeting',
 ];

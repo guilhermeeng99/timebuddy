@@ -62,18 +62,25 @@ Moving the moment must not draw the dots again. A browser test watches for it.
 It reads a city, a time, a date, or any mix, in Portuguese and in English whatever the
 language of the screen. Code: `src/ask/`.
 
-1. A city alone is offered to be added, or shown if it is already there. Nicknames
-   count as names, with or without their accents. So do the zone abbreviations that name
-   one place: "3pm EST".
+1. A city alone is offered to be added, or shown if it is already there. The zone
+   abbreviations that name one place count as its name: "3pm EST", "3pm ET".
 2. A time with a city is converted. Without a date it is the one inside the day on the
    screen; with a date, the date is that city's. "Tomorrow" is too: at 22:00 in São
    Paulo it is already the 31st in Tokyo, and tomorrow there is the 1st.
 3. A time without a city belongs to the home city. A date without a time means noon.
 4. `3/4` follows the order of the person's region, unless only the other makes sense.
-   A date without a year is the next one to come, and so is "the 15th" (`dia 15`).
+   A date without a year is the next one to come, and so is "the 15th" (`dia 15`). A
+   weekday written beside its date ("sexta, 8 de janeiro") adds nothing to it.
 5. "Wednesday" said on a Wednesday is today, and "next Wednesday" is not.
-6. `24h` is the midnight that ends the date, and `0h` the one that starts it.
-7. "In 2 hours" counts from now.
+6. Digits are what they say: `24h` is the midnight that ends the date, and `0h`, `00:00`
+   and `12am` the one that starts it. **The words are the end of the day**: "midnight",
+   "meia-noite" and "12 da noite" are 24:00 of the date, or of the day on the screen when
+   there is no date. "Today at midnight" is still to come, and "31/12 meia-noite" is the
+   New Year. "Meia-noite e meia" is half an hour after that.
+   In "da noite", 5 to 11 are the evening, and 0 to 4 stay as typed. "1am tonight" gets no
+   answer: it is said of tomorrow, and written as today.
+7. "In 2 hours", "em 1h30" and "daqui a meia hora" count from now, and "há 2 horas" and
+   "2 hours ago" back from it.
 8. A time or date that does not exist ("25h", "15am", "31/2") is said to not exist. It
    is never rounded to one that does.
 9. The name of a city is never read as a date, whatever it has inside: Santo Domingo,
@@ -89,6 +96,17 @@ language of the screen. Code: `src/ask/`.
     counts too (`UK`, `EUA`, `Holanda`), but only as a whole word.
 15. A city may come with its own country, state or alias: "Paris, France", "São Paulo -
     SP". With any other place after it there is no answer: "Paris, Texas" is not in France.
+16. **A sentence it does not understand gets no answer.** The hour of a city that nobody
+    named is worse than "nothing found". So a small word is never a city: next to a time
+    or a date, up to three letters count only as a whole name, alias, country or
+    nickname, and "15 min" is not Minneapolis.
+17. Two words need more than their letters. "Para" is Pará only with its accent or after
+    "no", "do" or "em". "Reunião" is a meeting before it is an island, so the home city
+    goes first and Réunion second, unless it comes after "na", "em" or "in".
+18. Nicknames count as names, with or without their accents and marks, and go before
+    everything else: the whole nickname is taken out before the rest is read, so "Dom
+    Pedro" is not a Sunday.
+19. The marks around the words change nothing: "Lisboa: 15h.", "15h (Lisboa)".
 
 ## Working with everything
 
