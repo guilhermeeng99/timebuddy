@@ -129,7 +129,7 @@ lands inside the season and the other outside it.
    locations and drops every `Link`, so `Europe/Oslo`, `Europe/Amsterdam`,
    `Asia/Kuala_Lumpur`, `America/Montreal` and `Atlantic/Reykjavik` are absent
    from its database, as is plain `UTC`. Both counts still hold exactly on
-   `timezone` 0.11.1.
+   `timezone` 0.11.2.
 
    **What that costs was over-stated here, and the correction is worth
    keeping.** This rule used to claim roughly two hundred everyday ids stop
@@ -275,14 +275,14 @@ lands inside the season and the other outside it.
     home city. It never blocks startup.
 
 12. **The tzdata version is pinned and visible.** *Pinned, not yet visible: the
-    surfacing is pending.* `timezone: ^0.11.1` resolves to 0.11.1, which embeds
-    tzdata **2025c**. Showing that in Settings → About is still to build. When a
+    surfacing is pending.* `timezone: ^0.11.2` resolves to 0.11.2, which embeds
+    tzdata **2026e**. Showing that in Settings → About is still to build. When a
     user reports a wrong hour, the first question is which tzdata release they
     are running.
 
-    **Where 2025c comes from, checked rather than assumed.** The package states
+    **Where 2026e comes from, checked rather than assumed.** The package states
     it on line 2 of `lib/data/latest_all.dart` (and of `latest.dart`) as a
-    plain `// Timezone data version: 2025c` comment, written by its generator.
+    plain `// Timezone data version: 2026e` comment, written by its generator.
     So the claim "the package does not expose the release it embeds" is still
     true *at runtime* — there is no exported constant, and a `//` comment is
     not reachable from Dart — but the value is now present in the source,
@@ -531,7 +531,7 @@ Tests call `initTestTimeZones()` from `test/harness/helpers.dart` in `setUpAll`
 ## Open questions
 
 - **Decided, kept here for the record:** which dataset to ship. The pin is
-  `timezone: ^0.11.1`, resolving to 0.11.1, which embeds tzdata 2025c. Of the
+  `timezone: ^0.11.2`, resolving to 0.11.2, which embeds tzdata 2026e. Of the
   three datasets it carries, `data/latest_10y.dart` (roughly 65 KB) keeps only
   about a decade of transitions and so answers historical converter queries
   wrong, which rules it out for a tool whose converter advertises dates far from

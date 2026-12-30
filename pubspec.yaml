@@ -24,7 +24,7 @@ dependencies:
   go_router: ^17.5.0
 
   # Time
-  timezone: ^0.11.1
+  timezone: ^0.11.2
   flutter_timezone: ^5.1.0
 
   # Local storage (see docs/specs/sync.md for why there is no database)

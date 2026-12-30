@@ -892,56 +892,10 @@ so an item number still points at the piece of work it always did.
 Unlike a deferred decision, an item here has a date attached and gets worse if
 it is left alone.
 
-### The shipped tzdata is 2025c, and Morocco breaks on 2026-09-20
-
-**This is the only finding in the repository with a deadline.** All of it is
-measured rather than assumed.
-
-`timezone: ^0.11.1` resolves to **0.11.1**, which is the latest published
-release (2026-06-29), and it embeds IANA tzdata **2025c** — the package's own
-`lib/data/latest_all.dart` says so on line 2. Upstream IANA is at **2026c**
-(2026-07-08). There is no upgrade to take: the newest version of the package
-carries the old data, so `flutter pub upgrade` changes nothing here.
-
-What the gap costs, in cities that are in the shipped catalog:
-
-| Zone | Change | Effect |
-|---|---|---|
-| `Africa/Casablanca`, `Africa/El_Aaiun` | Morocco goes to permanent UTC on **2026-09-20** | The app reads **one hour off, indefinitely**, from that date on |
-| `America/Vancouver` | British Columbia went permanent −07 (2026b) | Wrong across the transition dates 2025c still believes in |
-| `America/Edmonton` | Alberta went permanent −06 (2026c) | Same |
-| `Europe/Chisinau` | Moldova's transition times corrected (2026a) | Wrong at the transition |
-
-The Morocco one is the reason this is a risk rather than a chore: it is not a
-twice-a-year edge, it is a permanent one-hour error starting on a known date,
-and it looks entirely plausible on screen — which is the same failure mode rule
-4 of [specs/timezone_engine.md](specs/timezone_engine.md) exists to prevent, one
-layer further up.
-
-Two options, and only two:
-
-1. **Wait for a `timezone` release carrying 2026c.** Free, and it may well
-   arrive before September. It is a bet on someone else's release cadence, with
-   no fallback if it does not land.
-2. **Stop depending on the embedded dataset.** The package ships the tooling to
-   build one: `tool/get.dart` fetches a release and `tool/encode_tzf.dart`
-   encodes it, and the result is a `.tzf` shipped as an ordinary asset and
-   loaded through the **public** `initializeDatabase(Uint8List)` instead of
-   `latest_all.dart`'s `initializeTimeZones()`. This is more work once and
-   removes the dependency permanently — and it also hands rule 12 the thing it
-   has been waiting on since M1, because a dataset we generate is a release we
-   know the name of and can print in Settings → About.
-
-Decide before **2026-09-20**. If option 1 has not paid off by early September,
-option 2 is the one that meets the date.
-
-**Re-measured 2026-08-21, thirty days out: nothing has moved.** `flutter pub
-outdated` reports no newer `timezone`, and the resolved package's
-`lib/data/latest_all.dart` still says `Timezone data version: 2025c` on line 2.
-Option 1 has one month left to pay off, and option 2 — generating the `.tzf`
-with the package's own `tool/get.dart` and loading it through the public
-`initializeDatabase` — is a day of work that has to start before it is due,
-not on the day.
+None open. The last one, zone rules older than Morocco's change of 2026-09-20,
+closed on 2026-12-30 with `timezone` 0.11.2 (tzdata 2026e). It closed late:
+Morocco, British Columbia, Alberta and Manitoba read an hour off until then.
+Havana still does, because its change came after that release.
 
 ---
 
