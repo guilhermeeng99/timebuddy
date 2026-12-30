@@ -84,6 +84,11 @@ language of the screen. Code: `src/ask/`.
 12. A city that was asked about and is not on the board gets a temporary line, with a
     button to keep it. It does not count for the yellow.
 13. `/` jumps to the box. Enter takes the first suggestion, and arrows walk the list.
+14. A country typed in full goes after a city of exactly that name and before the names
+    that only begin like it: "India" is Delhi, and not Indianapolis. What people call it
+    counts too (`UK`, `EUA`, `Holanda`), but only as a whole word.
+15. A city may come with its own country, state or alias: "Paris, France", "São Paulo -
+    SP". With any other place after it there is no answer: "Paris, Texas" is not in France.
 
 ## Working with everything
 

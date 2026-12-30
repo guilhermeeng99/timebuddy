@@ -1,36 +1,55 @@
 import type { City } from './catalog';
 import { fold } from './fold';
 
-/** One list per field instead of one object per city. 0 is a field left out. */
-export type PackedCities = { [Field in keyof City]-?: (Exclude<City[Field], undefined> | 0)[] };
+/** One text per field instead of one object per city, with a `|` between the cities. */
+export type PackedCities = Record<keyof City, string>;
 
 const usualCode = (name: string) => fold(name).replaceAll(' ', '-');
+const inZone = (name: string) => name.replaceAll(' ', '_');
+
+/** London only needs "Europe/". Manchester needs the whole "Europe/London". */
+const packZone = ({ zoneId, name }: City) =>
+  zoneId.endsWith(`/${inZone(name)}`) ? zoneId.slice(0, -name.length) : zoneId;
+
+const unpackZone = (packed: string, name: string) =>
+  packed.endsWith('/') ? packed + inZone(name) : packed;
 
 /**
  * The form in which the build sends the catalog. `cities.json` is written for people,
- * and this is a quarter smaller. A code that is only the name again is left out too.
+ * and this is a third smaller once compressed. What only repeats the name is left out.
  */
-export const pack = (cities: readonly City[]): PackedCities => ({
-  code: cities.map(({ code, name }) => (code === usualCode(name) ? 0 : code)),
-  zoneId: cities.map(({ zoneId }) => zoneId),
-  name: cities.map(({ name }) => name),
-  pt: cities.map(({ pt }) => pt ?? 0),
-  country: cities.map(({ country }) => country ?? 0),
-  weight: cities.map(({ weight }) => weight ?? 0),
-  aliases: cities.map(({ aliases }) => aliases ?? 0),
-});
+export function pack(cities: readonly City[]): PackedCities {
+  const join = (field: (city: City) => string | number | undefined) =>
+    cities.map((city) => field(city) ?? '').join('|');
+  return {
+    code: join(({ code, name }) => (code === usualCode(name) ? '' : code)),
+    zoneId: join(packZone),
+    name: join(({ name }) => name),
+    pt: join(({ pt }) => pt),
+    country: join(({ country }) => country),
+    weight: join(({ weight }) => weight),
+    aliases: join(({ aliases }) => aliases?.join()),
+  };
+}
 
-export const unpack = (packed: PackedCities): City[] =>
-  packed.name.map((name, i) => {
+export function unpack(packed: PackedCities): City[] {
+  const split = (field: keyof City) => packed[field].split('|');
+  const codes = split('code');
+  const zoneIds = split('zoneId');
+  const pts = split('pt');
+  const countries = split('country');
+  const weights = split('weight');
+  const aliases = split('aliases');
+  return split('name').map((name, i) => {
     const city: City = {
-      code: packed.code[i] || usualCode(name || ''),
-      zoneId: packed.zoneId[i] || '',
-      name: name || '',
+      code: codes[i] || usualCode(name),
+      zoneId: unpackZone(zoneIds[i] ?? '', name),
+      name,
     };
-    const { pt, country, weight, aliases } = packed;
-    if (pt[i]) city.pt = pt[i];
-    if (country[i]) city.country = country[i];
-    if (weight[i]) city.weight = weight[i];
-    if (aliases[i]) city.aliases = aliases[i];
+    if (pts[i]) city.pt = pts[i];
+    if (countries[i]) city.country = countries[i];
+    if (weights[i]) city.weight = Number(weights[i]);
+    if (aliases[i]) city.aliases = aliases[i].split(',');
     return city;
   });
+}

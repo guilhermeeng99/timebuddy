@@ -33,13 +33,17 @@ Code: `src/board/`, `src/cities/`. Accounts and sync are in [sync.md](sync.md).
 
 ## The catalog
 
-`src/cities/cities.json` has 500 cities, one per line, edited by hand and sorted by
+`src/cities/cities.json` has 502 cities, one per line, edited by hand and sorted by
 `code`.
 
 * **A code never changes and is never reused.** Boards and shared links hold them.
 * Each city keeps its own zone, not the one it currently agrees with.
 * `pt` and `aliases` exist where the Portuguese or another common name differs.
   Search ignores case and accents and looks for the beginning of any word.
+* What people call a country is in `src/cities/country-aliases.ts`, and only the whole
+  word finds it: "UK", "Holanda".
+* The capital of every Brazilian state is there. A few countries have their largest city
+  and not the capital: Turkey has Istanbul, Kazakhstan has Almaty.
 * `weight` decides between equal matches: "san" offers San Francisco first.
 * Names on the board come from the catalog, in the person's language. A saved label
   is used only for a line the catalog does not know.
