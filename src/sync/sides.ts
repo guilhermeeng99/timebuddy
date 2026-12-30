@@ -1,0 +1,127 @@
+import { allCities, type Board, readBoard, type SavedCity } from '../board/board';
+import type { BoardStore } from '../board/board-store';
+import { importBoard, importPreferences } from '../board/flutter';
+import { citiesOnlyIn, mergeBoards, sameBoard } from '../board/merge';
+import { mergePreferences, type Preferences, readPreferences } from '../preferences/preferences';
+import type { PreferencesStore } from '../preferences/preferences-store';
+import {
+  asFields,
+  type Fields,
+  KEYS,
+  type KeyValueStore,
+  readJson,
+  writeJson,
+} from '../storage/storage';
+import type { NewDocument, OldDocument } from './remote';
+
+/** One of the two things the account keeps, seen from this browser. */
+export interface Side<T> {
+  /** Its place in `KEYS.synced`, which is also the name of the Flutter document. */
+  name: OldDocument;
+  document: NewDocument;
+  read(value: unknown): T | null;
+  importOld(document: Fields | null): T | null;
+  /**
+   * What is on this browser now. `chosen` is false when nobody ever touched it, and
+   * then it only shows where the device is and must never replace what somebody did.
+   */
+  here(): { value: T; chosen: boolean };
+  keep(value: T): void;
+  /** Takes the account's value for the first time, offering what it would drop. */
+  adopt(theirs: T): void;
+  /**
+   * Joins both, and keeps the result. `hadBase` is false when the account never had
+   * `base`: what it lacks is then unknown to it, and not something it removed.
+   */
+  join(base: T, theirs: T, hadBase: boolean): void;
+}
+
+export const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
+interface BoardOptions {
+  storage: KeyValueStore;
+  board: BoardStore;
+  /** Receives the cities that would otherwise vanish. */
+  offer: (cities: SavedCity[]) => void;
+}
+
+export function boardSide({ storage, board, offer }: BoardOptions): Side<Board> {
+  function here() {
+    // Another tab may have saved since, or emptied this browser, and a frozen tab
+    // never hears about it.
+    const saved = readBoard(readJson(storage, KEYS.board));
+    const { board: held, untouched, unsaved } = board.getState();
+    if (!unsaved && !(saved ? sameBoard(saved, held) : untouched)) board.reload();
+    const state = board.getState();
+    return { value: state.board, chosen: !state.untouched };
+  }
+  function keep(value: Board): void {
+    board.change(() => value);
+    if (!board.getState().untouched) return;
+    // It looks like the board of somebody who has just arrived, and the store does not
+    // save those: on a trip, home would follow the device. It is the account's now.
+    writeJson(storage, KEYS.board, { version: 1, ...value });
+    board.reload();
+  }
+
+  return {
+    name: 'board',
+    document: 'board-web',
+    read: readBoard,
+    importOld: importBoard,
+    here,
+    keep,
+    adopt(theirs) {
+      const { value, chosen } = here();
+      if (chosen) offer(citiesOnlyIn(value, theirs));
+      keep(theirs);
+    },
+    join(base, theirs, hadBase) {
+      const { value: mine, chosen } = here();
+      const joined = chosen ? mergeBoards(base, mine, theirs) : theirs;
+      if (chosen) offer(leftOut({ base, mine, theirs, joined }, hadBase));
+      keep(joined);
+    },
+  };
+}
+
+type Boards = Record<'base' | 'mine' | 'theirs' | 'joined', Board>;
+
+/**
+ * Cities that nobody removed and that are not on the joined board: either they did not
+ * fit, or the account never had them.
+ */
+export function leftOut({ base, mine, theirs, joined }: Boards, hadBase: boolean): SavedCity[] {
+  const removed = [...citiesOnlyIn(base, mine), ...(hadBase ? citiesOnlyIn(base, theirs) : [])];
+  const lost = new Map([...allCities(theirs), ...allCities(mine)].map((city) => [city.key, city]));
+  for (const { key } of [...allCities(joined), ...removed]) lost.delete(key);
+  return [...lost.values()];
+}
+
+export function preferencesSide(
+  storage: KeyValueStore,
+  preferences: PreferencesStore,
+): Side<Preferences> {
+  const { defaults } = preferences;
+  function here() {
+    const saved = readJson(storage, KEYS.preferences);
+    const inOtherTab = saved && readPreferences(saved, defaults);
+    if (inOtherTab && !same(inOtherTab, preferences.getState())) preferences.reload();
+    const value = preferences.getState();
+    return { value, chosen: saved !== null || !same(value, defaults) };
+  }
+
+  return {
+    name: 'preferences',
+    document: 'preferences-web',
+    read: (value) => (asFields(value) ? readPreferences(value, defaults) : null),
+    importOld: (document) => importPreferences(document, defaults),
+    here,
+    keep: preferences.change,
+    adopt: preferences.change,
+    join: (base, theirs) => {
+      const { value, chosen } = here();
+      preferences.change(chosen ? mergePreferences(base, value, theirs) : theirs);
+    },
+  };
+}

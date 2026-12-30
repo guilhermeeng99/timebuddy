@@ -1,0 +1,78 @@
+import type { SavedCity } from '../board/board';
+import type { BoardStore } from '../board/board-store';
+import type { PreferencesStore } from '../preferences/preferences-store';
+import type { KeyValueStore } from '../storage/storage';
+import { createEngine, NobodyThere, together } from './engine';
+import type { Page } from './page';
+import { type Remote, RemoteError } from './remote';
+import { createSchedule } from './schedule';
+import { boardSide, preferencesSide } from './sides';
+
+export type SyncState = 'idle' | 'syncing' | 'offline' | 'failed';
+
+export interface SessionOptions {
+  uid: string;
+  remote: Remote;
+  storage: KeyValueStore;
+  board: BoardStore;
+  preferences: PreferencesStore;
+  page: Page;
+  now: () => number;
+  offer: (cities: SavedCity[]) => void;
+  /** Whether this browser still says that this person is signed in. */
+  isSignedIn: () => boolean;
+  onSync: (state: SyncState) => void;
+  /** The login ended without anybody here asking. */
+  onEnd: () => void;
+}
+
+export type Session = ReturnType<typeof openSession>;
+
+/** One person signed in on this tab, from the moment they arrive until they leave. */
+export function openSession(options: SessionOptions) {
+  const { uid, remote, storage, board, preferences, page, now, offer, isSignedIn } = options;
+  let open = true;
+  const visit = { uid, remote, storage, isCurrent: () => open && isSignedIn() };
+  const engine = together(
+    createEngine(visit, boardSide({ storage, board, offer })),
+    createEngine(visit, preferencesSide(storage, preferences)),
+  );
+
+  async function sync(pull: boolean): Promise<boolean> {
+    if (!open) return false;
+    options.onSync('syncing');
+    try {
+      await engine.sync(pull);
+      if (open) options.onSync('idle');
+      return true;
+    } catch (error) {
+      if (open) report(error);
+      return false;
+    }
+  }
+
+  function report(error: unknown): void {
+    const code = error instanceof RemoteError ? error.code : 'unknown';
+    if (code === 'signed-out') options.onEnd();
+    else if (error instanceof NobodyThere) options.onSync('idle');
+    else options.onSync(code === 'offline' ? 'offline' : 'failed');
+  }
+
+  const isUnsent = () => visit.isCurrent() && engine.isUnsent();
+  const schedule = createSchedule({ sync, isUnsent, page, now });
+  const stops = [board.subscribe(schedule.changed), preferences.subscribe(schedule.changed)];
+
+  return {
+    uid,
+    isUnsent,
+    sync: () => schedule.run(true),
+    /** Sends what the account does not have yet, if there is anything. */
+    sendChanges: schedule.sendChanges,
+    /** Resolves when nothing of this person is on its way any more. */
+    close(): Promise<void> {
+      open = false;
+      for (const stop of stops) stop();
+      return schedule.stop();
+    },
+  };
+}

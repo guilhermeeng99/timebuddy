@@ -2,12 +2,15 @@ rules_version = '2';
 
 // TimeBuddy Firestore security rules.
 //
-// The entire remote state is one profile document per user plus two documents
-// under it, always read by document id and only ever written by their owner:
+// The entire remote state is a few documents per user, always read by document id
+// and only ever written by their owner (docs/specs/sync.md):
 //
-//   users/{userId}                       profile      (docs/specs/auth.md)
-//   users/{userId}/settings/board        the board    (docs/specs/sync.md)
-//   users/{userId}/settings/preferences  preferences  (docs/specs/sync.md)
+//   users/{userId}/settings/board-web        the board
+//   users/{userId}/settings/preferences-web  the settings
+//
+// What the Flutter app left is read once and removed only with the account:
+//
+//   users/{userId}, users/{userId}/settings/board, users/{userId}/settings/preferences
 //
 // There is no shared collection, no public read path, no admin role and no
 // server component, so these rules stay small on purpose: one condition, two
@@ -33,15 +36,14 @@ service cloud.firestore {
       return request.auth != null && request.auth.uid == userId;
     }
 
-    // Protects the profile document `users/{userId}`: name, email, photoUrl,
-    // createdAt. Owner-only read and write, which is also what makes the
-    // client-side account deletion in auth.md safe to allow at all.
+    // Protects the profile document `users/{userId}` of the Flutter days: name,
+    // email, photoUrl, createdAt. Owner-only read and write, which is also what
+    // makes deleting the account from the browser safe to allow at all.
     match /users/{userId} {
       allow read, write: if isOwner(userId);
 
-      // Protects everything nested under that profile, which today means
-      // `settings/board` and `settings/preferences`, under the same owner-only
-      // condition. The recursive wildcard is deliberate: a document added to
+      // Protects everything nested under that profile, which today means the
+      // documents in `settings`, under the same owner-only condition. The recursive wildcard is deliberate: a document added to
       // this subtree later inherits the rule instead of shipping unprotected
       // because nobody remembered to write a match for it. In rules v2
       // `{document=**}` matches one *or more* path segments, so it never
