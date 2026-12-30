@@ -68,6 +68,8 @@ export function openSession(options: SessionOptions) {
     sync: () => schedule.run(true),
     /** Sends what the account does not have yet, if there is anything. */
     sendChanges: schedule.sendChanges,
+    /** After deleting the documents, so nothing brings them back by itself. */
+    accountWasEmptied: engine.accountWasEmptied,
     /** Resolves when nothing of this person is on its way any more. */
     close(): Promise<void> {
       open = false;

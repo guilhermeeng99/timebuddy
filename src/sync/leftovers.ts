@@ -15,34 +15,34 @@ export function createLeftovers(
   board: BoardStore,
   onChange: (cities: SavedCity[]) => void,
 ) {
-  let cities = readLeftovers(storage);
+  // Read each time: another tab may have offered more while this one was frozen.
+  const waiting = () => readLeftovers(storage);
 
   function set(next: SavedCity[]): void {
     // They are about to leave the board, so with no room to write them down it is
     // better to stop here than to lose them when the tab closes.
     if (!writeLeftovers(storage, next)) throw new RemoteError('unknown');
-    cities = next;
-    onChange(cities);
+    onChange(next);
   }
 
   return {
     offer(more: SavedCity[]): void {
+      const cities = waiting();
       const fresh = more.filter(({ key }) => !cities.some((city) => city.key === key));
       if (fresh.length) set([...cities, ...fresh]);
     },
     /** Takes out what is on the board by now, however it got there. */
     settle(): void {
+      const cities = waiting();
       const shown = board.getState().board;
       const missing = cities.filter(({ key }) => !findCity(shown, key));
       if (missing.length < cities.length) set(missing);
     },
     /** Adds the ones that fit. The board says what it took, and `settle` hears it. */
-    addAll: () => board.change((shown) => cities.reduce((sum, city) => addCity(sum, city), shown)),
+    addAll: () =>
+      board.change((shown) => waiting().reduce((sum, city) => addCity(sum, city), shown)),
     dismiss: () => set([]),
     /** Reads them again, after another tab changed them or this browser was emptied. */
-    reload(): void {
-      cities = readLeftovers(storage);
-      onChange(cities);
-    },
+    reload: () => onChange(waiting()),
   };
 }

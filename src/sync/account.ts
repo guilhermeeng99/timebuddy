@@ -6,7 +6,15 @@ import type { PreferencesStore } from '../preferences/preferences-store';
 import { forgetEverything, KEYS, type KeyValueStore } from '../storage/storage';
 import { createLeftovers } from './leftovers';
 import { browserPage, type Page } from './page';
-import { boardOwner, readAccount, readLeftovers, signedInUid, writeAccount } from './records';
+import {
+  boardOwner,
+  claimBoard,
+  isSamePerson,
+  readAccount,
+  readLeftovers,
+  signedInUid,
+  writeAccount,
+} from './records';
 import { type Problem, type Remote, RemoteError, type RemoteUser } from './remote';
 import type { openSession, Session, SyncState } from './session';
 
@@ -185,13 +193,14 @@ export function createAccount({
     const owner = boardOwner(storage);
     // The login of somebody else ended without a sign-out. Their board must not be
     // seen by this person, nor go up to this account.
-    if (owner !== null && owner !== user.uid) {
+    if (owner && !isSamePerson(owner, user)) {
       forgetEverything(storage);
       showEmptiedBrowser();
     }
     writeAccount(storage, user);
-    if (signedInUid(storage) !== user.uid) {
+    if (signedInUid(storage) !== user.uid || !claimBoard(storage, user)) {
       // No room to write down who is here, so nothing would sync and nobody would know.
+      writeAccount(storage, 'nobody');
       await from.signOut();
       throw new RemoteError('unknown');
     }
@@ -251,6 +260,7 @@ export function createAccount({
       if (key === KEYS.leftovers) leftovers.reload();
     });
     page.on('visible', () => {
+      leftovers.reload();
       if (isSettled()) void followOtherTabs();
     });
     page.on('online', () => {
@@ -278,11 +288,15 @@ export function createAccount({
     if (mine === turn && store.getState().status === 'checking') await look();
   }
 
-  async function signOut(): Promise<void> {
+  const hasUnsentChanges = (): boolean =>
+    session?.isUnsent() ?? store.getState().status === 'signed-in';
+
+  async function signOut({ losingChanges = false } = {}): Promise<boolean> {
     // The board of somebody without an account is only here: there is no leaving it.
-    if (store.getState().status === 'signed-out') return;
+    if (store.getState().status === 'signed-out') return true;
     store.setState({ problem: null });
     if (session?.isUnsent()) await Promise.race([session.sendChanges(), wait(LAST_SYNC)]);
+    if (hasUnsentChanges() && !losingChanges) return false;
     forgetHere('leaving');
     const mine = turn;
     try {
@@ -291,6 +305,7 @@ export function createAccount({
     } catch {
       // This browser is already clean, and the next start ends the login.
     }
+    return true;
   }
 
   /**
@@ -308,14 +323,17 @@ export function createAccount({
       if (session !== current) return;
       // A write still on its way would land after the deletion and bring data back.
       await current.close();
-      await deleteEverything(from, current.uid);
+      await deleteEverything(from, current);
       forgetHere('nobody');
     });
   }
 
-  async function deleteEverything(from: Remote, uid: string): Promise<void> {
+  async function deleteEverything(from: Remote, current: Session): Promise<void> {
+    const { uid } = current;
     try {
       await from.deleteDocuments(uid);
+      // If the login stays behind, what is here must not go up to it again.
+      current.accountWasEmptied();
       await deleteLogin(from);
     } catch (error) {
       // Already deleted on another device: only this browser is left to clean.
@@ -354,10 +372,14 @@ export function createAccount({
       await load().catch(() => {});
     },
     signIn,
+    /**
+     * Empties this browser. False when something could not reach the account in time:
+     * nothing was erased then, and only `losingChanges` goes ahead without it.
+     */
     signOut,
     deleteAccount,
     /** Whether signing out now could lose something the account does not have yet. */
-    hasUnsentChanges: (): boolean => session?.isUnsent() ?? store.getState().status === 'signed-in',
+    hasUnsentChanges,
     /** Adds the ones that fit, and keeps offering the others. */
     addLeftovers: leftovers.addAll,
     dismissLeftovers: leftovers.dismiss,

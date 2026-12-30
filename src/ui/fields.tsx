@@ -44,10 +44,19 @@ export function Choice<T extends string>({
   );
 }
 
-export function Section({ title, children }: { title: string; children: ReactNode }) {
+interface SectionProps {
+  title: string;
+  /** For a title that receives the focus when a button inside goes away. */
+  titleId?: string;
+  children: ReactNode;
+}
+
+export function Section({ title, titleId, children }: SectionProps) {
   return (
     <section className="grid gap-3 border-line border-t pt-5">
-      <h3 className="font-bold text-lg">{title}</h3>
+      <h3 id={titleId} tabIndex={titleId ? -1 : undefined} className="font-bold text-lg">
+        {title}
+      </h3>
       {children}
     </section>
   );

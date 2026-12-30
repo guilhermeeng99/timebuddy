@@ -126,6 +126,27 @@ describe('deleting the account', () => {
     expect(documentsOfAna(cloud)).toEqual([]);
   });
 
+  it('does not send the data again by itself when it stopped halfway', async () => {
+    const { cloud, browser, tab } = await signedIn();
+    tab.wire.onRequest = (request) => {
+      if (request === 'delete-login') throw new Error('connection lost');
+    };
+    await tab.account.deleteAccount();
+    await vi.advanceTimersByTimeAsync(61_000);
+    await tab.is('visible');
+    await tab.is('hidden');
+    // Not even after a reload.
+    const again = browser.openTab(cloud, { user: ana });
+    await again.account.start();
+    await settle();
+    expect(documentsOfAna(cloud)).toEqual([]);
+    expect(again.cities()).toContain('london');
+    // Going on with the app is a change of mind.
+    again.board.change((b) => addCity(b, city('tokyo')));
+    await settle();
+    expect(documentsOfAna(cloud)).toEqual(['users/ana/settings/board-web']);
+  });
+
   it('waits for a write on its way, which would bring data back', async () => {
     const { cloud, tab } = await signedIn();
     const gate = createGate();
@@ -151,6 +172,45 @@ describe('deleting the account', () => {
     expect(phone.state().status).toBe('signed-out');
     expect(phone.cities()).toContain('sydney');
     expect(documentsOfAna(cloud)).toEqual([]);
+  });
+
+  it('is noticed by a device that never had that document to miss', async () => {
+    const { cloud, tab } = await signedIn();
+    for (const path of documentsOfAna(cloud)) cloud.documents.delete(path);
+    const phone = createBrowser().openTab(cloud);
+    const tablet = createBrowser().openTab(cloud);
+    await phone.account.signIn();
+    await tablet.account.signIn();
+    await tab.account.deleteAccount();
+    phone.wire.user = ana;
+    tablet.wire.user = ana;
+    phone.preferences.change({ theme: 'dark' });
+    tablet.board.change((b) => addCity(b, city('sydney')));
+    await settle();
+    expect(documentsOfAna(cloud)).toEqual([]);
+    expect(phone.state().status).toBe('signed-out');
+    expect(tablet.state().status).toBe('signed-out');
+    expect(tablet.cities()).toContain('sydney');
+  });
+
+  it('lets the same person go on when they sign in again on another device', async () => {
+    const { cloud, tab } = await signedIn();
+    const phone = createBrowser().openTab(cloud);
+    await phone.account.signIn();
+    await tab.account.deleteAccount();
+    phone.wire.user = ana;
+    await phone.is('online');
+    expect(phone.state().status).toBe('signed-out');
+    phone.board.change((b) => addCity(b, city('sydney')));
+    const before = phone.cities();
+    // Firebase gives a new id to a login that is created again.
+    phone.wire.window = { ...ana, uid: 'ana-again' };
+    await phone.account.signIn();
+    expect(phone.cities()).toEqual(before);
+    expect(phone.state().leftovers).toEqual([]);
+    expect(cloud.get('ana-again', 'board-web')).toMatchObject({
+      value: board('lisbon', 'london', 'sydney'),
+    });
   });
 
   it('only cleans this browser when the login was already gone', async () => {

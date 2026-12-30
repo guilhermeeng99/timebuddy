@@ -45,9 +45,26 @@ export function signedInUid(storage: KeyValueStore): string | null {
   return record.kind === 'somebody' ? record.user.uid : null;
 }
 
+type Owner = Pick<RemoteUser, 'uid' | 'email'>;
+
 /** Whose board this browser holds, even when the login has ended since. */
-export const boardOwner = (storage: KeyValueStore): string | null =>
-  asText(asFields(readJson(storage, KEYS.synced))?.uid);
+export function boardOwner(storage: KeyValueStore): Owner | null {
+  const fields = asFields(readJson(storage, KEYS.synced));
+  const uid = asText(fields?.uid);
+  return uid ? { uid, email: asText(fields?.email) ?? '' } : null;
+}
+
+/** An account created again after being deleted has a new id and the same address. */
+export const isSamePerson = (a: Owner, b: Owner): boolean =>
+  a.uid === b.uid || (a.email !== '' && a.email === b.email);
+
+/**
+ * Writes down whose board this is, before anything of theirs comes in. What was agreed
+ * with an earlier account is forgotten. False when the browser refused.
+ */
+export function claimBoard(storage: KeyValueStore, { uid, email }: Owner): boolean {
+  return boardOwner(storage)?.uid === uid || writeJson(storage, KEYS.synced, { uid, email });
+}
 
 export const readLeftovers = (storage: KeyValueStore): SavedCity[] =>
   asList(readJson(storage, KEYS.leftovers))

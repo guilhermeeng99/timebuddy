@@ -34,6 +34,9 @@ import {
   type RemoteDocument,
   RemoteError,
   type RemoteUser,
+  readWrites,
+  rememberWrite,
+  type Write,
   type WriteAnswer,
 } from './remote';
 
@@ -87,8 +90,12 @@ const asRemoteUser = ({ uid, displayName, email, photoURL }: User): RemoteUser =
 
 function asRemoteDocument(snapshot: DocumentSnapshot): RemoteDocument | null {
   if (!snapshot.exists()) return null;
-  const { version, value } = snapshot.data();
-  return { version: Number.isInteger(version) && version > 0 ? version : 0, value };
+  const { version, value, writes } = snapshot.data();
+  return {
+    version: Number.isInteger(version) && version > 0 ? version : 0,
+    value,
+    writes: readWrites(writes),
+  };
 }
 
 async function within<T>(ms: number, work: Promise<T>): Promise<T> {
@@ -181,8 +188,7 @@ function createDocuments(db: Firestore) {
   async function write(
     uid: string,
     name: NewDocument,
-    version: number,
-    value: unknown,
+    { version, value, id }: Write,
   ): Promise<WriteAnswer> {
     const place = settings(uid, name);
     const attempt = runTransaction<WriteAnswer>(
@@ -190,8 +196,8 @@ function createDocuments(db: Firestore) {
       async (transaction) => {
         const found = asRemoteDocument(await transaction.get(place));
         if ((found?.version ?? 0) !== version) return { saved: false, found };
-        const next = { version: version + 1, value, updatedAt: serverTimestamp() };
-        transaction.set(place, next);
+        const next = { version: version + 1, value, writes: rememberWrite(found, id) };
+        transaction.set(place, { ...next, updatedAt: serverTimestamp() });
         return { saved: true, version: next.version };
       },
       // The engine decides what to do when somebody else wrote first, and trying five

@@ -116,8 +116,8 @@ describe('two devices', () => {
     const base = board('sao-paulo', 'lisbon');
     const mine = addCity(removeCity(base, 'lisbon'), city('tokyo'));
     const boards = { base, mine, theirs: base, joined: mine };
-    expect(leftOut(boards, true)).toEqual([]);
-    expect(leftOut({ ...boards, joined: base }, true)).toEqual([city('tokyo')]);
+    expect(leftOut(boards)).toEqual([]);
+    expect(leftOut({ ...boards, joined: base })).toEqual([city('tokyo')]);
   });
 
   it('keep what each did after signing in to an empty account', async () => {
@@ -245,7 +245,7 @@ describe('the first sign-in on a browser', () => {
     expect(tab.state().leftovers).toEqual([]);
   });
 
-  it('offers what it had when another device reaches the empty account first', async () => {
+  it('joins both boards when another device reaches the empty account first', async () => {
     const cloud = createCloud();
     const tab = createBrowser().openTab(cloud);
     tab.board.change((b) => addCity(b, city('tokyo')));
@@ -254,8 +254,9 @@ describe('the first sign-in on a browser', () => {
       cloud.put('ana', 'board-web', { version: 1, value: board('lisbon') });
     };
     await tab.account.signIn();
-    expect(tab.cities()).toEqual(['lisbon']);
-    expect(tab.state().leftovers).toEqual([city('sao-paulo'), city('tokyo')]);
+    expect(tab.cities()).toEqual(['lisbon', 'tokyo']);
+    // Home is where the other device says. The one from here is offered, not lost.
+    expect(tab.state().leftovers).toEqual([city('sao-paulo')]);
   });
 });
 
@@ -298,6 +299,29 @@ describe('a board nobody touched', () => {
   });
 });
 
+describe('a phone that signed in with nothing to say, and then travels', () => {
+  it('does not take the home of the account away', async () => {
+    const cloud = createCloud();
+    const browser = createBrowser();
+    const phone = browser.openTab(cloud);
+    await phone.account.signIn();
+    phone.sleep();
+    const desk = createBrowser().openTab(cloud);
+    await desk.account.signIn();
+    desk.board.change((b) => addCity(b, city('lisbon')));
+    await settle();
+    const abroad = browser.openTab(cloud, { user: ana, zoneId: 'Asia/Tokyo', offline: true });
+    await abroad.account.start();
+    abroad.board.change((b) => addCity(b, city('london')));
+    await abroad.is('online');
+    await desk.is('online');
+    expect(abroad.cities()).toEqual(['sao-paulo', 'london', 'lisbon']);
+    expect(abroad.state().leftovers).toEqual([city('tokyo')]);
+    expect(desk.cities()).toEqual(abroad.cities());
+    expect(desk.state().leftovers).toEqual([]);
+  });
+});
+
 describe('the documents of the Flutter app', () => {
   it('come along the first time, and nothing written there later matters', async () => {
     const cloud = createCloud();
@@ -322,6 +346,31 @@ describe('the documents of the Flutter app', () => {
     const other = createBrowser().openTab(cloud);
     await other.account.signIn();
     expect(other.cities()).toEqual(['sao-paulo', 'lisbon']);
+  });
+
+  it('do not replace a choice with what the old app wrote by itself', async () => {
+    const cloud = createCloud();
+    const byItself = { themeMode: 'system', hourFormat: 'h24', revision: 0 };
+    cloud.put('ana', 'preferences', { ...byItself, workingHours: { start: 9, end: 17 } });
+    const tab = createBrowser().openTab(cloud);
+    const chosen = { theme: 'dark', clock: 'h12', workingHours: { start: 7, end: 15 } } as const;
+    tab.preferences.change(chosen);
+    await tab.account.signIn();
+    expect(tab.preferences.getState()).toMatchObject(chosen);
+    expect(cloud.get('ana', 'preferences-web')).toMatchObject({ value: chosen });
+  });
+
+  it('do not bring back what another device removed after importing them', async () => {
+    const cloud = createCloud();
+    cloud.put('ana', 'board', flutterBoard('sao-paulo', 4, 'sao-paulo', 'lisbon', 'london'));
+    const tab = createBrowser().openTab(cloud);
+    tab.wire.onRequest = (request) => {
+      if (request !== 'write board-web' || boardOf(cloud)) return;
+      cloud.put('ana', 'board-web', { version: 2, value: board('sao-paulo', 'lisbon') });
+    };
+    await tab.account.signIn();
+    expect(tab.cities()).toEqual(['sao-paulo', 'lisbon']);
+    expect(tab.state().leftovers).toEqual([]);
   });
 
   it('offer nothing when this browser has the same board', async () => {

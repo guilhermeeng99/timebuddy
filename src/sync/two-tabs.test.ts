@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { addCity } from '../board/board';
+import { addCity, CITY_LIMIT, saveZone } from '../board/board';
 import realStorage from '../board/fixtures/flutter-storage.json';
 import { KEYS } from '../storage/storage';
 import { board, city, createBrowser, createGate, settle } from './fixtures/browser';
@@ -127,6 +127,26 @@ describe('two tabs', () => {
       version: 2,
       value: board('lisbon', 'tokyo', 'london'),
     });
+  });
+
+  it('do not lose a city offered while one of them was asleep', async () => {
+    const zones = Array.from({ length: CITY_LIMIT - 1 }, (_, i) => saveZone(`Etc/GMT+${i}`));
+    const cloud = createCloud();
+    cloud.put('ana', 'board-web', { version: 1, value: { home: city('lisbon'), cities: zones } });
+    const browser = createBrowser();
+    const tab = browser.openTab(cloud);
+    await tab.account.signIn();
+    const sleeper = browser.openTab(cloud, { user: ana });
+    await sleeper.account.start();
+    sleeper.sleep();
+    tab.board.change((b) => addCity(b, city('london')));
+    const full = { home: city('lisbon'), cities: [...zones, city('tokyo')] };
+    cloud.put('ana', 'board-web', { version: 2, value: full });
+    await settle();
+    const offered = tab.state().leftovers;
+    expect(offered).toHaveLength(1);
+    await sleeper.is('visible');
+    expect(sleeper.state().leftovers).toEqual(offered);
   });
 
   it('do not show the last person when one slept through the change', async () => {

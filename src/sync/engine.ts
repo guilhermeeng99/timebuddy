@@ -1,15 +1,30 @@
-import { asFields, KEYS, type KeyValueStore, readJson, writeJson } from '../storage/storage';
+import {
+  asFields,
+  asList,
+  asText,
+  KEYS,
+  type KeyValueStore,
+  readJson,
+  writeJson,
+} from '../storage/storage';
 import { type Remote, type RemoteDocument, RemoteError } from './remote';
 import { type Side, same } from './sides';
 
+/** A write whose answer never came: the account may or may not have it. */
+interface Attempt<T> {
+  id: string;
+  value: T;
+}
+
 /** What this browser and the account last agreed on, for one document. */
 interface Agreement<T> {
-  value: T;
-  /** Zero while the account has nothing: they agreed that nobody chose anything. */
+  /** Null when the account had nothing, and neither had this browser. */
+  value: T | null;
+  /** Zero while the account has no document. */
   version: number;
-  /** Sent, but the answer never came: the account may or may not have it. */
-  sent?: T;
-  /** The account lost its copy, so it needs this one even if nothing changed here. */
+  /** Writes that started from this version. At most one of them can have landed. */
+  sent: Attempt<T>[];
+  /** The account has no copy of `value`, so it needs one even if nothing changed here. */
   missing?: true;
 }
 
@@ -26,6 +41,11 @@ export interface Engine {
   sync(pull: boolean): Promise<void>;
   /** Whether something here has not reached the account yet. */
   isUnsent(): boolean;
+  /**
+   * The person has just emptied the account. What is here stays here, and only goes up
+   * again if they change it.
+   */
+  accountWasEmptied(): void;
 }
 
 /** Thrown to abandon work for somebody who has left. Nothing is wrong. */
@@ -42,6 +62,9 @@ export const together = (...engines: Engine[]): Engine => ({
     if (failure) throw failure.reason;
   },
   isUnsent: () => engines.some((engine) => engine.isUnsent()),
+  accountWasEmptied: () => {
+    for (const engine of engines) engine.accountWasEmptied();
+  },
 });
 
 /**
@@ -54,30 +77,39 @@ export function createEngine<T>({ uid, remote, storage, isCurrent }: Visit, side
   function agreed(): Agreement<T> | null {
     const all = asFields(readJson(storage, KEYS.synced));
     const saved = all?.uid === uid ? asFields(all[side.name]) : null;
-    const value = saved && side.read(saved.value);
-    if (!saved || !value || typeof saved.version !== 'number') return null;
-    const sent = side.read(saved.sent);
-    return {
-      value,
-      version: saved.version,
-      ...(sent && { sent }),
-      ...(saved.missing === true && { missing: true }),
-    };
+    if (!saved || typeof saved.version !== 'number') return null;
+    const value = side.read(saved.value);
+    if (value === null && saved.value !== null) return null;
+    const { version, missing } = saved;
+    return { value, version, sent: readAttempts(saved.sent), ...(missing === true && { missing }) };
   }
+
+  const readAttempts = (saved: unknown): Attempt<T>[] =>
+    asList(saved).flatMap((item) => {
+      const fields = asFields(item);
+      const id = asText(fields?.id);
+      const value = side.read(fields?.value);
+      return id !== null && value !== null ? [{ id, value }] : [];
+    });
 
   /**
-   * Refuses while the browser does not save what is here. The agreement would outlive
-   * it, and on the next visit everything unsaved would look removed by this person.
+   * Refuses while the browser does not save what is here, or the agreement itself. One
+   * without the other, and on the next visit what one side has and the other lacks
+   * would look removed by this person, or added.
    */
   function agree(agreement: Agreement<T>): void {
-    if (!side.here().isKept) throw new RemoteError('unknown');
     const all = asFields(readJson(storage, KEYS.synced));
     const others = all?.uid === uid ? all : {};
-    writeJson(storage, KEYS.synced, { ...others, uid, [side.name]: agreement });
+    const next = { ...others, uid, [side.name]: agreement };
+    const isKept = side.here().isKept && writeJson(storage, KEYS.synced, next);
+    if (!isKept) throw new RemoteError('unknown');
   }
 
-  /** Whether another tab reached a newer agreement while this one was waiting. */
-  const isStale = (base: Agreement<T>) => agreed()?.version !== base.version;
+  /** The agreement as it is now, unless another tab reached a newer one meanwhile. */
+  function stillAt(version: number): Agreement<T> | null {
+    const base = agreed();
+    return base?.version === version ? base : null;
+  }
 
   /** Waits for the account, and stops if the person left in the meantime. */
   async function ask<Answer>(question: Promise<Answer>): Promise<Answer> {
@@ -87,7 +119,7 @@ export function createEngine<T>({ uid, remote, storage, isCurrent }: Visit, side
   }
 
   /** What to tell the account. Nobody touched it, so there is no news. */
-  function mine(base: Agreement<T>): T {
+  function mine(base: Agreement<T>): T | null {
     const { value, chosen } = side.here();
     return chosen ? value : base.value;
   }
@@ -95,91 +127,107 @@ export function createEngine<T>({ uid, remote, storage, isCurrent }: Visit, side
   function isUnsent(): boolean {
     const base = agreed();
     if (!base) return side.here().chosen;
-    return base.missing === true || base.sent !== undefined || !same(mine(base), base.value);
+    const value = mine(base);
+    if (value === null) return false;
+    // A write that may still be on its way is only settled by a newer one.
+    return base.missing === true || base.sent.length > 0 || !same(value, base.value);
   }
 
   /**
    * The first meeting of this browser and this account. What the account has wins:
-   * its new document, or else the Flutter one. With neither, what is here goes up,
-   * unless nobody touched it: another device may have something to say.
+   * its new document, or else the Flutter one. With neither they agree on nothing, and
+   * what is here goes up, unless nobody touched it: another device may have something
+   * to say.
    */
   async function meet(): Promise<void> {
     const found = await ask(remote.read(uid, side.document));
     // Another tab met the account first, and both share the same agreement.
     if (agreed()) return;
+    const version = found?.version ?? 0;
     const theirs = found && side.read(found.value);
-    if (found && theirs) {
+    if (theirs) {
       side.adopt(theirs);
-      agree({ value: theirs, version: found.version });
-      return;
+      return agree({ value: theirs, version, sent: [] });
     }
     const old = side.importOld(await ask(remote.readOld(uid, side.name)));
-    const { value, chosen } = side.here();
-    const first = old ?? value;
-    const version = found?.version ?? 0;
-    if (!old && !chosen) return agree({ value, version });
-    const answer = await ask(remote.write(uid, side.document, version, first));
-    // Not saved means that another device got here first: the next round finds it.
-    if (!answer.saved || agreed()) return;
-    if (old) side.adopt(old);
-    agree({ value: first, version: answer.version });
+    if (agreed()) return;
+    if (!old) return agree({ value: null, version, sent: [] });
+    side.adopt(old);
+    agree({ value: old, version, sent: [], missing: true });
   }
 
-  async function receive(base: Agreement<T>): Promise<void> {
+  async function receive({ version }: Agreement<T>): Promise<void> {
     const found = await ask(remote.read(uid, side.document));
-    if (isStale(base)) return;
-    const { value, version } = base;
-    if ((found?.version ?? 0) === version && !base.missing) agree({ value, version });
-    else await take(base, found);
+    const base = stillAt(version);
+    if (base && (found?.version ?? 0) !== version) take(base, found);
   }
 
-  async function send(base: Agreement<T>): Promise<void> {
-    const sent = mine(base);
-    agree({ ...base, sent });
-    const answer = await ask(remote.write(uid, side.document, base.version, sent));
-    if (isStale(base)) return;
+  async function send({ version }: Agreement<T>): Promise<void> {
+    // With no document, either nobody wrote one yet or the login was deleted on another
+    // device, and then writing would bring back data that the person deleted.
+    if (version === 0) await ask(remote.checkLogin());
+    const attempt = prepare(version);
+    if (!attempt) return;
+    const answer = await ask(remote.write(uid, side.document, { version, ...attempt }));
+    const base = stillAt(version);
+    if (!base) return;
     // Something may have changed here while it travelled. It still differs from what
     // was sent, so the next round sends it too.
-    if (answer.saved) agree({ value: sent, version: answer.version });
-    else await take({ ...base, sent }, answer.found);
+    if (answer.saved) agree({ value: attempt.value, version: answer.version, sent: [] });
+    else take(base, answer.found);
+  }
+
+  /** Writes down what is about to be sent, in case the answer never comes. */
+  function prepare(version: number): Attempt<T> | null {
+    const base = stillAt(version);
+    const value = base && mine(base);
+    if (!base || value === null) return null;
+    const again = base.sent.find((attempt) => same(attempt.value, value));
+    if (again) return again;
+    const attempt = { id: crypto.randomUUID(), value };
+    agree({ ...base, sent: [...base.sent, attempt] });
+    return attempt;
   }
 
   /** The account moved on: redo here, on top of it, what was done here since. */
-  async function take(base: Agreement<T>, found: RemoteDocument | null): Promise<void> {
+  function take(base: Agreement<T>, found: RemoteDocument | null): void {
     const theirs = found && side.read(found.value);
     if (!found || !theirs) {
-      // Either the login was deleted on another device, and writing would bring back
-      // data the person deleted, or only the document is gone.
-      await ask(remote.checkLogin());
-      agree({ value: base.value, version: found?.version ?? 0, missing: true });
+      const { value } = base;
+      const version = found?.version ?? 0;
+      agree({ value, version, sent: [], ...(value !== null && { missing: true }) });
       return;
     }
     // My own write arrived and only its answer was lost. Without this, a city removed
     // here since then would look like a city that the account has just added.
-    const arrived = base.sent && same(base.sent, theirs);
-    const hadBase = base.version > 0 || base.missing === true;
-    if (arrived) side.join(theirs, theirs, true);
-    else side.join(base.value, theirs, hadBase);
+    const landed = base.sent.find(({ id }) => found.writes.includes(id));
+    side.join(landed ? landed.value : base.value, theirs);
     // After `join`, never before: closing the tab in between must not make the
     // account's news look like something this person removed.
-    agree({ value: theirs, version: found.version });
+    agree({ value: theirs, version: found.version, sent: [] });
   }
 
   async function sync(pull: boolean): Promise<void> {
     let look = pull;
     for (let round = 0; round < ROUNDS; round++) {
       const base = agreed();
-      if (!base) {
-        look = false;
-        await meet();
-      } else if (look || base.sent) {
-        look = false;
-        await receive(base);
-      } else if (isUnsent()) await send(base);
+      if (!base) await meet();
+      else if (look) await receive(base);
+      else if (isUnsent()) await send(base);
       else return;
+      look = false;
     }
     throw new RemoteError('unknown');
   }
 
-  return { sync, isUnsent };
+  function accountWasEmptied(): void {
+    const { value, chosen } = side.here();
+    try {
+      agree({ value: chosen ? value : null, version: 0, sent: [] });
+    } catch {
+      // No room to remember it. The deletion is worth more, so it goes on.
+    }
+  }
+
+  return { sync, isUnsent, accountWasEmptied };
 }

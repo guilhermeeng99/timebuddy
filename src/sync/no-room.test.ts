@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { addCity } from '../board/board';
+import { addCity, removeCity } from '../board/board';
 import { KEYS } from '../storage/storage';
 import { board, city, createBrowser, settle } from './fixtures/browser';
-import { ana, createCloud } from './fixtures/memory-cloud';
+import { ana, bruno, createCloud } from './fixtures/memory-cloud';
 
 beforeEach(() => void vi.useFakeTimers());
 afterEach(() => void vi.useRealTimers());
@@ -63,6 +63,49 @@ describe('a browser without room to save', () => {
     await settle();
     expect(tab.preferences.getState().theme).toBe('dark');
     expect(inAccount(cloud, 'preferences-web')).not.toContain('dark');
+  });
+
+  it('saves and sends the settings when there is room again', async () => {
+    const { cloud, browser, tab, comeBack } = await noRoomFor(KEYS.preferences);
+    tab.preferences.change({ theme: 'dark' });
+    await settle();
+    expect(tab.state().sync).toBe('failed');
+    browser.refused.clear();
+    await comeBack(tab);
+    expect(tab.state().sync).toBe('idle');
+    expect(browser.json(KEYS.preferences)).toMatchObject({ theme: 'dark' });
+    expect(inAccount(cloud, 'preferences-web')).toContain('dark');
+  });
+
+  it('does not send what it could not write down that it sent', async () => {
+    const { cloud, browser, tab, comeBack } = await noRoomFor(KEYS.synced);
+    tab.wire.log.length = 0;
+    tab.board.change((b) => addCity(b, city('london')));
+    await settle();
+    expect(tab.state().sync).toBe('failed');
+    expect(tab.wire.log).toEqual([]);
+    tab.board.change((b) => removeCity(b, 'london'));
+    await comeBack(tab);
+    expect(tab.cities()).toEqual(['lisbon', 'tokyo']);
+    expect(inAccount(cloud, 'board-web')).not.toContain('london');
+    browser.refused.clear();
+    await comeBack(tab);
+    expect(tab.state().sync).toBe('idle');
+  });
+
+  it('lets nobody in without writing down whose board it is', async () => {
+    const cloud = createCloud();
+    cloud.put('ana', 'board-web', { version: 1, value: board('lisbon', 'tokyo') });
+    const browser = createBrowser();
+    browser.refused.add(KEYS.synced);
+    const tab = browser.openTab(cloud);
+    await tab.account.signIn();
+    expect(tab.state()).toMatchObject({ status: 'signed-out', problem: 'unknown' });
+    expect(tab.cities()).toEqual(['sao-paulo']);
+    // Otherwise the next person would find the board of Ana, and take it along.
+    tab.wire.window = bruno;
+    await tab.account.signIn();
+    expect(cloud.get('bruno', 'board-web')).toBeNull();
   });
 
   it('leaves the board alone when it cannot write down what would leave it', async () => {

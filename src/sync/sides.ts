@@ -31,10 +31,10 @@ export interface Side<T> {
   /** Takes the account's value for the first time, offering what it would drop. */
   adopt(theirs: T): void;
   /**
-   * Joins both, and keeps the result. `hadBase` is false when the account never had
-   * `base`: what it lacks is then unknown to it, and not something it removed.
+   * Joins both, and keeps the result. `base` is the last value both had. Null when there
+   * was never one: what a side lacks is then unknown to it, not something it removed.
    */
-  join(base: T, theirs: T, hadBase: boolean): void;
+  join(base: T | null, theirs: T): void;
 }
 
 export const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
@@ -78,23 +78,27 @@ export function boardSide({ storage, board, offer }: BoardOptions): Side<Board> 
       if (chosen) offer(citiesOnlyIn(value, theirs));
       keep(theirs);
     },
-    join(base, theirs, hadBase) {
+    join(base, theirs) {
       const { value: mine, chosen } = here();
-      const joined = chosen ? mergeBoards(base, mine, theirs) : theirs;
-      if (chosen) offer(leftOut({ base, mine, theirs, joined }, hadBase));
+      if (!chosen) return keep(theirs);
+      // Without a base nothing here was removed or moved, and home was not changed.
+      const joined = mergeBoards(base ?? { home: mine.home, cities: [] }, mine, theirs);
+      offer(leftOut({ base, mine, theirs, joined }));
       keep(joined);
     },
   };
 }
 
-type Boards = Record<'base' | 'mine' | 'theirs' | 'joined', Board>;
+interface Boards extends Record<'mine' | 'theirs' | 'joined', Board> {
+  base: Board | null;
+}
 
 /**
  * Cities that nobody removed and that are not on the joined board: either they did not
  * fit, or the account never had them.
  */
-export function leftOut({ base, mine, theirs, joined }: Boards, hadBase: boolean): SavedCity[] {
-  const removed = [...citiesOnlyIn(base, mine), ...(hadBase ? citiesOnlyIn(base, theirs) : [])];
+export function leftOut({ base, mine, theirs, joined }: Boards): SavedCity[] {
+  const removed = base ? [...citiesOnlyIn(base, mine), ...citiesOnlyIn(base, theirs)] : [];
   const lost = new Map([...allCities(theirs), ...allCities(mine)].map((city) => [city.key, city]));
   for (const { key } of [...allCities(joined), ...removed]) lost.delete(key);
   return [...lost.values()];
@@ -106,6 +110,7 @@ export function preferencesSide(
 ): Side<Preferences> {
   const { defaults } = preferences;
   function here() {
+    preferences.retry();
     const saved = readJson(storage, KEYS.preferences);
     const inOtherTab = saved && readPreferences(saved, defaults);
     const isBehind = inOtherTab && !same(inOtherTab, preferences.getState());
@@ -119,13 +124,15 @@ export function preferencesSide(
     name: 'preferences',
     document: 'preferences-web',
     read: (value) => (asFields(value) ? readPreferences(value, defaults) : null),
-    importOld: (document) => importPreferences(document, defaults),
+    // Revision zero is what the old app wrote by itself, before anybody chose anything.
+    importOld: (document) =>
+      document?.revision === 0 ? null : importPreferences(document, defaults),
     here,
     keep: preferences.change,
     adopt: preferences.change,
     join: (base, theirs) => {
       const { value, chosen } = here();
-      preferences.change(chosen ? mergePreferences(base, value, theirs) : theirs);
+      preferences.change(chosen ? mergePreferences(base ?? defaults, value, theirs) : theirs);
     },
   };
 }

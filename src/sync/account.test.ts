@@ -219,26 +219,55 @@ describe('signing out', () => {
     expect(browser.values()[KEYS.leftovers]).toBeUndefined();
   });
 
-  it('works offline, without waiting forever', async () => {
+  it('erases nothing while the account lacks something, unless told to', async () => {
     const { tab, browser } = await signedIn();
     tab.board.change((b) => addCity(b, city('london')));
     // A connection that accepts the request and never answers.
     tab.wire.onRequest = () => new Promise(() => {});
-    const leaving = tab.account.signOut();
+    const trying = tab.account.signOut();
+    await vi.advanceTimersByTimeAsync(3_100);
+    expect(await trying).toBe(false);
+    expect(tab.state()).toMatchObject({ status: 'signed-in', sync: 'syncing' });
+    expect(tab.cities()).toContain('london');
+
+    const leaving = tab.account.signOut({ losingChanges: true });
     await vi.advanceTimersByTimeAsync(2_900);
     expect(tab.state().status).toBe('signed-in');
     await vi.advanceTimersByTimeAsync(200);
-    await leaving;
+    expect(await leaving).toBe(true);
     expect(tab.state().status).toBe('signed-out');
     expect(browser.values()[KEYS.board]).toBeUndefined();
     expect(tab.wire.user).toBeNull();
+  });
+
+  it('says so when the connection fell right after a change', async () => {
+    const { tab } = await signedIn();
+    tab.wire.offline = true;
+    tab.board.change((b) => addCity(b, city('london')));
+    expect(tab.state().sync).toBe('idle');
+    expect(await tab.account.signOut()).toBe(false);
+    expect(tab.cities()).toContain('london');
+  });
+
+  it('keeps the board of a guest whose first upload has not arrived', async () => {
+    const tab = createBrowser().openTab(createCloud());
+    tab.board.change((b) => addCity(b, city('london')));
+    tab.wire.onRequest = () => new Promise(() => {});
+    void tab.account.signIn();
+    await vi.advanceTimersByTimeAsync(0);
+    const trying = tab.account.signOut();
+    await vi.advanceTimersByTimeAsync(3_100);
+    expect(await trying).toBe(false);
+    expect(tab.cities()).toEqual(['sao-paulo', 'london']);
   });
 
   it('ends the login later when Firebase could not be loaded', async () => {
     const { browser, cloud } = await signedIn();
     const tab = browser.openTab(cloud, { user: ana, offline: true });
     await tab.account.start();
-    await tab.account.signOut();
+    // It could not even check that nothing is missing.
+    expect(await tab.account.signOut()).toBe(false);
+    await tab.account.signOut({ losingChanges: true });
     expect(tab.state().status).toBe('signed-out');
     expect(browser.values()[KEYS.board]).toBeUndefined();
     const next = browser.openTab(cloud, { user: ana });

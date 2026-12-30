@@ -1,4 +1,4 @@
-import type { Fields } from '../storage/storage';
+import { asList, type Fields } from '../storage/storage';
 
 /** Why an action did not work. The screen turns each one into words. */
 export type Problem =
@@ -33,7 +33,27 @@ export interface RemoteDocument {
   /** Goes up by one on every write. Zero for a document that makes no sense. */
   version: number;
   value: unknown;
+  /** The last writes that made it here, whichever device they came from. */
+  writes: string[];
 }
+
+export interface Write {
+  /** Where it starts from, 0 being "no document yet". It fails if the account moved on. */
+  version: number;
+  value: unknown;
+  /** Kept with the document, so a device that never heard back can tell it arrived. */
+  id: string;
+}
+
+/** Far more than the devices of one person can send while one of them waits. */
+const REMEMBERED = 20;
+
+export const readWrites = (value: unknown): string[] => asList(value).filter(isText);
+
+export const rememberWrite = (found: RemoteDocument | null, id: string): string[] =>
+  [...(found?.writes ?? []), id].slice(-REMEMBERED);
+
+const isText = (value: unknown) => typeof value === 'string';
 
 export type WriteAnswer =
   | { saved: true; version: number }
@@ -60,8 +80,7 @@ export interface Remote {
   checkLogin(): Promise<void>;
   read(uid: string, name: NewDocument): Promise<RemoteDocument | null>;
   readOld(uid: string, name: OldDocument): Promise<Fields | null>;
-  /** Writes only if the account is still at `version`, 0 being "no document yet". */
-  write(uid: string, name: NewDocument, version: number, value: unknown): Promise<WriteAnswer>;
+  write(uid: string, name: NewDocument, write: Write): Promise<WriteAnswer>;
   /** Removes every document of the person, new and old, all of them or none. */
   deleteDocuments(uid: string): Promise<void>;
   deleteLogin(): Promise<void>;

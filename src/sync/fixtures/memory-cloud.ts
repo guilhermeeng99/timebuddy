@@ -4,6 +4,9 @@ import {
   type RemoteDocument,
   RemoteError,
   type RemoteUser,
+  readWrites,
+  rememberWrite,
+  type Write,
   type WriteAnswer,
 } from '../remote';
 
@@ -61,7 +64,14 @@ function createDevice(
     onAnswer: null as ((request: string) => void | Promise<void>) | null,
     /** The server did the work, but the answer never came back. */
     loseAnswer: false,
+    /** The next write gets stuck on its way, until the test lets it land. */
+    holdNextWrite(): { land: () => void } {
+      const stuck = { land: () => {} };
+      held = stuck;
+      return stuck;
+    },
   };
+  let held: { land: () => void } | null = null;
 
   async function request<T>(name: string, work: () => T): Promise<T> {
     wire.log.push(name);
@@ -89,14 +99,22 @@ function createDevice(
     const found = documents.get(path(uid, name));
     if (!found) return null;
     const version = typeof found.version === 'number' ? found.version : 0;
-    return { version, value: copy(found.value) };
+    return { version, value: copy(found.value), writes: readWrites(found.writes) };
   }
 
-  function save(uid: string, name: string, version: number, value: unknown): WriteAnswer {
+  function save(uid: string, name: string, { version, value, id }: Write): WriteAnswer {
     const found = find(uid, name);
     if ((found?.version ?? 0) !== version) return { saved: false, found };
-    documents.set(path(uid, name), copy({ version: version + 1, value, updatedAt: 'now' }));
-    return { saved: true, version: version + 1 };
+    const next = { version: version + 1, value, writes: rememberWrite(found, id) };
+    documents.set(path(uid, name), copy({ ...next, updatedAt: 'now' }));
+    return { saved: true, version: next.version };
+  }
+
+  function sendWrite(uid: string, name: string, write: Write): WriteAnswer {
+    if (!held) return save(uid, name, write);
+    held.land = () => void save(uid, name, write);
+    held = null;
+    throw new RemoteError('offline');
   }
 
   function mustExist(): RemoteUser {
@@ -134,9 +152,9 @@ function createDevice(
         mustBe(uid);
         return copy(documents.get(path(uid, name)) ?? null);
       }),
-    write: (uid, name, version, value) => {
-      const sent = copy(value);
-      return request(`write ${name}`, () => save(uid, name, version, sent));
+    write: (uid, name, write) => {
+      const sent = copy(write);
+      return request(`write ${name}`, () => sendWrite(uid, name, sent));
     },
     deleteDocuments: (uid) =>
       request('delete-documents', () => {

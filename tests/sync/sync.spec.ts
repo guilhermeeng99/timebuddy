@@ -142,19 +142,19 @@ test('a write from an old version is refused, and says what is there', async ({ 
     (who) =>
       window.app.ask(async (remote) => [
         await remote.read(who, 'board-web'),
-        await remote.write(who, 'board-web', 0, { from: 'here' }),
-        await remote.write(who, 'board-web', 0, { from: 'there' }),
-        await remote.write(who, 'board-web', 1, { from: 'there' }),
-        await remote.write(who, 'board-web', 1, { from: 'here' }),
+        await remote.write(who, 'board-web', { version: 0, value: 'here', id: 'a' }),
+        await remote.write(who, 'board-web', { version: 0, value: 'there', id: 'b' }),
+        await remote.write(who, 'board-web', { version: 1, value: 'there', id: 'c' }),
+        await remote.write(who, 'board-web', { version: 1, value: 'here', id: 'd' }),
       ]),
     uid,
   );
   expect(answers).toEqual([
     null,
     { saved: true, version: 1 },
-    { saved: false, found: { version: 1, value: { from: 'here' } } },
+    { saved: false, found: { version: 1, value: 'here', writes: ['a'] } },
     { saved: true, version: 2 },
-    { saved: false, found: { version: 2, value: { from: 'there' } } },
+    { saved: false, found: { version: 2, value: 'there', writes: ['a', 'c'] } },
   ]);
 });
 
@@ -164,7 +164,11 @@ test('two writes at the same instant: exactly one wins', async ({ browser, ana }
   const answers = await page.evaluate(
     (who) =>
       window.app.ask((remote) =>
-        Promise.all([1, 2, 3, 4].map((i) => remote.write(who, 'board-web', 0, { i }))),
+        Promise.all(
+          [1, 2, 3, 4].map((i) =>
+            remote.write(who, 'board-web', { version: 0, value: i, id: `${i}` }),
+          ),
+        ),
       ),
     uid,
   );
@@ -229,7 +233,8 @@ test('nobody reaches the documents of somebody else', async ({ browser, ana, bru
         window.app.ask(async (remote) => {
           if (what === 'read') return remote.read(who, 'board-web');
           if (what === 'readOld') return remote.readOld(who, 'board');
-          if (what === 'write') return remote.write(who, 'board-web', 1, {});
+          if (what === 'write')
+            return remote.write(who, 'board-web', { version: 1, value: {}, id: 'x' });
           return remote.deleteDocuments(who);
         }),
       [uid, question] as const,
