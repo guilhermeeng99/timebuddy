@@ -1,0 +1,5 @@
+{
+  "flutter.timebuddy.guest.v1": "\"true\"",
+  "flutter.timebuddy.board.v1": "\"{\\\"homeZoneId\\\":\\\"America/Sao_Paulo\\\",\\\"locations\\\":[{\\\"id\\\":\\\"376c229c-3ff1-48c9-ae5b-9f77bd0a961e\\\",\\\"zoneId\\\":\\\"Asia/Vladivostok\\\",\\\"label\\\":\\\"Vladivostok\\\",\\\"countryCode\\\":\\\"RU\\\",\\\"sortIndex\\\":0,\\\"addedAt\\\":\\\"2026-12-30T21:49:48.194Z\\\"},{\\\"id\\\":\\\"0bbeff63-4b04-42fd-9c9d-3a79adfdee1c\\\",\\\"zoneId\\\":\\\"Europe/London\\\",\\\"label\\\":\\\"London\\\",\\\"countryCode\\\":\\\"GB\\\",\\\"sortIndex\\\":1,\\\"addedAt\\\":\\\"2026-12-30T21:49:50.772Z\\\"}],\\\"revision\\\":2,\\\"updatedAt\\\":\\\"2026-12-30T21:49:50.772Z\\\"}\"",
+  "flutter.timebuddy.preferences.v1": "\"{\\\"themeMode\\\":\\\"system\\\",\\\"lightPalette\\\":\\\"indigoCloud\\\",\\\"darkPalette\\\":\\\"midnightIndigo\\\",\\\"hourFormat\\\":\\\"h24\\\",\\\"workingHours\\\":{\\\"start\\\":9,\\\"end\\\":17},\\\"weekStartsOn\\\":\\\"monday\\\",\\\"showSeconds\\\":false,\\\"locale\\\":null,\\\"revision\\\":0,\\\"updatedAt\\\":\\\"2026-12-30T21:49:40.229Z\\\"}\""
+}

@@ -16,6 +16,6 @@ export default defineConfig({
   test: {
     include: ['{src,scripts}/**/*.test.ts'],
     // Without this Vitest hands theme.test.ts an empty string for the stylesheet.
-    css: { include: [/theme\.css/] },
+    css: { include: [/tokens\.css/] },
   },
 });

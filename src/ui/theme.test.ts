@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import css from './theme.css?raw';
+import css from './tokens.css?raw';
 
 /**
  * WCAG 2.2 AA: 4.5 for text, 3 for a mark that carries meaning without text. A
@@ -37,7 +37,7 @@ const PAIRS: readonly [token: string, on: string, minimum: number][] = [
  */
 function tokensIn(selector: string): Map<string, string> {
   const block = css.split(`${selector} {`)[1]?.split('\n}')[0];
-  if (!block) throw new Error(`theme.css has no ${selector} block`);
+  if (!block) throw new Error(`tokens.css has no ${selector} block`);
   return new Map(
     [...block.matchAll(/--([\w-]+): ([^;]+);/g)].map(([, name = '', value = '']) => {
       if (!/^#[\da-f]{6}$/.test(value)) throw new Error(`--${name} is not a six-digit hex`);
@@ -67,7 +67,7 @@ describe.each([
 ])('%s theme', (_name, tokens) => {
   it.each(PAIRS)('%s on %s reaches %d:1', (token, on, minimum) => {
     const [front, back] = [tokens.get(token), tokens.get(on)];
-    if (!front || !back) throw new Error(`theme.css has no --${front ? on : token}`);
+    if (!front || !back) throw new Error(`tokens.css has no --${front ? on : token}`);
     expect(contrast(front, back)).toBeGreaterThanOrEqual(minimum);
   });
 });

@@ -2,73 +2,9 @@
 /* Only the app's own files are scanned for class names. Left to itself, Tailwind
  * reads the whole repository and turns words from the docs into CSS. */
 @import 'tailwindcss' source(none);
+@import './tokens.css';
 @source '../../app/index.html';
 @source './**/*.tsx';
-
-/* The Painel tokens, from section 6 of docs/rewrite/plano.md.
- *
- * Light is the default for everyone; dark is a choice the person makes, so it
- * hangs on `data-theme` and nothing here reads `prefers-color-scheme`.
- *
- * theme.test.ts measures the contrast of the pairs below. */
-:root {
-  color-scheme: light;
-
-  --brand: #cab4f2;
-  --canvas: #f1ebfc;
-  --surface: #ffffff;
-  --line: #dacff0; /* decorative rule, never the edge of a control */
-  --control: #7e6c9e;
-  --ink: #24163f;
-  --ink-soft: #574874;
-  --action: #5e3fb0;
-  --on-action: #ffffff;
-
-  /* The bar at the top: lilac in light, quiet in dark. */
-  --bar: #cab4f2;
-  --on-bar: #24163f;
-
-  /* One meaning each: hours that work for everyone, and now. */
-  --shared-hour: #ffd24a;
-  --on-shared-hour: #24163f;
-  --now: #c8234a;
-
-  /* Hour bands. The off-hours and night dots are too small to hold a number, so
-   * they have no text colour. */
-  --band-work: #5e3fb0;
-  --on-band-work: #ffffff;
-  --band-edge: #a78de0;
-  --on-band-edge: #24163f;
-  --band-off: #8f78c4;
-  --band-night: #7e6c9e;
-}
-
-[data-theme='dark'] {
-  color-scheme: dark;
-
-  --canvas: #140e20;
-  --surface: #1e162e;
-  --line: #372b4f;
-  --control: #8a7aab;
-  --ink: #f2ecfc;
-  --ink-soft: #b7aacf;
-  --action: #cab4f2;
-  --on-action: #1b1130;
-
-  --bar: #1e162e;
-  --on-bar: #f2ecfc;
-
-  --shared-hour: #ffd75e;
-  --on-shared-hour: #1b1130;
-  --now: #ff7088;
-
-  --band-work: #cab4f2;
-  --on-band-work: #1b1130;
-  --band-edge: #7f69b4;
-  --on-band-edge: #ffffff;
-  --band-off: #7563a3;
-  --band-night: #8a7aab;
-}
 
 @theme inline {
   /* Tailwind's own palette is switched off, so a class can only name a token. */

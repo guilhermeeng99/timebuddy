@@ -55,11 +55,13 @@ src/
   cities/             city catalog and search
   board/              saved cities: rules, storage, import from the Flutter app
   preferences/        theme, language, 12h/24h, working hours
+  storage/            the browser's storage: key names and safe reading
+  ask/                reads what is typed in the box: "3pm in Lisbon"
   sync/               account and Firestore, loaded on demand
   share/              link, copy as text, calendar
-  ui/                 the screen, and the design tokens in theme.css
+  ui/                 the screen, and the design tokens in tokens.css
   i18n/               en.ts and pt-BR.ts
-scripts/              generators for the zone table and the city catalog
+scripts/              builds the zone table from the IANA files
 tests/e2e/            Playwright, against the built site
 docs/specs/           one contract per feature
 ```
@@ -72,8 +74,7 @@ below, so do not copy from them.
 
 ### Dependencies between folders
 
-* **Only `src/ui/` may import React.** `time`, `cities`, `board`, `preferences`,
-  `sync` and `share` are plain TypeScript, so the interface can be replaced
+* **Only `src/ui/` may import React.** Every other folder is plain TypeScript, so the interface can be replaced
   without touching a rule. They never import from `src/ui/` either, and a store in
   them comes from `zustand/vanilla`: plain `zustand` brings React along. Biome
   fails the build on all three.
@@ -186,7 +187,7 @@ Firestore. Losing one silently is the failure this section prevents.
   `data-theme="dark"` on `<html>`.
 * **Lilac `#CAB4F2` is the brand, never green.** It fills large areas and always
   carries dark plum text: white on it cannot be read.
-* **Colours come from the tokens** in `src/ui/theme.css`, never as a hex value in
+* **Colours come from the tokens** in `src/ui/tokens.css`, never as a hex value in
   a component. Yellow means only "works for everyone" and red only "now".
 * **A band is never told by colour alone.** Size and fill carry it too.
 * Text contrast is at least 4.5:1, in both themes. A dot or mark without text

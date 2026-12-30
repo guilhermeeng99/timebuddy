@@ -18,8 +18,11 @@
   },
   "dependencies": {
     "@fontsource-variable/hanken-grotesk": "^6.0.2",
+    "firebase": "^13.5.1",
+    "lucide-react": "^1.97.0",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "zustand": "^5.1.1"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
