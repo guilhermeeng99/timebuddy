@@ -1,5 +1,8 @@
 /** The part of `localStorage` the app uses, so a test can hand over a plain one. */
-export type KeyValueStore = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
+export type KeyValueStore = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> & {
+  /** It takes everything and forgets it when the tab closes, so people are warned. */
+  isTemporary?: boolean;
+};
 
 /**
  * Every key this app writes. They start with `timebuddy.` because the address is
@@ -30,6 +33,7 @@ export const FLUTTER_KEYS = {
 const inMemory = (): KeyValueStore => {
   const values = new Map<string, string>();
   return {
+    isTemporary: true,
     getItem: (key) => values.get(key) ?? null,
     setItem: (key, value) => void values.set(key, value),
     removeItem: (key) => void values.delete(key),
@@ -39,9 +43,9 @@ const inMemory = (): KeyValueStore => {
 /** The browser's storage, or one that lasts until the tab closes when it is blocked. */
 export function openStorage(): KeyValueStore {
   try {
-    const probe = 'timebuddy.probe';
-    localStorage.setItem(probe, '1');
-    localStorage.removeItem(probe);
+    // Reading is the whole test. A full storage refuses to write, but the person's
+    // board is still in there.
+    localStorage.getItem(KEYS.board);
     return localStorage;
   } catch {
     return inMemory();
@@ -83,7 +87,8 @@ export const asFields = (value: unknown): Fields | null =>
     : null;
 
 export const asText = (value: unknown): string | null =>
-  typeof value === 'string' && value.trim() ? value : null;
+  // Half an emoji, from a text cut short, breaks an address and is refused by Firestore.
+  typeof value === 'string' && value.trim() ? value.toWellFormed() : null;
 
 export const asList = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
 

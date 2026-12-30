@@ -36,6 +36,9 @@ Code: `src/sync/`. The project behind it is in
 `version` goes up by one on every write. `updatedAt` is for a person looking at the
 database: no decision uses it, because no two clocks agree.
 
+A browser that refuses to save does not sync, and nobody can sign in on it: it would tell
+the account that it kept what it did not, and cities would vanish from both sides.
+
 ## Sync
 
 7. **What changed here is what differs from the last agreement.** There are no "to

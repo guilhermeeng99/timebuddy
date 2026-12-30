@@ -190,6 +190,11 @@ export function createAccount({
       showEmptiedBrowser();
     }
     writeAccount(storage, user);
+    if (signedInUid(storage) !== user.uid) {
+      // No room to write down who is here, so nothing would sync and nobody would know.
+      await from.signOut();
+      throw new RemoteError('unknown');
+    }
     store.setState({ status: 'signed-in', user: shownUser(user), sync: 'idle', problem: null });
     session = open(from, user.uid);
     await session.sync();

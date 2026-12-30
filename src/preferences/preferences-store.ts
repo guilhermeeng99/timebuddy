@@ -9,6 +9,7 @@ export type PreferencesStore = ReturnType<typeof createPreferencesStore>;
 export function createPreferencesStore(storage: KeyValueStore, locale: string) {
   const defaults = defaultPreferences(locale);
   const store = createStore<Preferences>(() => load());
+  let unsaved = false;
 
   function load(): Preferences {
     const saved = readJson(storage, KEYS.preferences);
@@ -24,8 +25,13 @@ export function createPreferencesStore(storage: KeyValueStore, locale: string) {
     change(changes: Partial<Preferences>): void {
       const next = { ...store.getState(), ...changes };
       store.setState(next, true);
-      writeJson(storage, KEYS.preferences, { version: 1, ...next });
+      unsaved = !writeJson(storage, KEYS.preferences, { version: 1, ...next });
     },
-    reload: () => store.setState(load(), true),
+    /** The browser refused the last change, so it lasts until the tab closes. */
+    isUnsaved: () => unsaved,
+    reload(): void {
+      unsaved = false;
+      store.setState(load(), true);
+    },
   };
 }

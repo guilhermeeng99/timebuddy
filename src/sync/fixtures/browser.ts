@@ -26,6 +26,8 @@ type Values = Record<string, string>;
 /** One `localStorage`, shared by every tab opened on it, which hear each other. */
 export function createBrowser(values: Values = {}) {
   const kept = new Map(Object.entries(values));
+  /** Keys that the browser has no room for. */
+  const refused = new Set<string>();
   const tabs: { heard: (key: string | null) => void }[] = [];
   /** Never in the middle of what the other tab is doing, as in a real browser. */
   const tell = (from: object, key: string) =>
@@ -36,6 +38,7 @@ export function createBrowser(values: Values = {}) {
     getItem: (key) => kept.get(key) ?? null,
     setItem(key, value) {
       if (kept.get(key) === value) return;
+      if (refused.has(key)) throw new Error('no room');
       kept.set(key, value);
       tell(tab, key);
     },
@@ -44,6 +47,7 @@ export function createBrowser(values: Values = {}) {
     },
   });
   return {
+    refused,
     values: () => Object.fromEntries(kept),
     json: (key: string): unknown => JSON.parse(kept.get(key) ?? 'null'),
     openTab: (cloud: Cloud, options: TabOptions = {}) => openTab(cloud, storageOf, tabs, options),

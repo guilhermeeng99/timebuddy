@@ -64,6 +64,13 @@ export function savedName(city: SavedCity, language: Language): string {
 export const savedCountry = (city: SavedCity, language: Language): string | null =>
   countryName(cityByCode(city.key)?.country ?? city.country, language);
 
+/**
+ * What tells where a line is, next to its name. The catalog answers with the country.
+ * Any other line shows its zone, or a link could call New York's clock "London".
+ */
+export const savedPlace = (city: SavedCity, language: Language): string | null =>
+  savedCountry(city, language) ?? (cityByCode(city.key) ? null : city.zoneId);
+
 export const allCities = ({ home, cities }: Board): SavedCity[] => [home, ...cities];
 
 export const findCity = (board: Board, key: string): SavedCity | null =>
@@ -113,7 +120,7 @@ export function replaceCity(board: Board, key: string, city: SavedCity): Board {
 }
 
 export function renameCity(board: Board, key: string, nickname: string): Board {
-  const text = nickname.trim().slice(0, LONGEST_NICKNAME);
+  const text = nickname.trim().slice(0, LONGEST_NICKNAME).toWellFormed();
   return changeCity(board, key, ({ nickname: _old, ...city }) =>
     text ? { ...city, nickname: text } : city,
   );

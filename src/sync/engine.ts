@@ -65,7 +65,12 @@ export function createEngine<T>({ uid, remote, storage, isCurrent }: Visit, side
     };
   }
 
+  /**
+   * Refuses while the browser does not save what is here. The agreement would outlive
+   * it, and on the next visit everything unsaved would look removed by this person.
+   */
   function agree(agreement: Agreement<T>): void {
+    if (!side.here().isKept) throw new RemoteError('unknown');
     const all = asFields(readJson(storage, KEYS.synced));
     const others = all?.uid === uid ? all : {};
     writeJson(storage, KEYS.synced, { ...others, uid, [side.name]: agreement });

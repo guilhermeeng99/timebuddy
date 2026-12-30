@@ -7,7 +7,7 @@ import {
   tidyBoard,
 } from '../board/board';
 import { cityByCode } from '../cities/catalog';
-import type { Zones } from '../time/zones';
+import { DAY, type Zones } from '../time/zones';
 
 /**
  * A shared board lives in the part of the address after `#`, which never reaches a
@@ -23,6 +23,7 @@ export interface SharedBoard {
 const SEPARATOR = '.';
 /** Marks a city that is not in the catalog, written as `~zone~label`. */
 const LOOSE = '~';
+const LONGEST_NAME = 60;
 
 function writeCity({ key, zoneId, label }: SavedCity): string {
   if (cityByCode(key)) return key;
@@ -32,13 +33,23 @@ function writeCity({ key, zoneId, label }: SavedCity): string {
   );
 }
 
+/** Null for a broken %-escape, from a link cut in half. */
+function decode(text: string): string | null {
+  try {
+    return decodeURIComponent(text);
+  } catch {
+    return null;
+  }
+}
+
+/** Whole characters only: half an emoji cannot be written in an address again. */
+const shorten = (text: string) => [...text].slice(0, LONGEST_NAME).join('');
+
 function readCity(text: string): SavedCity | null {
   const known = cityByCode(text);
   if (known) return saveCity(known);
-  const [empty, zoneId, label] = text.split(LOOSE).map(decodeURIComponent);
-  return empty === '' && zoneId
-    ? saveZone(zoneId.slice(0, 60), (label || zoneId).slice(0, 60))
-    : null;
+  const [empty, zoneId, label] = text.split(LOOSE).map(decode);
+  return empty === '' && zoneId ? saveZone(shorten(zoneId), shorten(label || zoneId)) : null;
 }
 
 export function writeSharedHash({ board, utcInstant }: SharedBoard): string {
@@ -52,23 +63,20 @@ export function writeSharedHash({ board, utcInstant }: SharedBoard): string {
 export function readSharedHash(hash: string, zones: Zones): SharedBoard | null {
   if (!hash.startsWith('#c=')) return null;
   const [cityPart = '', ...others] = hash.slice(3).split('&');
-  try {
-    const cities = cityPart
-      .split(SEPARATOR)
-      .map(readCity)
-      .filter((city) => city !== null);
-    const [home, ...rest] = cities;
-    if (!home) return null;
-    const time = others.find((part) => part.startsWith('t='))?.slice(2) ?? '';
-    return { board: tidyBoard(home, rest), utcInstant: readMoment(time, zones) };
-  } catch {
-    return null; // a broken %-escape, from a link cut in half
-  }
+  const cities = cityPart
+    .split(SEPARATOR)
+    .map(readCity)
+    .filter((city) => city !== null);
+  const [home, ...rest] = cities;
+  if (!home) return null;
+  const time = others.find((part) => part.startsWith('t='))?.slice(2) ?? '';
+  return { board: tidyBoard(home, rest), utcInstant: readMoment(decode(time) ?? '', zones) };
 }
 
 function readMoment(text: string, zones: Zones): number | null {
-  if (!/^\d{4}-\d\d-\d\dT\d\d:\d\dZ$/.test(decodeURIComponent(text))) return null;
-  const utcInstant = Date.parse(decodeURIComponent(text));
-  const inTable = utcInstant >= zones.firstInstant && utcInstant < zones.endInstant;
-  return inTable ? utcInstant : null;
+  if (!/^\d{4}-\d\d-\d\dT\d\d:\d\dZ$/.test(text)) return null;
+  const utcInstant = Date.parse(text);
+  // The board draws the whole day around it, in any zone, so the table must have it all.
+  const hasItsDay = utcInstant >= zones.firstInstant + DAY && utcInstant < zones.endInstant - DAY;
+  return hasItsDay ? utcInstant : null;
 }

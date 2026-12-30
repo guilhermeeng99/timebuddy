@@ -54,7 +54,9 @@ export const readLeftovers = (storage: KeyValueStore): SavedCity[] =>
     .map(readSavedCity)
     .filter((city) => city !== null);
 
-export function writeLeftovers(storage: KeyValueStore, cities: SavedCity[]): void {
-  if (cities.length) writeJson(storage, KEYS.leftovers, cities);
-  else storage.removeItem(KEYS.leftovers);
+/** False when the browser refused them. */
+export function writeLeftovers(storage: KeyValueStore, cities: SavedCity[]): boolean {
+  if (cities.length) return writeJson(storage, KEYS.leftovers, cities);
+  storage.removeItem(KEYS.leftovers);
+  return true;
 }

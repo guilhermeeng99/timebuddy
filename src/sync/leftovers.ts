@@ -2,6 +2,7 @@ import { addCity, findCity, type SavedCity } from '../board/board';
 import type { BoardStore } from '../board/board-store';
 import type { KeyValueStore } from '../storage/storage';
 import { readLeftovers, writeLeftovers } from './records';
+import { RemoteError } from './remote';
 
 export type Leftovers = ReturnType<typeof createLeftovers>;
 
@@ -17,7 +18,9 @@ export function createLeftovers(
   let cities = readLeftovers(storage);
 
   function set(next: SavedCity[]): void {
-    writeLeftovers(storage, next);
+    // They are about to leave the board, so with no room to write them down it is
+    // better to stop here than to lose them when the tab closes.
+    if (!writeLeftovers(storage, next)) throw new RemoteError('unknown');
     cities = next;
     onChange(cities);
   }

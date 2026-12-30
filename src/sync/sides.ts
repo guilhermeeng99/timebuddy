@@ -24,8 +24,9 @@ export interface Side<T> {
   /**
    * What is on this browser now. `chosen` is false when nobody ever touched it, and
    * then it only shows where the device is and must never replace what somebody did.
+   * `isKept` is false while the browser refuses to save it.
    */
-  here(): { value: T; chosen: boolean };
+  here(): { value: T; chosen: boolean; isKept: boolean };
   keep(value: T): void;
   /** Takes the account's value for the first time, offering what it would drop. */
   adopt(theirs: T): void;
@@ -51,9 +52,10 @@ export function boardSide({ storage, board, offer }: BoardOptions): Side<Board> 
     // never hears about it.
     const saved = readBoard(readJson(storage, KEYS.board));
     const { board: held, untouched, unsaved } = board.getState();
-    if (!unsaved && !(saved ? sameBoard(saved, held) : untouched)) board.reload();
+    const isBehind = saved ? unsaved || !sameBoard(saved, held) : !unsaved && !untouched;
+    if (isBehind) board.reload();
     const state = board.getState();
-    return { value: state.board, chosen: !state.untouched };
+    return { value: state.board, chosen: !state.untouched, isKept: !state.unsaved };
   }
   function keep(value: Board): void {
     board.change(() => value);
@@ -106,9 +108,11 @@ export function preferencesSide(
   function here() {
     const saved = readJson(storage, KEYS.preferences);
     const inOtherTab = saved && readPreferences(saved, defaults);
-    if (inOtherTab && !same(inOtherTab, preferences.getState())) preferences.reload();
+    const isBehind = inOtherTab && !same(inOtherTab, preferences.getState());
+    if (isBehind && !preferences.isUnsaved()) preferences.reload();
     const value = preferences.getState();
-    return { value, chosen: saved !== null || !same(value, defaults) };
+    const chosen = saved !== null || !same(value, defaults);
+    return { value, chosen, isKept: !preferences.isUnsaved() };
   }
 
   return {

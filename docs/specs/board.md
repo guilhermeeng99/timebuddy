@@ -23,7 +23,12 @@ Code: `src/board/`, `src/cities/`. Accounts and sync are in [sync.md](sync.md).
    zone. Nothing is saved until the person changes something: such a board is
    "untouched", and it never counts against an account's.
 8. **If the browser refuses to save**, the board keeps working and a warning stays on
-   the screen. Another tab's changes show up by themselves.
+   the screen, also when it does not even let us read. Every later change tries again,
+   and the warning goes away when one is saved.
+9. **Another tab's changes show up by themselves.** What this one could not save is put
+   on top of them, not in their place.
+10. **Undo waits for room.** If the board filled up since, it says so and keeps the
+    offer.
 
 ## The catalog
 

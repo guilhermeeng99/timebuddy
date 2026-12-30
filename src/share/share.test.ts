@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { allCities, firstBoard, saveZone } from '../board/board';
+import { cities } from '../cities/catalog';
+import { dayOf } from '../time/hours';
 import { zones } from '../time/zone-table';
+import { DAY } from '../time/zones';
 import { googleCalendarUrl, icsFile } from './calendar';
 import { readSharedHash, writeSharedHash } from './link';
 
@@ -35,6 +38,36 @@ describe('a shared link', () => {
     const shared = readSharedHash('#c=nowhere.lisbon.lisbon.tokyo&t=2200-01-01T00:00Z', zones);
     expect(shared && allCities(shared.board).map(({ key }) => key)).toEqual(['lisbon', 'tokyo']);
     expect(shared?.utcInstant).toBeNull();
+  });
+
+  it('skips a moment whose whole day is not in the table', () => {
+    const momentIn = (text: string) => readSharedHash(`#c=lisbon&t=${text}`, zones)?.utcInstant;
+    const last = new Date(zones.endInstant - 1).toISOString().slice(0, 10);
+    const first = new Date(zones.firstInstant).toISOString().slice(0, 10);
+    expect(momentIn(`${last}T12:00Z`)).toBeNull();
+    expect(momentIn(`${first}T12:00Z`)).toBeNull();
+    // Every zone can draw the day of what is left, at both ends.
+    for (const utcInstant of [zones.firstInstant + DAY, zones.endInstant - DAY - 60_000]) {
+      expect(momentIn(`${new Date(utcInstant).toISOString().slice(0, 16)}Z`)).toBe(utcInstant);
+      for (const { zoneId } of cities) {
+        const day = dayOf(zones, zoneId, zones.localAt(zoneId, utcInstant));
+        expect(day.until).toBeGreaterThan(utcInstant);
+      }
+    }
+  });
+
+  it('loses only the part that arrived broken', () => {
+    const cut = readSharedHash('#c=lisbon.tokyo.~Mars%2~x&t=2027-03-04T15%3', zones);
+    expect(cut && allCities(cut.board).map(({ key }) => key)).toEqual(['lisbon', 'tokyo']);
+    expect(cut?.utcInstant).toBeNull();
+  });
+
+  it('can be shared again after a long name with an emoji', () => {
+    const name = `${'a'.repeat(59)}${encodeURIComponent('🌎')}and more`;
+    const shared = readSharedHash(`#c=lisbon.~UTC~${name}`, zones);
+    if (!shared) throw new Error('nothing was read');
+    expect(shared.board.cities[0]?.label).toBe(`${'a'.repeat(59)}🌎`);
+    expect(readSharedHash(writeSharedHash(shared), zones)).toEqual(shared);
   });
 });
 

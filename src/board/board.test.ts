@@ -15,6 +15,7 @@ import {
   saveCity,
   savedCountry,
   savedName,
+  savedPlace,
   saveZone,
   setHome,
   whyNotAdd,
@@ -40,6 +41,14 @@ describe('the first board', () => {
 
   it('keeps a zone nobody knows instead of picking another', () => {
     expect(firstBoard('Mars/Olympus').home).toMatchObject({ zoneId: 'Mars/Olympus' });
+  });
+});
+
+describe('where a line says it is', () => {
+  it('is the country, or the zone when only its label speaks for it', () => {
+    expect(savedPlace(city('lisbon'), 'pt-BR')).toBe('Portugal');
+    expect(savedPlace(city('utc'), 'pt-BR')).toBeNull();
+    expect(savedPlace(saveZone('America/New_York', 'London'), 'en')).toBe('America/New_York');
   });
 });
 
