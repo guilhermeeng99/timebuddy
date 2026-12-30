@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, expectAccessible, expectNoSidewaysScroll, test } from './open-page';
+import { expect, expectAccessible, expectNoSidewaysScroll, isLost, test } from './open-page';
 
 // 12:37 in São Paulo, 15:37 in Lisbon, 18:37 in Nairobi and 21:07 in Mumbai.
 const NOW = new Date('2026-12-30T15:37:20Z');
@@ -157,6 +157,26 @@ test('grows the dots once, unless the person asked for less motion', async ({ pa
   await page.emulateMedia({ reducedMotion: 'reduce' });
   expect(await animation()).toBe('none');
 });
+
+for (const width of [320, 1280]) {
+  test(`keeps its drawings in forced colours, at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' });
+    await page.goto('./');
+    await expect(page.locator('#board time')).toHaveCount(4);
+    const filled = ['.dot.work', '.dot.off', '.now', '.shared'].map((mark) => `#board ${mark}`);
+    filled.push('.picked', '.flag', '.legend .yellow', '.closing .dot.work');
+    for (const mark of filled) {
+      expect(await isLost(page.locator(mark), 'backgroundColor'), mark).toBe(false);
+    }
+    for (const mark of ['.dot.edge', '.hero .button', '.board', '.bubble']) {
+      expect(await isLost(page.locator(mark), 'borderTopColor'), mark).toBe(false);
+    }
+    // The dial is a drawing of its own, which the browser leaves in the colours of the page.
+    const ink = await page.evaluate(() => getComputedStyle(document.body).color);
+    await expect(page.locator('.dial .work').first()).toHaveCSS('fill', ink);
+  });
+}
 
 /** The addresses the page goes through. The app reads its hash and then clears it. */
 function visited(page: Page): string[] {

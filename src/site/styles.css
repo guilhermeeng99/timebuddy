@@ -6,6 +6,7 @@
 @import './board.css';
 @import './drawings.css';
 @import './sections.css';
+@import './forced-colors.css';
 @source inline('sr-only');
 
 @layer base {

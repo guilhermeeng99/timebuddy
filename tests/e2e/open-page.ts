@@ -1,14 +1,17 @@
 import AxeBuilder from '@axe-core/playwright';
-import { test as base, expect, type Page } from '@playwright/test';
+import { test as base, expect, type Locator, type Page } from '@playwright/test';
 
 /**
  * Every test in tests/e2e uses this `test`: it fails when the page logs an
  * error or a file does not load, which a plain assertion would never notice.
  */
-export const test = base.extend<{ failOnPageErrors: undefined }>({
+export const test = base.extend<{ brokenFile: RegExp | null; failOnPageErrors: undefined }>({
+  /** A file that the test breaks on purpose, so what the page logs about it is no news. */
+  brokenFile: [null, { option: true }],
   failOnPageErrors: [
-    async ({ page, baseURL }, use) => {
+    async ({ page, baseURL, brokenFile }, use) => {
       const problems: string[] = [];
+      const isExpected = (address: string) => brokenFile?.test(address) ?? false;
       // No test depends on somebody else's server being up.
       await page.route(
         (url) => url.origin !== new URL(baseURL ?? '').origin,
@@ -16,10 +19,12 @@ export const test = base.extend<{ failOnPageErrors: undefined }>({
       );
       page.on('pageerror', (error) => problems.push(error.message));
       page.on('console', (message) => {
-        if (message.type() === 'error') problems.push(message.text());
+        if (message.type() !== 'error' || isExpected(message.location().url)) return;
+        problems.push(message.text());
       });
       page.on('response', (response) => {
-        if (response.status() >= 400) problems.push(`${response.status()} ${response.url()}`);
+        if (response.status() < 400 || isExpected(response.url())) return;
+        problems.push(`${response.status()} ${response.url()}`);
       });
       await use(undefined);
       expect(problems).toEqual([]);
@@ -42,5 +47,20 @@ export async function expectNoSidewaysScroll(page: Page): Promise<void> {
   expect(visible).toBe(page.viewportSize()?.width);
   expect(content).toBe(visible);
 }
+
+/**
+ * Whether a mark cannot be told from the page behind it. Forced colours take a background
+ * away in two ways: painted as the canvas, or with no opacity at all.
+ */
+export const isLost = (
+  mark: Locator,
+  property: 'backgroundColor' | 'borderTopColor',
+): Promise<boolean> =>
+  mark.first().evaluate((node, name) => {
+    const { [name]: colour, borderTopWidth } = getComputedStyle(node);
+    const canvas = getComputedStyle(document.body).backgroundColor;
+    if (name === 'borderTopColor' && borderTopWidth === '0px') return true;
+    return colour === canvas || /^rgba\(.*, 0\)$/.test(colour);
+  }, property);
 
 export { expect };

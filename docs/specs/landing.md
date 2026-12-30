@@ -50,7 +50,9 @@ The page at the root of the site, in English at `/` and in Brazilian Portuguese 
     is drawn in the dark theme, which is how it shows that there is one.
 14. One movement: the dots of the live board grow once when it appears. Somebody who
     asked for less motion does not see it.
-15. The page only claims what the app does. A feature that leaves the app leaves the page.
+15. In forced colours every dot, hand, stretch and button keeps its shape, in the
+    person's own colours. The rules are in `src/site/forced-colors.css`.
+16. The page only claims what the app does. A feature that leaves the app leaves the page.
 
 ## Images
 
