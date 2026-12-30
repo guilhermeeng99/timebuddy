@@ -94,7 +94,7 @@ function Visitor({ city }: { city: SavedCity }) {
     <>
       <li className="mt-3 flex items-center gap-3 border-line border-t pt-2">
         <div className="board-label flex min-h-11 items-center justify-between gap-3">
-          <span className="text-[15px] text-ink-soft">
+          <span className="board-label-text text-[15px] text-ink-soft">
             {isPreview ? text.board.justToCompare : text.board.visitor}
           </span>
           {!isPreview && (

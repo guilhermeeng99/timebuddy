@@ -39,7 +39,9 @@ function useShowMoment() {
     const isInReach =
       resolved.utcInstant >= zones.dayBounds(gridZone, first).start &&
       resolved.utcInstant < zones.dayBounds(gridZone, last).end;
-    if (!isInReach) return view.setState({ notice: { text: text.day.limit } });
+    if (!isInReach) {
+      return view.setState({ notice: { text: text.day.limit, about: moment.chosen() } });
+    }
     moment.choose(resolved.utcInstant);
     view.setState({
       notice: describe(city, resolved),

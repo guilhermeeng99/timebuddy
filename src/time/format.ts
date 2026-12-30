@@ -41,10 +41,14 @@ const DATE_STYLES = {
   shortYear: { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' },
   /** Wednesday, 30 December */
   long: { weekday: 'long', day: 'numeric', month: 'long' },
+  /** Wednesday, 29 December 2027 */
+  longYear: { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' },
   /** 30 December 2026 */
   full: { day: 'numeric', month: 'long', year: 'numeric' },
   /** 30 Dec */
   dayMonth: { day: 'numeric', month: 'short' },
+  /** 29 Dec 2027 */
+  dayMonthYear: { day: 'numeric', month: 'short', year: 'numeric' },
 } as const satisfies Record<string, Intl.DateTimeFormatOptions>;
 
 const formatters = new Map<string, Intl.DateTimeFormat>();
@@ -67,12 +71,22 @@ export function formatDate(
   return formatter.format(Date.UTC(year, month - 1, day)).replaceAll('.', '');
 }
 
+const WITH_YEAR = { short: 'shortYear', long: 'longYear', dayMonth: 'dayMonthYear' } as const;
+
 /**
  * A date on the board. It travels ten years to each side, so a year that is not this
  * one has to be said: "29 Dec" typed on the 30th is almost a year away.
+ *
+ * ```ts
+ * formatDay({ year: 2030, month: 10, day: 27 }, 'en-GB', today, 'dayMonth'); // '27 Oct 2030'
+ * ```
  */
-export const formatDay = (date: CalendarDate, locale: string, today: CalendarDate): string =>
-  formatDate(date, locale, date.year === today.year ? 'short' : 'shortYear');
+export const formatDay = (
+  date: CalendarDate,
+  locale: string,
+  today: CalendarDate,
+  style: keyof typeof WITH_YEAR = 'short',
+): string => formatDate(date, locale, date.year === today.year ? style : WITH_YEAR[style]);
 
 /** Whether 3/4 is 4 March there, as in the United States, or 3 April. */
 export const readsMonthFirst = (locale: string): boolean =>

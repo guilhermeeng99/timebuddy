@@ -34,6 +34,16 @@ it('follows the present until somebody chooses, and again after they go back', (
   expect(moment.instant()).toBe(3000);
 });
 
+it('remembers the time that a clock change took away, until the next choice', () => {
+  const moment = createMoment(manualClock(1000).clock);
+  const missed = { zoneId: 'Europe/London', hour: 1, minute: 30 };
+  moment.choose(5000, missed);
+  expect(moment.missed()).toEqual(missed);
+  moment.choose(6000);
+  moment.choose(5000);
+  expect(moment.missed()).toBeNull();
+});
+
 it('tells who listens about both, and lets go of both', () => {
   const { clock, tick, listeners } = manualClock(1000);
   const moment = createMoment(clock);

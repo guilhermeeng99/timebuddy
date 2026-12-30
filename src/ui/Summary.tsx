@@ -1,4 +1,5 @@
 import { RotateCcw } from 'lucide-react';
+import { useSyncExternalStore } from 'react';
 import { allCities, type SavedCity, savedName } from '../board/board';
 import type { Messages } from '../i18n/en';
 import { hourBand, isReachable } from '../time/band';
@@ -32,9 +33,10 @@ export function Summary() {
   };
   return (
     // Room for the longest answer and for the button from the start: choosing an hour
-    // must not push the board away from under the finger that is choosing it. Only a wide
-    // screen has room for both sentences.
-    <div className="flex min-h-[72px] items-center justify-between gap-4 sm:min-h-[52px]">
+    // must not push the board away from under the finger that is choosing it. That is four
+    // lines on the narrowest phones, then three, then two. Only a wide screen has room for
+    // both sentences.
+    <div className="flex min-h-[94px] items-center justify-between gap-4 min-[390px]:min-h-[75px] md:min-h-[52px]">
       <div className="min-w-0 flex-1 text-[17px] leading-snug sm:text-lg">
         <p className={`text-pretty font-semibold ${hasHourAnswer ? 'max-xl:hidden' : ''}`}>
           <DayAnswer /> <NotCounted />
@@ -81,20 +83,51 @@ function DayAnswer() {
   return text.summary.best(time(best.from), time(best.until), best.count, total);
 }
 
-const MOST_NAMES = 3;
+/** What fits in the lines kept for the sentence. The rest is on the lines of the board. */
+interface Room {
+  /** Up to this many cities are all named. */
+  all: number;
+  /** Of a longer list, this many are, and the others counted. */
+  first: number;
+  letters: number;
+}
 
-const shorten = (names: string[], text: Messages) =>
-  names.length <= MOST_NAMES + 1
-    ? names
-    : [...names.slice(0, MOST_NAMES), text.summary.moreCities(names.length - MOST_NAMES)];
+const NARROW: Room = { all: 2, first: 2, letters: 16 };
+// Where the fourth name fits, "and 1 more" would only hide it.
+const WIDE: Room = { all: 4, first: 3, letters: 20 };
+
+const narrowScreen = matchMedia('(width < 64rem)');
+
+function followScreen(listener: () => void): () => void {
+  narrowScreen.addEventListener('change', listener);
+  return () => narrowScreen.removeEventListener('change', listener);
+}
+
+const useRoom = (): Room =>
+  useSyncExternalStore(followScreen, () => (narrowScreen.matches ? NARROW : WIDE));
+
+/** A nickname can have 40 letters, and three of those fill a phone. */
+function cut(name: string, { letters }: Room): string {
+  const all = [...name];
+  if (all.length <= letters) return name;
+  const kept = all.slice(0, letters - 1).join('');
+  return `${kept.trimEnd()}…`;
+}
+
+const shorten = (cities: string[], room: Room, text: Messages) =>
+  cities.length <= room.all
+    ? cities
+    : [...cities.slice(0, room.first), text.summary.moreCities(cities.length - room.first)];
 
 /** What the person calls them, in as many names as a sentence takes. */
 function useShortNames(): (cities: SavedCity[]) => string[] {
   const text = useText();
   const language = useLanguage();
+  const room = useRoom();
   return (cities) =>
     shorten(
-      cities.map((city) => city.nickname ?? savedName(city, language)),
+      cities.map((city) => cut(city.nickname ?? savedName(city, language), room)),
+      room,
       text,
     );
 }

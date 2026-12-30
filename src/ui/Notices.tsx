@@ -1,9 +1,10 @@
 import { X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { type MouseEvent, useEffect, useState } from 'react';
 import { addCity, allCities, type Board, findCity, savedName } from '../board/board';
 import { rowId } from './CityLabel';
 import { Button, IconButton } from './controls';
 import { focusLater } from './focus-later';
+import { HANDLE_ID } from './Ruler';
 import { useLanguage, useOwnBoard, useServices, useText, useView } from './services';
 import type { Notice } from './view';
 
@@ -12,13 +13,19 @@ const LASTS = 8000;
 /** What just happened, with the way back when there is one. */
 export function NoticeBar() {
   const text = useText();
-  const { view } = useServices();
+  const { moment, view } = useServices();
   const notice = useView((state) => state.notice);
   // Which one, and not only "yes": a notice closed by a click goes away from under the
   // pointer, which then never leaves it, and the next one would stay for good.
   const [held, setHeld] = useState<Notice | null>(null);
   const isHeld = held === notice;
   const close = () => view.setState({ notice: null });
+  const closeByHand = ({ currentTarget, detail }: MouseEvent) => {
+    close();
+    // The button leaves with the notice. A finger or a mouse, which have a `detail`,
+    // would not expect the page to scroll as well.
+    if (currentTarget === document.activeElement) focusLater(HANDLE_ID, detail === 0);
+  };
 
   // It waits while somebody is reading it or has the focus on its button.
   useEffect(() => {
@@ -26,6 +33,15 @@ export function NoticeBar() {
     const timer = setTimeout(() => view.setState({ notice: null }), LASTS);
     return () => clearTimeout(timer);
   }, [notice, isHeld, view]);
+
+  useEffect(
+    () =>
+      moment.subscribe(() => {
+        const about = view.getState().notice?.about;
+        if (about !== undefined && about !== moment.chosen()) view.setState({ notice: null });
+      }),
+    [moment, view],
+  );
 
   return (
     <div
@@ -35,17 +51,19 @@ export function NoticeBar() {
       {notice && (
         // biome-ignore lint/a11y/noStaticElementInteractions: it only holds the timer while somebody reads
         <div
-          className="pointer-events-auto flex max-w-xl items-center gap-2 rounded-3xl bg-ink py-1.5 pr-1.5 pl-5 text-canvas shadow-ink/25 shadow-lg"
+          // The border is only seen in forced colours, which have no background to show.
+          className="pointer-events-auto flex max-w-xl items-center gap-x-2 rounded-3xl border border-transparent bg-ink py-1.5 pr-1.5 pl-5 text-canvas shadow-ink/25 shadow-lg max-sm:flex-wrap"
           onPointerEnter={() => setHeld(notice)}
           onPointerLeave={() => setHeld(null)}
           onFocus={() => setHeld(notice)}
           onBlur={() => setHeld(null)}
         >
-          <p className="py-2">{notice.text}</p>
+          {/* On a phone the button goes below, or it would leave the text one word wide. */}
+          <p className="flex-1 py-2 max-sm:min-w-48">{notice.text}</p>
           {notice.action && (
             <button
               type="button"
-              className="min-h-11 shrink-0 rounded-full px-3 font-bold underline underline-offset-4 focus-visible:outline-canvas"
+              className="min-h-11 shrink-0 rounded-full px-3 font-bold underline underline-offset-4 focus-visible:outline-canvas max-sm:-ml-3"
               onClick={() => {
                 close();
                 notice.action?.run();
@@ -54,7 +72,11 @@ export function NoticeBar() {
               {notice.action.label}
             </button>
           )}
-          <IconButton label={text.close} className="focus-visible:outline-canvas" onClick={close}>
+          <IconButton
+            label={text.close}
+            className="ml-auto focus-visible:outline-canvas"
+            onClick={closeByHand}
+          >
             <X size={18} aria-hidden />
           </IconButton>
         </div>

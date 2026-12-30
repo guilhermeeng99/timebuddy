@@ -27,7 +27,10 @@ cannot reach: the colour of the browser's own bar, the web app manifest and the 
 | Late night | 9 px ring |
 
 In forced colours (Windows' high contrast) the same shapes are drawn with the person's
-own colours, as borders where there was only a background.
+own colours, as borders where there was only a background. That goes for the landing page
+too, and for what floats over the board: a panel, a notice and a filled button have a
+border that is transparent in any other case. Code: `forced-colors.css`, in `src/ui/` and
+in `src/site/`.
 
 Size and fill tell them apart without colour. On a small laptop the large disc shrinks
 with the width of the hour, down to 31 px.

@@ -87,6 +87,8 @@ export const ptBR: Messages = {
           ? 'o relógio muda amanhã'
           : `o relógio muda em ${days} dias`,
     clockChanged: 'o relógio mudou hoje',
+    clockChangeOn: (date) => `o relógio muda em ${date}`,
+    clockChangeThatDay: 'o relógio muda neste dia',
     unknownZone: 'Este fuso não está na nossa tabela. Escolha a cidade de novo.',
     doubtful: 'Seu navegador mostra outra hora aqui. Confira antes de confiar.',
     visitor: 'Fora do seu quadro',

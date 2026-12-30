@@ -1,7 +1,8 @@
 import type { ComponentProps } from 'react';
 
 const BUTTONS = {
-  solid: 'bg-action text-on-action',
+  /** The border is only seen in forced colours, which have no background to show. */
+  solid: 'border-[1.5px] border-transparent bg-action text-on-action',
   outline: 'border-[1.5px] border-control bg-surface text-ink',
   /** On the lilac bar. */
   bar: 'border-[1.5px] border-current text-on-bar',
@@ -29,7 +30,7 @@ export function IconButton({
       type="button"
       aria-label={label}
       title={label}
-      className={`inline-flex size-11 shrink-0 items-center justify-center rounded-full disabled:opacity-35 ${className}`}
+      className={`inline-flex size-11 shrink-0 items-center justify-center rounded-full aria-disabled:opacity-35 ${className}`}
       {...props}
     />
   );

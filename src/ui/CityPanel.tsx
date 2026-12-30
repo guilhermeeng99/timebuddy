@@ -17,7 +17,7 @@ import {
   whyNotAdd,
 } from '../board/board';
 import { searchCities } from '../cities/search';
-import { formatClock, formatDate, formatDifference, formatOffset } from '../time/format';
+import { formatClock, formatDay, formatDifference, formatOffset } from '../time/format';
 import { zones } from '../time/zone-table';
 import { DAY } from '../time/zones';
 import { rowId } from './CityLabel';
@@ -34,6 +34,7 @@ import {
   useLocale,
   usePreferences,
   useServices,
+  useToday,
   useView,
 } from './services';
 
@@ -75,11 +76,12 @@ function Facts({ city, home }: { city: SavedCity; home: SavedCity }) {
   const locale = useLocale();
   const gridZone = useGridZone();
   const instant = useInstant();
+  const today = useToday();
   const { clock } = usePreferences();
   const local = zones.localAt(city.zoneId, instant);
   const offset = zones.offsetAt(city.zoneId, instant);
   const difference = formatDifference(offset - zones.offsetAt(gridZone, instant));
-  const day = formatDate(local, locale, 'long');
+  const day = formatDay(local, locale, today, 'long');
   return (
     <div>
       <p className="-mt-3 mb-2 text-ink-soft">
@@ -105,9 +107,10 @@ function Facts({ city, home }: { city: SavedCity; home: SavedCity }) {
 function NextChange({ zoneId, from }: { zoneId: string; from: number }) {
   const text = usePanelText();
   const locale = useLocale();
+  const today = useToday();
   const change = zones.changesBetween(zoneId, from + 1, from + 366 * DAY)[0];
   if (!change) return text.city.noChange;
-  const date = formatDate(zones.localAt(zoneId, change.at), locale, 'dayMonth');
+  const date = formatDay(zones.localAt(zoneId, change.at), locale, today, 'dayMonth');
   const moved = change.after - change.before;
   return text.city.change(date, moved > 0, text.city.size(Math.abs(moved)));
 }
@@ -241,6 +244,8 @@ function Replace({ city, onDone }: { city: SavedCity; onDone: () => void }) {
     if (findCity(board.getState().board, chosen.key)) return setTaken(savedName(chosen, language));
     board.change((current) => replaceCity(current, city.key, chosen));
     onDone();
+    // The line that opened this panel is another one now.
+    focusLater(rowId(chosen.key));
   };
   const results = searchCities(query, 5);
   return (

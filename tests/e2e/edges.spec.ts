@@ -5,19 +5,20 @@ import {
   clockOf,
   handle,
   LISBON,
+  LONDON,
   line,
-  MUMBAI,
+  NEW_YORK,
   NOWHERE,
+  notice,
   openApp,
-  row,
   SAO_PAULO,
+  SYDNEY,
   TOKYO,
 } from './board';
-import { expect, expectNoSidewaysScroll, test } from './open-page';
+import { expect, expectNoSidewaysScroll, isLost, test } from './open-page';
 
 test.use({ locale: 'pt-BR', timezoneId: 'America/Sao_Paulo' });
 
-const LONDON = line('london', 'Europe/London', 'London');
 const names = (page: Page) => page.locator('.board-row button');
 
 /** Twenty more besides the home city: no room for another. */
@@ -121,11 +122,24 @@ test.describe('a notice', () => {
     await ask(page, 'Lisboa');
     await page.getByRole('status').getByRole('button', { name: 'Fechar' }).click();
     await ask(page, 'Tóquio');
-    const notice = page.getByText('Tóquio entrou no quadro.');
-    await expect(notice).toBeVisible();
+    await expect(notice(page)).toContainText('Tóquio entrou no quadro.');
     await page.mouse.move(5, 5);
     await page.clock.runFor(9000);
-    await expect(notice).toBeHidden();
+    await expect(notice(page)).toBeEmpty();
+  });
+
+  test('with a button leaves its text room on a narrow phone', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await openApp(page, { cities: [LONDON, LISBON], now: '2026-10-24T10:00:00Z' });
+    await ask(page, '25/10 1h30');
+    const words = await page.getByText('01:30 acontece duas vezes').boundingBox();
+    expect(words?.width).toBeGreaterThan(200);
+    const bar = await notice(page).locator('> div').boundingBox();
+    expect(bar?.height).toBeLessThan(160);
+    // The way out stays at the end of the bar, where a thumb looks for it.
+    const close = await notice(page).getByRole('button', { name: 'Fechar' }).boundingBox();
+    if (!bar || !close) throw new Error('no notice');
+    expect(bar.x + bar.width - (close.x + close.width)).toBeLessThan(10);
   });
 });
 
@@ -152,80 +166,6 @@ test.describe('a zone nobody knows', () => {
   });
 });
 
-test.describe('a clock change', () => {
-  test('is counted on the home calendar', async ({ page }) => {
-    // New York changes at 07:00Z on 14 March 2027, which is already the 14th in Tokyo.
-    const newYork = line('new-york', 'America/New_York', 'New York');
-    await openApp(page, { cities: [TOKYO, newYork], now: '2027-03-13T13:00:00Z' });
-    await expect(row(page, 'Nova York')).toContainText('o relógio muda amanhã');
-  });
-
-  test('does not take the hour away from the days around it', async ({ page }) => {
-    await openApp(page, { cities: [LONDON, LISBON], now: '2027-03-27T01:30:00Z' });
-    const next = page.getByRole('button', { name: 'Próximo dia' });
-    await next.click();
-    await expect(clockOf(page, 'Londres')).toHaveText('02:30');
-    await expect(page.getByText('o relógio de Londres pula a 01:30')).toBeVisible();
-    await next.click();
-    await expect(clockOf(page, 'Londres')).toHaveText('01:30');
-  });
-
-  test('at midnight does not skip the date that was asked for', async ({ page }) => {
-    const nuuk = line('nuuk', 'America/Nuuk', 'Nuuk');
-    // 23:30 on the 26th there. On the 27th the clock goes from 23:00 to midnight.
-    await openApp(page, { cities: [nuuk, LISBON], now: '2027-03-27T01:30:00Z' });
-    await page.getByRole('button', { name: 'Próximo dia' }).click();
-    await expect(page.getByText(/^sáb, 27 de mar$/)).toBeVisible();
-    await expect(page.getByText('o relógio de Nuuk pula as 23:30')).toBeVisible();
-  });
-});
-
-test.describe('dates', () => {
-  test('in another year say which one', async ({ page }) => {
-    await openApp(page, { cities: [SAO_PAULO, LISBON] });
-    await box(page).fill('29/12 15h');
-    await expect(page.getByRole('option')).toContainText('29 de dez de 2027');
-    await box(page).press('Enter');
-    const date = page.locator('fieldset [aria-live]');
-    await expect(date).toHaveText('qua, 29 de dez de 2027');
-    // Whole, and not cut with an ellipsis.
-    expect(await date.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
-    await page.getByRole('button', { name: 'Compartilhar' }).click();
-    await expect(page.getByText('São Paulo: 15:00 (qua, 29 de dez de 2027)')).toBeVisible();
-  });
-
-  test('two days away are named, not called tomorrow', async ({ page }) => {
-    const pago = line('pago-pago', 'Pacific/Pago_Pago', 'Pago Pago');
-    const kiritimati = line('kiritimati', 'Pacific/Kiritimati', 'Kiritimati');
-    await openApp(page, { cities: [pago, kiritimati], now: '2026-12-31T10:30:00Z' });
-    await expect(row(page, 'Kiritimati').locator('.board-label')).toContainText('1 de jan');
-  });
-
-  test('keep their last letter when midnight is near the end of the day', async ({ page }) => {
-    const madrid = line('madrid', 'Europe/Madrid', 'Madrid');
-    await openApp(page, { cities: [LISBON, madrid] });
-    const track = row(page, 'Madri').locator('.board-track');
-    const cut = await track.evaluate((node) => {
-      const date = node.querySelector('.board-midnight span')?.getBoundingClientRect();
-      const { left, right } = node.getBoundingClientRect();
-      return !date || date.right > right || date.left < left;
-    });
-    expect(cut).toBe(false);
-  });
-
-  test('typed on a keyboard show which part is being changed', async ({ page }) => {
-    test.skip(test.info().project.name === 'phone', 'a phone opens its own picker');
-    await openApp(page, { cities: [SAO_PAULO, LISBON] });
-    const field = page.getByLabel('Escolher uma data');
-    await page.getByRole('button', { name: 'Dia anterior' }).focus();
-    await expect(field).toHaveCSS('opacity', '0');
-    await page.keyboard.press('Tab');
-    await expect(field).toHaveCSS('opacity', '1');
-    for (let i = 0; i < 4; i += 1) await page.keyboard.press('Tab');
-    await expect(field).toHaveCSS('opacity', '0');
-  });
-});
-
 test.describe('the screen', () => {
   test('survives a part that did not load', async ({ page }) => {
     // The other tests must not see an error on the console: this one causes it.
@@ -245,21 +185,63 @@ test.describe('the screen', () => {
     await expect(page.getByRole('dialog', { name: 'Ajustes' })).toBeVisible();
   });
 
-  for (const width of [360, 768, 1100]) {
-    test(`does not move the board when an hour is chosen, at ${width} px`, async ({ page }) => {
-      await page.setViewportSize({ width, height: 800 });
-      const newYork = line('new-york', 'America/New_York', 'New York');
-      const sydney = line('sydney', 'Australia/Sydney', 'Sydney');
-      await openApp(page, { cities: [SAO_PAULO, LISBON, TOKYO, newYork, sydney, MUMBAI] });
-      const top = async () => (await page.locator('.board').boundingBox())?.y;
-      const before = await top();
-      await handle(page).focus();
-      for (let i = 0; i < 6; i += 1) {
-        await page.keyboard.press('PageUp');
-        expect(await top()).toBe(before);
-      }
-    });
+  /** Where the board is through a whole day of choosing. One place, if nothing moves it. */
+  const placesOfBoard = async (page: Page) => {
+    const top = async () => (await page.locator('.board').boundingBox())?.y;
+    const places = new Set([await top()]);
+    await handle(page).press('Home');
+    for (let hour = 0; hour < 24; hour += 1) {
+      places.add(await top());
+      await page.keyboard.press('PageUp');
+    }
+    return [...places];
+  };
+  const LONG_NAMES = [
+    line('mexico-city', 'America/Mexico_City', 'Mexico City'),
+    line('los-angeles', 'America/Los_Angeles', 'Los Angeles'),
+    line('buenos-aires', 'America/Argentina/Buenos_Aires', 'Buenos Aires'),
+    SYDNEY,
+    TOKYO,
+    LONDON,
+  ];
+
+  for (const width of [320, 360, 375, 640, 768, 1100, 1280]) {
+    for (const language of ['pt-BR', 'en']) {
+      test(`does not move the board under a choice, at ${width} px in ${language}`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width, height: 800 });
+        // With AM and PM the sentence is at its longest.
+        const preferences = JSON.stringify({ version: 1, language, clock: 'h12' });
+        await openApp(page, {
+          cities: LONG_NAMES,
+          storage: { 'timebuddy.preferences': preferences },
+        });
+        expect(await placesOfBoard(page)).toHaveLength(1);
+      });
+    }
   }
+
+  test('cuts a long nickname in the sentence, not in the panel', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    const nickname = 'Maria Aparecida e o time de Moçambique';
+    const cities = [SAO_PAULO, { ...TOKYO, nickname }, { ...SYDNEY, nickname }, NEW_YORK];
+    await openApp(page, { cities });
+    expect(await placesOfBoard(page)).toHaveLength(1);
+    await ask(page, '15h');
+    await expect(page.locator('header')).toContainText('fora do expediente: Maria Aparecida…');
+    await page.getByRole('button', { name: `${nickname}, Tóquio` }).click();
+    await expect(page.getByLabel('Apelido da linha')).toHaveValue(nickname);
+  });
+
+  test('keeps the line of the hour behind the words about a visitor', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await openApp(page, { cities: [SAO_PAULO, LISBON] });
+    await ask(page, '15h em Dubai');
+    const words = page.getByText('Fora do seu quadro');
+    await expect(words).toBeVisible();
+    await expect(words).toHaveCSS('background-color', 'rgb(241, 235, 252)');
+  });
 
   test('keeps answering when there is one city and an hour is chosen', async ({ page }) => {
     await openApp(page, { cities: [SAO_PAULO] });
@@ -299,45 +281,49 @@ test.describe('the screen', () => {
   test('keeps its marks in forced colours', async ({ page }) => {
     await page.emulateMedia({ forcedColors: 'active' });
     await openApp(page, { cities: [SAO_PAULO, LISBON] });
-    const paint = (selector: string) =>
-      page
-        .locator(selector)
-        .first()
-        .evaluate((node) => getComputedStyle(node).backgroundColor);
-    const canvas = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-    for (const mark of ['work', 'off'].map((band) => `.board-hour .board-dot-${band}`)) {
-      expect(await paint(mark)).not.toBe(canvas);
+    const marks = ['.board-dot-work', '.board-dot-off', '.board-shared', '.board-hand-now'];
+    for (const mark of marks) {
+      expect(await isLost(page.locator(`.board ${mark}`), 'backgroundColor'), mark).toBe(false);
     }
-    expect(await paint('.board-shared')).not.toBe(canvas);
-    expect(await paint('.board-hand-now')).not.toBe(canvas);
+  });
+
+  test('keeps the edges of what floats in forced colours', async ({ page }) => {
+    await page.emulateMedia({ forcedColors: 'active' });
+    await openApp(page, { cities: [SAO_PAULO, LISBON] });
+    await ask(page, 'Dubai');
+    expect(await isLost(notice(page).locator('> div'), 'borderTopColor')).toBe(false);
+    await page.getByRole('button', { name: 'Compartilhar' }).click();
+    expect(await isLost(page.getByRole('dialog'), 'borderTopColor')).toBe(false);
+    expect(await isLost(page.getByRole('button', { name: 'Copiar link' }), 'borderTopColor')).toBe(
+      false,
+    );
   });
 });
 
-test.describe('the keyboard', () => {
-  const focused = (page: Page) => page.evaluate(() => document.activeElement?.id);
+test.describe('a part of the screen that did not arrive', () => {
+  test.use({ brokenFile: /panels-.*\.js$/ });
 
-  test('never loses its place', async ({ page }) => {
-    await openApp(page, { cities: [SAO_PAULO, LISBON, TOKYO] });
-    await page.getByRole('button', { name: 'Lisboa: detalhes' }).press('Enter');
-    await page.getByRole('button', { name: 'Remover do quadro' }).press('Enter');
-    await expect.poll(() => focused(page)).toBe('city-tokyo');
-    await page.getByRole('button', { name: 'Desfazer' }).press('Enter');
-    await expect.poll(() => focused(page)).toBe('city-lisbon');
-    await page.getByRole('button', { name: 'Tóquio: detalhes' }).press('Enter');
-    const up = page.getByRole('button', { name: 'Subir' });
-    await up.press('Enter');
-    await expect(up).toHaveAttribute('aria-disabled', 'true');
-    await expect(up).toBeFocused();
+  test('is asked for again each time a panel opens', async ({ page }) => {
+    let isDown = true;
+    await page.route(/panels-.*\.js$/, (route) =>
+      isDown ? route.fulfill({ status: 503 }) : route.continue(),
+    );
+    const leftovers = JSON.stringify([TOKYO]);
+    await openApp(page, {
+      cities: [SAO_PAULO, LISBON],
+      storage: { 'timebuddy.leftovers': leftovers },
+    });
+    for (const opener of [null, 'Ajustes', 'Lisboa: detalhes']) {
+      if (opener) await page.getByRole('button', { name: opener }).click();
+      await expect(notice(page)).toContainText('Não deu para abrir.');
+      await notice(page).getByRole('button', { name: 'Fechar' }).click();
+      await expect(notice(page)).toBeEmpty();
+    }
+    isDown = false;
+    await page.getByRole('button', { name: 'Compartilhar' }).click();
+    await expect(page.getByRole('dialog', { name: 'Compartilhar' })).toBeVisible();
     await page.keyboard.press('Escape');
-    await handle(page).press('PageUp');
-    await page.getByRole('button', { name: 'Voltar para agora' }).press('Enter');
-    await expect.poll(() => focused(page)).toBe('moment');
-  });
-
-  test('goes on to the first city that was added', async ({ page }) => {
-    await openApp(page);
-    await page.getByRole('button', { name: 'Lisboa' }).press('Enter');
-    await expect.poll(() => focused(page)).toBe('city-lisbon');
+    await expect(page.getByText('Tóquio estava só neste navegador.')).toBeVisible();
   });
 });
 

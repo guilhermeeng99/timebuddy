@@ -85,6 +85,9 @@ export const en = {
           ? 'clock changes tomorrow'
           : `clock changes in ${days} days`,
     clockChanged: 'clock changed today',
+    /** For when the board is on another date: days would be counted from today. */
+    clockChangeOn: (date: string) => `clock changes on ${date}`,
+    clockChangeThatDay: 'clock changes on this day',
     unknownZone: 'This time zone is not in our table. Pick the city again.',
     doubtful: 'Your browser shows another time here. Check before you trust it.',
     visitor: 'Not on your board',

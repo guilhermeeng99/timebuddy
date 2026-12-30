@@ -28,7 +28,7 @@ export function App() {
   useDocument();
   const hasLeftovers = useAccount().leftovers.length > 0;
   const panel = useView((view) => view.panel);
-  const panels = usePanels(panel !== null || hasLeftovers);
+  const panels = usePanels(panel, hasLeftovers);
   return (
     <>
       <header className="bg-bar pt-4 pb-3 text-on-bar sm:pt-5">

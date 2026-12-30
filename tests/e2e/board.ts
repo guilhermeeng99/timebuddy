@@ -6,13 +6,16 @@ export const SAO_PAULO = line('sao-paulo', 'America/Sao_Paulo', 'São Paulo');
 export const LISBON = line('lisbon', 'Europe/Lisbon', 'Lisbon');
 export const MUMBAI = line('mumbai', 'Asia/Kolkata', 'Mumbai');
 export const TOKYO = line('tokyo', 'Asia/Tokyo', 'Tokyo');
+export const LONDON = line('london', 'Europe/London', 'London');
+export const NEW_YORK = line('new-york', 'America/New_York', 'New York');
+export const SYDNEY = line('sydney', 'Australia/Sydney', 'Sydney');
 export const NOWHERE = line('Mars/Olympus|Olympus', 'Mars/Olympus', 'Olympus');
 
 /** A Wednesday, 10:20 in São Paulo. */
 const NOW = '2026-12-30T13:20:00Z';
 
 interface Setup {
-  cities?: ReturnType<typeof line>[];
+  cities?: (ReturnType<typeof line> & { nickname?: string })[];
   storage?: Record<string, string>;
   now?: string;
   hash?: string;
@@ -47,3 +50,8 @@ export async function ask(page: Page, text: string) {
   await box(page).fill(text);
   await box(page).press('Enter');
 }
+
+/** The id of what has the focus. Empty when it fell to the page itself. */
+export const focused = (page: Page) => page.evaluate(() => document.activeElement?.id);
+/** What a notice says, whatever is in it. */
+export const notice = (page: Page) => page.getByRole('status').last();

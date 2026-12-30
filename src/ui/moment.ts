@@ -5,6 +5,13 @@ import { MINUTE } from '../time/zones';
 /** The step of the arrows and of dragging. */
 export const STEP = 15 * MINUTE;
 
+/** A time of day that a clock change took away for one day, and whose clock it was. */
+export interface MissedTime {
+  zoneId: string;
+  hour: number;
+  minute: number;
+}
+
 export type Moment = ReturnType<typeof createMoment>;
 
 /**
@@ -13,12 +20,19 @@ export type Moment = ReturnType<typeof createMoment>;
  * hour cells.
  */
 export function createMoment(clock: Clock) {
-  const store = createStore<{ chosen: number | null }>(() => ({ chosen: null }));
+  const store = createStore<{ chosen: number | null; missed: MissedTime | null }>(() => ({
+    chosen: null,
+    missed: null,
+  }));
   return {
     /** Null while the screen follows the present. */
     chosen: () => store.getState().chosen,
     instant: () => store.getState().chosen ?? clock.now(),
-    choose: (chosen: number | null) => store.setState({ chosen }),
+    /** `missed` is what was asked for, when the screen had to stop somewhere else. */
+    choose: (chosen: number | null, missed: MissedTime | null = null) =>
+      store.setState({ chosen, missed }),
+    /** Forgotten with the next choice: by then the person has seen where they are. */
+    missed: () => store.getState().missed,
     subscribe(listener: () => void): () => void {
       const stops = [store.subscribe(listener), clock.subscribe(listener)];
       return () => {

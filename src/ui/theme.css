@@ -4,6 +4,7 @@
 @import 'tailwindcss' source(none);
 @import './tokens.css';
 @import './board.css';
+@import './forced-colors.css';
 @source '../../app/index.html';
 @source './**/*.tsx';
 

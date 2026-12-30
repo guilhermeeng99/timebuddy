@@ -1,5 +1,5 @@
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
-import { type ChangeEvent, useEffect, useRef, useState } from 'react';
+import { type ChangeEvent, type FocusEvent, useEffect, useRef, useState } from 'react';
 import { addDays, dateLimits, daysBetween, fromIsoDate, toIsoDate } from '../time/dates';
 import { formatDay } from '../time/format';
 import { zones } from '../time/zone-table';
@@ -23,21 +23,24 @@ export function DayBar() {
   const date = useShownDate();
   const { first, last } = dateLimits(zones, useToday());
   const show = useShowDate();
+  // Said to be disabled, and not made so: the browser would take the focus away.
+  const isFirst = daysBetween(first, date) <= 0;
+  const isLast = daysBetween(date, last) <= 0;
   return (
     <fieldset className="flex h-11 min-w-0 items-center" aria-label={text.day.label}>
       <IconButton
         label={text.day.previous}
         className="-ml-3"
-        disabled={daysBetween(first, date) <= 0}
-        onClick={() => show(addDays(date, -1))}
+        aria-disabled={isFirst}
+        onClick={() => isFirst || show(addDays(date, -1))}
       >
         <ChevronLeft aria-hidden />
       </IconButton>
       <DatePicker date={date} first={first} last={last} onPick={show} />
       <IconButton
         label={text.day.next}
-        disabled={daysBetween(date, last) <= 0}
-        onClick={() => show(addDays(date, 1))}
+        aria-disabled={isLast}
+        onClick={() => isLast || show(addDays(date, 1))}
       >
         <ChevronRight aria-hidden />
       </IconButton>
@@ -51,19 +54,17 @@ function useShowDate() {
   const zoneId = useGridZone();
   const { home } = useBoard();
   const describe = useClockChangeNotice();
-  // A time that a clock change took away for one day only. The day after has it back.
-  const missed = useRef<{ at: number; hour: number; minute: number } | null>(null);
   return (date: CalendarDate) => {
-    const shown = moment.instant();
-    const kept = missed.current?.at === shown ? missed.current : zones.localAt(zoneId, shown);
-    const { hour, minute } = kept;
+    const missed = moment.missed();
+    // The day after has the time back, unless the hours at the top are another city's now.
+    const isBack = missed?.zoneId === zoneId;
+    const { hour, minute } = isBack ? missed : zones.localAt(zoneId, moment.instant());
     const resolved = zones.instantOf(zoneId, date, hour, minute);
+    if (!resolved.skippedMinutes) return moment.choose(resolved.utcInstant);
     // In Nuuk the jump ends at midnight, which would skip the date that was asked for.
-    const { end } = zones.dayBounds(zoneId, date);
-    const at = Math.min(resolved.utcInstant, end - STEP);
-    missed.current = resolved.skippedMinutes ? { at, hour, minute } : null;
-    moment.choose(at);
-    if (resolved.skippedMinutes) view.setState({ notice: describe(home, resolved, at) });
+    const at = Math.min(resolved.utcInstant, zones.dayBounds(zoneId, date).end - STEP);
+    moment.choose(at, { zoneId, hour, minute });
+    view.setState({ notice: describe(home, resolved, at) });
   };
 }
 
@@ -78,6 +79,7 @@ interface DatePickerProps {
 function DatePicker({ date, first, last, onPick }: DatePickerProps) {
   const text = useText();
   const locale = useLocale();
+  const { moment, view } = useServices();
   const input = useRef<HTMLInputElement>(null);
   const isoDate = toIsoDate(date);
   const today = useToday();
@@ -93,7 +95,16 @@ function DatePicker({ date, first, last, onPick }: DatePickerProps) {
 
   const change = (event: ChangeEvent<HTMLInputElement>) => {
     const picked = fromIsoDate(event.target.value);
-    if (picked && daysBetween(first, picked) >= 0 && daysBetween(picked, last) >= 0) onPick(picked);
+    // The year is not all there yet: 2050 passes through 0002, 0020 and 0205.
+    if (!picked || picked.year < 1000) return;
+    if (daysBetween(first, picked) >= 0 && daysBetween(picked, last) >= 0) return onPick(picked);
+    view.setState({ notice: { text: text.day.limit, about: moment.chosen() } });
+  };
+
+  // What was typed and not taken must not pass for the date on the board.
+  const leave = (event: FocusEvent<HTMLInputElement>) => {
+    event.target.value = isoDate;
+    setTyping(false);
   };
 
   return (
@@ -115,7 +126,7 @@ function DatePicker({ date, first, last, onPick }: DatePickerProps) {
         onChange={change}
         onKeyUp={() => setTyping(true)}
         onPointerDown={() => setTyping(false)}
-        onBlur={() => setTyping(false)}
+        onBlur={leave}
         onClick={(event) => event.currentTarget.showPicker?.()}
       />
     </div>

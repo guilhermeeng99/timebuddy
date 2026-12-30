@@ -7,6 +7,11 @@ export type Panel = { kind: 'city'; key: string } | { kind: 'settings' } | { kin
 export interface Notice {
   text: string;
   action?: { label: string; run: () => void };
+  /**
+   * The moment the text is about, null being the present. When the screen leaves it, the
+   * notice goes too. Without one, as in "Lisbon left the board", it stays its time.
+   */
+  about?: number | null;
 }
 
 /** What is open on the screen. None of it is saved. */

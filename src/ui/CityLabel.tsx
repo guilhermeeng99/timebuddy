@@ -1,7 +1,7 @@
 import { TriangleAlert } from 'lucide-react';
 import { type SavedCity, savedName, savedPlace } from '../board/board';
 import { daysBetween } from '../time/dates';
-import { formatClock, formatDate, formatDifference } from '../time/format';
+import { formatClock, formatDate, formatDay, formatDifference } from '../time/format';
 import { zones } from '../time/zone-table';
 import { type CalendarDate, DAY } from '../time/zones';
 import {
@@ -9,9 +9,9 @@ import {
   useInstant,
   useLanguage,
   useLocale,
-  useNow,
   usePreferences,
   useServices,
+  useShownDate,
   useText,
   useToday,
   useView,
@@ -125,16 +125,26 @@ function OtherDay({ date, days }: { date: CalendarDate; days: number }) {
   return days < 0 ? text.day.delta.yesterday : text.day.delta.tomorrow;
 }
 
-/** Counted on the home calendar, which is the one the person is looking at. */
+/**
+ * Speaks from the moment on the screen, and is counted on the home calendar, which is
+ * the one the person is looking at.
+ */
 function ClockChangeWarning({ zoneId }: { zoneId: string }) {
-  const text = useText();
+  const { board: text } = useText();
+  const locale = useLocale();
   const today = useToday();
+  const shown = useShownDate();
+  const instant = useInstant();
   const homeZone = useGridZone();
-  const now = useNow();
-  const { start } = zones.dayBounds(homeZone, today);
+  const { start } = zones.dayBounds(homeZone, shown);
   const change = zones.changesBetween(zoneId, start, start + WARNING_DAYS * DAY)[0];
   if (!change) return null;
-  if (change.at <= now) return <Warning>{text.board.clockChanged}</Warning>;
-  const days = daysBetween(today, zones.localAt(homeZone, change.at));
-  return <Warning>{text.board.clockChange(days)}</Warning>;
+  const date = zones.localAt(homeZone, change.at);
+  const days = daysBetween(shown, date);
+  if (daysBetween(today, shown) === 0) {
+    return <Warning>{change.at <= instant ? text.clockChanged : text.clockChange(days)}</Warning>;
+  }
+  // "In 3 days" is counted from today, which is not the date on the screen.
+  const day = formatDay(date, locale, today, 'dayMonth');
+  return <Warning>{days === 0 ? text.clockChangeThatDay : text.clockChangeOn(day)}</Warning>;
 }

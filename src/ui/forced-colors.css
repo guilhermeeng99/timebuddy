@@ -1,0 +1,65 @@
+/* Windows' high contrast throws away every background and shadow, and this board is
+ * made of them. The person's own colours come back as borders and system colours. */
+@media (forced-colors: active) {
+  .board-dot,
+  .board-shared,
+  .board-hand,
+  .board-handle span,
+  .board-legend .bg-shared-hour {
+    forced-color-adjust: none;
+  }
+
+  .board-dot-work {
+    background: CanvasText;
+    color: Canvas;
+  }
+
+  .board-dot-edge,
+  .board-dot-open {
+    border: 2px solid CanvasText;
+    background: Canvas;
+    color: CanvasText;
+    box-shadow: none;
+  }
+
+  .board-dot-off {
+    background: CanvasText;
+  }
+
+  .board-dot-night {
+    border: 1.6px solid CanvasText;
+    background: Canvas;
+    box-shadow: none;
+  }
+
+  .board-shared,
+  .board-legend .bg-shared-hour {
+    background: Mark;
+  }
+
+  .board-shared .board-ruler-number {
+    color: MarkText;
+  }
+
+  .board-hand-now,
+  .board-handle-now span {
+    background: LinkText;
+  }
+
+  .board-hand-chosen,
+  .board-handle-chosen span {
+    background: Highlight;
+    color: HighlightText;
+  }
+
+  /* The browser changes the colour of text, and not the one an icon was given. */
+  svg.text-ink-soft {
+    color: CanvasText;
+  }
+
+  .ask-option[aria-selected='true'],
+  .choice:has(:checked) {
+    outline: 3px solid Highlight;
+    outline-offset: -3px;
+  }
+}

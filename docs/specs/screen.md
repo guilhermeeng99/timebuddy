@@ -9,12 +9,17 @@ Colours, sizes and contrast are in [design_system.md](design_system.md).
    clock, date and sentence follows it.
 2. The date on the board is the date of that moment in the home city. So midnight
    turns the page by itself, and an arrow past 23:45 goes on into the next day.
-3. Changing the date keeps the local time of day, resolved for the new date. It does
-   not add 24 hours. When a clock change takes that time away, the screen says so and
-   the next date has it back.
-4. The board travels ten years to each side of today.
-5. A date in another year shows its year.
+3. Changing the date keeps the local time of day, to the minute, resolved for the new
+   date. It does not add 24 hours. When a clock change takes that time away, the screen
+   says so and the next date has it back, as long as nothing else was chosen and home is
+   still the same city.
+4. The board travels ten years to each side of today. A date beyond that, typed in the
+   date field, is refused aloud, and the field goes back to the date on the board.
+5. A date in another year shows its year. The small dates inside a row do not need to:
+   they are a day or two from the one at the top.
 6. "Back to now", `Esc` on the handle, or typing "now" returns to the present.
+7. A notice about one moment ("01:30 happens twice in London on that day") goes away when
+   the screen leaves that moment. Others, such as "Undo", stay their time.
 
 ## The board
 
@@ -26,14 +31,18 @@ Colours, sizes and contrast are in [design_system.md](design_system.md).
    the current hour, under the mouse, or after a touch. A screen reader hears the
    hour and the band of every one.
 4. A disc cut by the edge of the day does not show its number.
-5. A thin line with the date marks midnight inside a row. Near the end of the day the
-   date goes before the line.
+5. A thin line with the date marks midnight inside a row, exactly where the hour 00
+   begins. Near the end of the day the date goes before the line, and the line stays.
 6. **Yellow on the ruler** marks where every city is at work or one hour from it. A
    board with one city has no yellow: it would always agree with itself.
 7. The numbers on the dots are always 0 to 23. The clocks follow the chosen format.
-8. A row says when its clock changes within 14 days, counted on the home city's
-   calendar, and all through the day in which it changed. It also says when the browser
-   disagrees with a table older than 30 days.
+8. A row says when its clock changes within 14 days of the date on the screen, counted
+   on the home city's calendar, and all through the day in which it changed. While that
+   date is today, it counts the days: "clock changes in 3 days", then "today", then
+   "changed today" once the hour on the screen is past it. On any other date it names the
+   day of the change, "clock changes on 25 Oct", or says "on this day": a count from a day
+   that is not today would mislead. It also says when the browser disagrees with a table
+   older than 30 days.
 9. With the hour of the home city in UTC because nobody knows its zone, every sentence
    says UTC and never the name of that city.
 
@@ -53,7 +62,12 @@ Moving the moment must not draw the dots again. A browser test watches for it.
 * The stretches of the day that work for everybody, in the home city's time.
 * When none does, the longest stretch with the most cities, and how many.
 * With a chosen moment, also whether that hour works and who is off. Below 1280 px this
-  takes the place of the first sentence, so the board does not move down.
+  takes the place of the first sentence.
+* Choosing an hour does not move the board. The room for the longest answer is kept from
+  the start: four lines below 390 px, three below 768 px, two from there on. To fit in
+  it, the sentence names two cities below 1024 px, and counts the others, and cuts a
+  name longer than 16 letters. Wider screens name up to four, of 20 letters. The whole
+  name is on the line of the city and in its panel.
 * A city whose zone nobody knows is not part of "everyone", and is named: "Not counting
   Olympus."
 
@@ -124,7 +138,10 @@ language of the screen. Code: `src/ask/`.
 * No mouse needed, no keyboard needed, and nothing but the hours scrolls sideways at
   320 px.
 * The focus never falls off the page: when a button goes away with the click, it moves on
-  to the line or the handle that the click was about.
+  to the line or the handle that the click was about. A button that stops working under
+  the focus, such as the arrow at the last date, keeps it.
+* On a phone the button of a notice goes below its text.
 * The settings, the panel of a city and sharing load after the board, on their own. When
-  they cannot, the board stays and the person hears what to do.
+  they cannot, the board stays, the person hears what to do, and each panel they open
+  tries again.
 * First load: 160 KB compressed, fonts included. A browser test measures it.

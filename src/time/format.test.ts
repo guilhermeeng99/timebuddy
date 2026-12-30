@@ -9,7 +9,14 @@ import {
   weekdayOf,
 } from './dates';
 import cases from './fixtures/flutter-cases.json';
-import { formatClock, formatDate, formatDifference, formatOffset, readsMonthFirst } from './format';
+import {
+  formatClock,
+  formatDate,
+  formatDay,
+  formatDifference,
+  formatOffset,
+  readsMonthFirst,
+} from './format';
 import { zones } from './zone-table';
 
 const withRealMinus = (text: string | null) => text?.replace('-', '−') ?? null;
@@ -39,6 +46,29 @@ it('names the date in both languages', () => {
   expect(formatDate(date, 'pt-BR', 'long')).toBe('quarta-feira, 30 de dezembro');
   expect(formatDate(date, 'pt-BR', 'short')).toBe('qua, 30 de dez');
   expect(formatDate(date, 'en', 'dayMonth')).toBe('Dec 30');
+});
+
+it('names the year only when it is not this one', () => {
+  const today = { year: 2026, month: 12, day: 30 };
+  const soon = { year: 2026, month: 12, day: 31 };
+  const later = { year: 2030, month: 10, day: 27 };
+  const read = (date: typeof today, locale: string) =>
+    (['short', 'long', 'dayMonth'] as const).map((style) => formatDay(date, locale, today, style));
+  expect(read(soon, 'pt-BR')).toEqual([
+    'qui, 31 de dez',
+    'quinta-feira, 31 de dezembro',
+    '31 de dez',
+  ]);
+  expect(read(later, 'pt-BR')).toEqual([
+    'dom, 27 de out de 2030',
+    'domingo, 27 de outubro de 2030',
+    '27 de out de 2030',
+  ]);
+  expect(read(later, 'en-US')).toEqual([
+    'Sun, Oct 27, 2030',
+    'Sunday, October 27, 2030',
+    'Oct 27, 2030',
+  ]);
 });
 
 describe('dates', () => {
