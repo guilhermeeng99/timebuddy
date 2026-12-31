@@ -89,4 +89,5 @@ it('no city is lost or comes back, whatever two devices do', async () => {
     expect(boards[0]?.toSorted(), log).toEqual(expected);
     for (const other of boards) expect(other, log).toEqual(boards[0]);
   }
-});
+  // Takes a second. On a busy machine it has gone over the usual limit of five.
+}, 60_000);

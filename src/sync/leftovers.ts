@@ -18,30 +18,35 @@ export function createLeftovers(
   // Read each time: another tab may have offered more while this one was frozen.
   const waiting = () => readLeftovers(storage);
 
-  function set(next: SavedCity[]): void {
-    // They are about to leave the board, so with no room to write them down it is
-    // better to stop here than to lose them when the tab closes.
-    if (!writeLeftovers(storage, next)) throw new RemoteError('no-room');
-    onChange(next);
-  }
-
   return {
     offer(more: SavedCity[]): void {
       const cities = waiting();
       const fresh = more.filter(({ key }) => !cities.some((city) => city.key === key));
-      if (fresh.length) set([...cities, ...fresh]);
+      if (!fresh.length) return;
+      const next = [...cities, ...fresh];
+      // They are about to leave the board, so with no room to write them down it is
+      // better to stop here than to lose them when the tab closes.
+      if (!writeLeftovers(storage, next)) throw new RemoteError('no-room');
+      onChange(next);
     },
     /** Takes out what is on the board by now, however it got there. */
     settle(): void {
       const cities = waiting();
       const shown = board.getState().board;
       const missing = cities.filter(({ key }) => !findCity(shown, key));
-      if (missing.length < cities.length) set(missing);
+      if (missing.length === cities.length) return;
+      // This runs inside the person's own change, so a browser that refuses is no reason
+      // to stop: at worst the next visit offers a city that the board already has.
+      writeLeftovers(storage, missing);
+      onChange(missing);
     },
     /** Adds the ones that fit. The board says what it took, and `settle` hears it. */
     addAll: () =>
       board.change((shown) => waiting().reduce((sum, city) => addCity(sum, city), shown)),
-    dismiss: () => set([]),
+    dismiss(): void {
+      writeLeftovers(storage, []);
+      onChange([]);
+    },
     /** Reads them again, after another tab changed them or this browser was emptied. */
     reload: () => onChange(waiting()),
   };

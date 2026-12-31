@@ -58,6 +58,22 @@ describe('a browser without room to save', () => {
     expect(inAccount(cloud, 'board-web')).toContain('london');
   });
 
+  it('still lets a waiting city be added', async () => {
+    const cloud = createCloud();
+    cloud.put('ana', 'board-web', { version: 1, value: board('lisbon') });
+    const browser = createBrowser();
+    const tab = browser.openTab(cloud);
+    tab.board.change((b) => addCity(addCity(b, city('london')), city('paris')));
+    await tab.account.start();
+    await tab.account.signIn();
+    const waiting = () => tab.state().leftovers.map(({ key }) => key);
+    expect(waiting()).toEqual(['sao-paulo', 'london', 'paris']);
+    browser.refused.add(KEYS.leftovers);
+    tab.board.change((b) => addCity(b, city('london')));
+    expect(tab.cities()).toEqual(['lisbon', 'london']);
+    expect(waiting()).toEqual(['sao-paulo', 'paris']);
+  });
+
   it('keeps showing the theme that was just chosen, without sending it', async () => {
     const { cloud, tab } = await noRoomFor(KEYS.preferences);
     tab.preferences.change({ theme: 'dark' });
