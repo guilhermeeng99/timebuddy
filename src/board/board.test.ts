@@ -5,6 +5,7 @@ import {
   allCities,
   type Board,
   CITY_LIMIT,
+  findCity,
   firstBoard,
   moveCity,
   readBoard,
@@ -184,6 +185,14 @@ describe('two boards that grew apart', () => {
       renameCity(base, 'tokyo', 'Ken'),
     );
     expect(merged.cities.map(({ nickname }) => nickname)).toEqual(['Ana', 'Ken']);
+  });
+
+  it('keep the nickname when only one side gave one to a city that both added', () => {
+    const plain = addCity(base, city('london'));
+    const named = renameCity(plain, 'london', 'Bia');
+    for (const merged of [mergeBoards(base, plain, named), mergeBoards(base, named, plain)]) {
+      expect(findCity(merged, 'london')?.nickname).toBe('Bia');
+    }
   });
 
   it('do not lose a home removed on the other side', () => {

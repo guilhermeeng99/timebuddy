@@ -8,7 +8,15 @@ import { type Remote, RemoteError } from './remote';
 import { createSchedule } from './schedule';
 import { boardSide, preferencesSide } from './sides';
 
-export type SyncState = 'idle' | 'syncing' | 'offline' | 'failed';
+export type SyncState =
+  | 'idle'
+  | 'syncing'
+  | 'offline'
+  /** A deletion stopped halfway: the account may be empty, and nothing goes up by itself. */
+  | 'only-here'
+  /** This browser refuses to save. */
+  | 'no-room'
+  | 'failed';
 
 export interface SessionOptions {
   uid: string;
@@ -32,7 +40,16 @@ export type Session = ReturnType<typeof openSession>;
 export function openSession(options: SessionOptions) {
   const { uid, remote, storage, board, preferences, page, now, offer, isSignedIn } = options;
   let open = true;
-  const visit = { uid, remote, storage, isCurrent: () => open && isSignedIn() };
+  let isQuiet = false;
+  function quietly(work: () => void): void {
+    isQuiet = true;
+    try {
+      work();
+    } finally {
+      isQuiet = false;
+    }
+  }
+  const visit = { uid, remote, storage, quietly, isCurrent: () => open && isSignedIn() };
   const engine = together(
     createEngine(visit, boardSide({ storage, board, offer })),
     createEngine(visit, preferencesSide(storage, preferences)),
@@ -43,7 +60,7 @@ export function openSession(options: SessionOptions) {
     options.onSync('syncing');
     try {
       await engine.sync(pull);
-      if (open) options.onSync('idle');
+      if (open) options.onSync(engine.isHeldBack() ? 'only-here' : 'idle');
       return true;
     } catch (error) {
       if (open) report(error);
@@ -55,21 +72,28 @@ export function openSession(options: SessionOptions) {
     const code = error instanceof RemoteError ? error.code : 'unknown';
     if (code === 'signed-out') options.onEnd();
     else if (error instanceof NobodyThere) options.onSync('idle');
-    else options.onSync(code === 'offline' ? 'offline' : 'failed');
+    else if (board.getState().unsaved || preferences.isUnsaved()) options.onSync('no-room');
+    else options.onSync(code === 'offline' || code === 'no-room' ? code : 'failed');
   }
 
-  const isUnsent = () => visit.isCurrent() && engine.isUnsent();
-  const schedule = createSchedule({ sync, isUnsent, page, now });
-  const stops = [board.subscribe(schedule.changed), preferences.subscribe(schedule.changed)];
+  const hasNews = () => visit.isCurrent() && engine.hasNews();
+  const schedule = createSchedule({ sync, hasNews, page, now });
+  // Taking the account's news and giving them up for lack of room would otherwise count
+  // as changes to send, and start all over again every other second.
+  const changed = () => {
+    if (!isQuiet) schedule.changed();
+  };
+  const stops = [board.subscribe(changed), preferences.subscribe(changed)];
 
   return {
     uid,
-    isUnsent,
+    /** Whether erasing this browser now would lose something. */
+    isUnsent: () => hasNews() || (visit.isCurrent() && engine.isHeldBack()),
     sync: () => schedule.run(true),
     /** Sends what the account does not have yet, if there is anything. */
     sendChanges: schedule.sendChanges,
-    /** After deleting the documents, so nothing brings them back by itself. */
-    accountWasEmptied: engine.accountWasEmptied,
+    /** Before deleting the documents, so nothing here brings them back by itself. */
+    holdBack: engine.holdBack,
     /** Resolves when nothing of this person is on its way any more. */
     close(): Promise<void> {
       open = false;

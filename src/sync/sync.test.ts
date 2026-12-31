@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { addCity, CITY_LIMIT, moveCity, removeCity, saveZone } from '../board/board';
 import realStorage from '../board/fixtures/flutter-storage.json';
+import { leftOut } from '../board/merge';
 import { KEYS } from '../storage/storage';
 import { board, city, createBrowser, createGate, keys, settle } from './fixtures/browser';
 import { ana, createCloud } from './fixtures/memory-cloud';
-import { leftOut } from './sides';
 
 beforeEach(() => void vi.useFakeTimers());
 afterEach(() => void vi.useRealTimers());
@@ -240,7 +240,7 @@ describe('the first sign-in on a browser', () => {
     tab.board.change((b) => addCity(b, city('tokyo')));
     tab.preferences.change({ theme: 'dark' });
     await tab.account.signIn();
-    expect(boardOf(cloud)).toMatchObject({ version: 1, value: board('sao-paulo', 'tokyo') });
+    expect(boardOf(cloud)).toMatchObject({ value: board('sao-paulo', 'tokyo') });
     expect(cloud.get('ana', 'preferences-web')).toMatchObject({ value: { theme: 'dark' } });
     expect(tab.state().leftovers).toEqual([]);
   });
@@ -331,7 +331,7 @@ describe('the documents of the Flutter app', () => {
     await tab.account.signIn();
     expect(tab.cities()).toEqual(['sao-paulo', 'lisbon']);
     expect(tab.preferences.getState()).toMatchObject({ theme: 'dark', clock: 'h12' });
-    expect(boardOf(cloud)).toMatchObject({ version: 1, value: board('sao-paulo', 'lisbon') });
+    expect(boardOf(cloud)).toMatchObject({ value: board('sao-paulo', 'lisbon') });
 
     // A Flutter tab left open rewrites its documents whole.
     cloud.put('ana', 'board', flutterBoard('tokyo', 9, 'tokyo', 'sydney'));
@@ -409,7 +409,7 @@ describe('strange documents', () => {
     const { here, cloud } = await twoDevices('lisbon');
     cloud.documents.clear();
     await here.is('online');
-    expect(boardOf(cloud)).toMatchObject({ version: 1, value: board('sao-paulo', 'lisbon') });
+    expect(boardOf(cloud)).toMatchObject({ value: board('sao-paulo', 'lisbon') });
     expect(here.state().sync).toBe('idle');
   });
 });

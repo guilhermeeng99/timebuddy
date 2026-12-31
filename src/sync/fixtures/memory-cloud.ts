@@ -1,11 +1,11 @@
 import type { Fields } from '../../storage/storage';
 import {
+  nextDocument,
   type Remote,
   type RemoteDocument,
   RemoteError,
   type RemoteUser,
   readWrites,
-  rememberWrite,
   type Write,
   type WriteAnswer,
 } from '../remote';
@@ -56,6 +56,8 @@ function createDevice(
     user: signedIn,
     /** Who chooses an account in Google's window, or why it fails. */
     window: ana as RemoteUser | RemoteError['code'],
+    /** Runs while Google's window is open. */
+    onWindow: null as (() => Promise<void>) | null,
     recentLogin: true,
     log: [] as string[],
     /** Runs when a request arrives at the server, before it is answered. */
@@ -64,6 +66,8 @@ function createDevice(
     onAnswer: null as ((request: string) => void | Promise<void>) | null,
     /** The server did the work, but the answer never came back. */
     loseAnswer: false,
+    /** The next write is given up on the server, with nothing changed there. */
+    refuseNextWrite: false,
     /** The next write gets stuck on its way, until the test lets it land. */
     holdNextWrite(): { land: () => void } {
       const stuck = { land: () => {} };
@@ -102,15 +106,19 @@ function createDevice(
     return { version, value: copy(found.value), writes: readWrites(found.writes) };
   }
 
-  function save(uid: string, name: string, { version, value, id }: Write): WriteAnswer {
+  function save(uid: string, name: string, write: Write): WriteAnswer {
     const found = find(uid, name);
-    if ((found?.version ?? 0) !== version) return { saved: false, found };
-    const next = { version: version + 1, value, writes: rememberWrite(found, id) };
+    if ((found?.version ?? 0) !== write.version) return { saved: false, found };
+    const next = nextDocument(found, write);
     documents.set(path(uid, name), copy({ ...next, updatedAt: 'now' }));
     return { saved: true, version: next.version };
   }
 
   function sendWrite(uid: string, name: string, write: Write): WriteAnswer {
+    if (wire.refuseNextWrite) {
+      wire.refuseNextWrite = false;
+      return { saved: false, found: find(uid, name) };
+    }
     if (!held) return save(uid, name, write);
     held.land = () => void save(uid, name, write);
     held = null;
@@ -132,13 +140,16 @@ function createDevice(
     },
     async signIn() {
       wire.log.push('window');
-      wire.user = openWindow();
+      const chosen = openWindow();
+      await wire.onWindow?.();
+      wire.user = chosen;
       logins.add(wire.user.uid);
       return wire.user;
     },
     async reauthenticate() {
       wire.log.push('window');
       openWindow();
+      await wire.onWindow?.();
       wire.recentLogin = true;
     },
     async signOut() {
@@ -163,9 +174,9 @@ function createDevice(
           if (key.startsWith(`users/${uid}/`) || key === `users/${uid}`) documents.delete(key);
         }
       }),
-    deleteLogin: () =>
+    deleteLogin: (uid) =>
       request('delete-login', () => {
-        const { uid } = mustExist();
+        if (mustExist().uid !== uid) throw new RemoteError('unknown');
         if (!wire.recentLogin) throw new RemoteError('needs-recent-login');
         logins.delete(uid);
         wire.user = null;

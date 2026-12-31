@@ -2,7 +2,14 @@ import { asList, type Fields } from '../storage/storage';
 
 /** Why an action did not work. The screen turns each one into words. */
 export type Problem =
-  'popup-blocked' | 'popup-closed' | 'offline' | 'unauthorized' | 'needs-recent-login' | 'unknown';
+  | 'popup-blocked'
+  | 'popup-closed'
+  | 'offline'
+  | 'unauthorized'
+  | 'needs-recent-login'
+  /** This browser refuses to save, so nothing may count as agreed with the account. */
+  | 'no-room'
+  | 'unknown';
 
 /** What a `Remote` throws. `signed-out` is a login that ended or no longer exists. */
 export class RemoteError extends Error {
@@ -33,7 +40,7 @@ export interface RemoteDocument {
   /** Goes up by one on every write. Zero for a document that makes no sense. */
   version: number;
   value: unknown;
-  /** The last writes that made it here, whichever device they came from. */
+  /** The last write of each browser that made it here. */
   writes: string[];
 }
 
@@ -41,19 +48,34 @@ export interface Write {
   /** Where it starts from, 0 being "no document yet". It fails if the account moved on. */
   version: number;
   value: unknown;
-  /** Kept with the document, so a device that never heard back can tell it arrived. */
+  /**
+   * `browser/write`. Kept with the document, so a browser that never heard back can tell
+   * that it arrived, however many writes of others came later.
+   */
   id: string;
 }
 
-/** Far more than the devices of one person can send while one of them waits. */
-const REMEMBERED = 20;
+/** Browsers, not writes: nobody has this many waiting for an answer. */
+const REMEMBERED = 50;
 
-export const readWrites = (value: unknown): string[] => asList(value).filter(isText);
+export const newId = (): string => crypto.randomUUID().slice(0, 13);
 
-export const rememberWrite = (found: RemoteDocument | null, id: string): string[] =>
-  [...(found?.writes ?? []), id].slice(-REMEMBERED);
+export const readWrites = (value: unknown): string[] =>
+  asList(value).filter((id) => typeof id === 'string');
 
-const isText = (value: unknown) => typeof value === 'string';
+/** What the document becomes with this write. */
+export function nextDocument(found: RemoteDocument | null, { version, value, id }: Write) {
+  const browser = id.slice(0, id.indexOf('/') + 1);
+  const others = (found?.writes ?? []).filter((write) => !write.startsWith(browser));
+  const writes = [...others, id].slice(-REMEMBERED);
+  return { version: version === 0 ? firstVersion() : version + 1, value, writes };
+}
+
+/**
+ * A document made again after a deletion must not repeat a number that some device
+ * still remembers: it would think that nothing changed, and write over it.
+ */
+const firstVersion = () => 1 + Math.floor(Math.random() * 2 ** 40);
 
 export type WriteAnswer =
   | { saved: true; version: number }
@@ -83,5 +105,6 @@ export interface Remote {
   write(uid: string, name: NewDocument, write: Write): Promise<WriteAnswer>;
   /** Removes every document of the person, new and old, all of them or none. */
   deleteDocuments(uid: string): Promise<void>;
-  deleteLogin(): Promise<void>;
+  /** Rejects when the one signed in by now is somebody else. */
+  deleteLogin(uid: string): Promise<void>;
 }

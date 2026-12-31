@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { cityByCode } from '../cities/catalog';
+import { cities, cityByCode } from '../cities/catalog';
 import { KEYS, type KeyValueStore } from '../storage/storage';
-import { addCity, allCities, type Board, removeCity, type SavedCity, saveCity } from './board';
+import {
+  addCity,
+  allCities,
+  type Board,
+  CITY_LIMIT,
+  removeCity,
+  type SavedCity,
+  saveCity,
+} from './board';
 import { createBoardStore } from './board-store';
 
 const city = (code: string): SavedCity => {
@@ -67,6 +75,39 @@ describe('a browser without room', () => {
     kept.set(KEYS.board, text('sao-paulo', 'tokyo'));
     store.reload();
     expect(keys(store.getState().board).sort()).toEqual(['london', 'sao-paulo', 'tokyo']);
+  });
+
+  it('saves a first board as soon as there is room, with nothing stored before', () => {
+    const { storage, kept, room } = createStorage();
+    room.isFull = true;
+    const store = createBoardStore(storage, 'America/Sao_Paulo');
+    store.change((board) => addCity(board, city('tokyo')));
+    store.reload();
+    expect(store.getState().unsaved).toBe(true);
+    room.isFull = false;
+    store.reload();
+    expect(store.getState()).toMatchObject({ unsaved: false, untouched: false });
+    expect(kept.get(KEYS.board)).toBe(text('sao-paulo', 'tokyo'));
+  });
+
+  it('goes on warning when its city does not fit on the board of another tab', () => {
+    const codes = cities.map(({ code }) => code).filter((code) => code !== 'sao-paulo');
+    const [mine = '', theirs = '', ...others] = codes.slice(0, CITY_LIMIT + 1);
+    const { storage, kept, room } = createStorage({ [KEYS.board]: text('sao-paulo', ...others) });
+    const store = createBoardStore(storage, 'America/Sao_Paulo');
+    room.isFull = true;
+    store.change((board) => addCity(board, city(mine)));
+    room.isFull = false;
+    kept.set(KEYS.board, text('sao-paulo', ...others, theirs));
+    store.reload();
+    // Dropping either of them in silence would be worse than a warning.
+    expect(keys(store.getState().board)).toContain(mine);
+    expect(store.getState().unsaved).toBe(true);
+    expect(kept.get(KEYS.board)).toContain(theirs);
+    // Once there is a place for both, they meet.
+    store.change((board) => removeCity(board, others[0] ?? ''));
+    expect(store.getState().unsaved).toBe(false);
+    for (const code of [mine, theirs]) expect(kept.get(KEYS.board)).toContain(code);
   });
 
   it('forgets it when the person signs out in another tab', () => {

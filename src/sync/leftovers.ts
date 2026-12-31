@@ -21,7 +21,7 @@ export function createLeftovers(
   function set(next: SavedCity[]): void {
     // They are about to leave the board, so with no room to write them down it is
     // better to stop here than to lose them when the tab closes.
-    if (!writeLeftovers(storage, next)) throw new RemoteError('unknown');
+    if (!writeLeftovers(storage, next)) throw new RemoteError('no-room');
     onChange(next);
   }
 

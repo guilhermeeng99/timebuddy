@@ -22,6 +22,17 @@ async function signedIn(values: Record<string, string> = {}) {
   return { cloud, browser, tab };
 }
 
+/** Somebody with a board of their own, about to sign in to an account that has another. */
+async function guestSigningIn() {
+  const cloud = createCloud();
+  cloud.put('ana', 'board-web', { version: 1, value: board('lisbon') });
+  const browser = createBrowser();
+  const tab = browser.openTab(cloud);
+  tab.board.change((b) => addCity(b, city('tokyo')));
+  await tab.account.start();
+  return { cloud, browser, tab };
+}
+
 describe('somebody without an account', () => {
   it('never downloads Firebase', async () => {
     const tab = createBrowser().openTab(createCloud());
@@ -83,6 +94,8 @@ describe('opening the app signed in', () => {
       sync: 'idle',
       problem: null,
       leftovers: [],
+      leaving: null,
+      newcomer: null,
     });
   });
 
@@ -190,7 +203,9 @@ describe('signing out', () => {
     tab.board.change((b) => addCity(b, city('london')));
     tab.preferences.change({ theme: 'dark' });
     expect(tab.account.hasUnsentChanges()).toBe(true);
-    await tab.account.signOut();
+    // What the Flutter app left here was only offered, and nobody wants it.
+    tab.account.dismissLeftovers();
+    expect(await tab.account.signOut()).toBe(true);
     expect(cloud.get('ana', 'board-web')).toMatchObject({
       value: board('lisbon', 'tokyo', 'london'),
     });
@@ -205,18 +220,64 @@ describe('signing out', () => {
     expect(next.loadRemote).not.toHaveBeenCalled();
   });
 
-  it('does not save the leftovers again on its way out', async () => {
-    const cloud = createCloud();
-    cloud.put('ana', 'board-web', { version: 1, value: board('lisbon') });
-    const browser = createBrowser();
-    const tab = browser.openTab(cloud);
-    tab.board.change((b) => addCity(b, city('tokyo')));
-    await tab.account.start();
+  it('asks before losing the cities that were never added to the board', async () => {
+    const { browser, tab } = await guestSigningIn();
     await tab.account.signIn();
     expect(tab.state().leftovers).toHaveLength(2);
-    await tab.account.signOut();
+    expect(await tab.account.signOut()).toBe(false);
+    expect(tab.state()).toMatchObject({ status: 'signed-in', leaving: 'asking' });
+    expect(tab.state().leftovers).toHaveLength(2);
+    // With a clear yes they go, and are not saved again on the way out.
+    expect(await tab.account.signOut({ losingChanges: true })).toBe(true);
     expect(tab.state().leftovers).toEqual([]);
     expect(browser.values()[KEYS.leftovers]).toBeUndefined();
+  });
+
+  it('asks also when they only turned up while it was waiting', async () => {
+    const { tab } = await guestSigningIn();
+    const gate = createGate();
+    tab.wire.onAnswer = () => gate.closed;
+    void tab.account.signIn();
+    await vi.advanceTimersByTimeAsync(0);
+    const leaving = tab.account.signOut();
+    await vi.advanceTimersByTimeAsync(500);
+    tab.wire.onAnswer = null;
+    gate.open();
+    await vi.advanceTimersByTimeAsync(3_000);
+    expect(await leaving).toBe(false);
+    expect(tab.state().leftovers.map(({ key }) => key)).toEqual(['sao-paulo', 'tokyo']);
+  });
+
+  it('stops asking when nothing would be lost any more, or when the person stays', async () => {
+    const { tab } = await signedIn();
+    tab.wire.offline = true;
+    tab.board.change((b) => addCity(b, city('london')));
+    await tab.account.signOut();
+    expect(tab.state().leaving).toBe('asking');
+    tab.account.stay();
+    expect(tab.state().leaving).toBeNull();
+    await tab.account.signOut();
+    tab.wire.offline = false;
+    await tab.is('online');
+    expect(tab.state()).toMatchObject({ status: 'signed-in', sync: 'idle', leaving: null });
+  });
+
+  it('does not touch what is here after they already left in another tab', async () => {
+    const { tab, browser } = await signedIn();
+    tab.board.change((b) => addCity(b, city('london')));
+    tab.wire.onRequest = () => new Promise(() => {});
+    const slow = tab.account.signOut();
+    // A second click waits for the first one.
+    expect(await tab.account.signOut({ losingChanges: true })).toBe(false);
+    const other = browser.openTab(createCloud(), { user: ana, offline: true });
+    await other.account.start();
+    await other.account.signOut({ losingChanges: true });
+    await settle();
+    expect(tab.state().status).toBe('signed-out');
+    tab.board.change((b) => addCity(b, city('paris')));
+    await vi.advanceTimersByTimeAsync(3_100);
+    expect(await slow).toBe(true);
+    expect(tab.cities()).toEqual(['sao-paulo', 'paris']);
   });
 
   it('erases nothing while the account lacks something, unless told to', async () => {
@@ -317,15 +378,95 @@ describe('signing out during the first sync', () => {
 });
 
 describe('another person in the same browser', () => {
-  it('never sees the board of whose login ended by itself', async () => {
+  /** The login of Ana ended by itself, and Bruno signs in where her board is. */
+  async function brunoArrives() {
     const { browser, cloud } = await signedIn();
     cloud.logins.delete('ana');
     const tab = browser.openTab(cloud, { user: ana });
     await tab.account.start();
+    tab.board.change((b) => addCity(b, city('paris')));
     tab.wire.window = bruno;
     await tab.account.signIn();
-    expect(tab.state()).toMatchObject({ user: { name: 'Bruno' }, leftovers: [] });
+    return { browser, cloud, tab };
+  }
+
+  it('is asked before the board that is here goes away', async () => {
+    const { browser, cloud, tab } = await brunoArrives();
+    expect(tab.state()).toMatchObject({ status: 'signed-out', newcomer: { name: 'Bruno' } });
+    expect(tab.cities()).toEqual(['lisbon', 'tokyo', 'paris']);
+    await settle();
+    expect(cloud.get('bruno', 'board-web')).toBeNull();
+    // Closing the tab without an answer is a no.
+    const next = browser.openTab(cloud, { user: bruno });
+    await next.account.start();
+    expect(next.state()).toMatchObject({ status: 'signed-out', user: null });
+    expect(next.wire.user).toBeNull();
+    expect(next.cities()).toEqual(['lisbon', 'tokyo', 'paris']);
+  });
+
+  it('comes in after saying yes, and takes nothing of it along', async () => {
+    const { cloud, tab } = await brunoArrives();
+    await tab.account.replaceBoard();
+    expect(tab.state()).toMatchObject({
+      status: 'signed-in',
+      user: { name: 'Bruno' },
+      leftovers: [],
+      newcomer: null,
+    });
     expect(tab.cities()).toEqual(['sao-paulo']);
     expect(cloud.get('bruno', 'board-web')).toBeNull();
+  });
+
+  it('leaves after saying no, and the first one goes on', async () => {
+    const { cloud, tab } = await brunoArrives();
+    await tab.account.keepBoard();
+    expect(tab.state()).toMatchObject({ status: 'signed-out', newcomer: null });
+    expect(tab.wire.user).toBeNull();
+    tab.wire.window = ana;
+    await tab.account.signIn();
+    expect(tab.cities()).toEqual(['lisbon', 'tokyo', 'paris']);
+    expect(cloud.get('ana', 'board-web')).toMatchObject({
+      value: board('lisbon', 'tokyo', 'paris'),
+    });
+  });
+
+  it('is not asked about a board that nobody touched', async () => {
+    const cloud = createCloud();
+    const browser = createBrowser();
+    const tab = browser.openTab(cloud);
+    await tab.account.signIn();
+    cloud.logins.delete('ana');
+    const later = browser.openTab(cloud, { user: ana });
+    await later.account.start();
+    later.wire.window = bruno;
+    await later.account.signIn();
+    expect(later.state()).toMatchObject({ status: 'signed-in', user: { name: 'Bruno' } });
+  });
+
+  it('makes everybody sign in again when two windows let in two people', async () => {
+    const cloud = createCloud();
+    const browser = createBrowser();
+    const forgotten = browser.openTab(cloud);
+    const tab = browser.openTab(cloud);
+    await forgotten.account.start();
+    await tab.account.start();
+    await forgotten.account.prepare();
+    const gate = createGate();
+    forgotten.wire.window = bruno;
+    forgotten.wire.onWindow = () => gate.closed;
+    const late = forgotten.account.signIn();
+    await tab.account.signIn();
+    tab.board.change((b) => addCity(b, city('paris')));
+    await vi.advanceTimersByTimeAsync(0);
+    gate.open();
+    await late;
+    await settle();
+    for (const one of [forgotten, tab]) {
+      expect(one.state()).toMatchObject({ status: 'signed-out', user: null });
+      expect(one.cities()).toEqual(['sao-paulo', 'paris']);
+    }
+    expect(forgotten.wire.user).toBeNull();
+    await tab.account.signIn();
+    expect(cloud.get('ana', 'board-web')).toMatchObject({ value: board('sao-paulo', 'paris') });
   });
 });

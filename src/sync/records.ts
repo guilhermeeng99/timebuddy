@@ -8,7 +8,7 @@ import {
   readJson,
   writeJson,
 } from '../storage/storage';
-import type { RemoteUser } from './remote';
+import { newId, type RemoteUser } from './remote';
 
 /** What this browser knows about the account without asking anybody. */
 export type AccountRecord =
@@ -63,7 +63,8 @@ export const isSamePerson = (a: Owner, b: Owner): boolean =>
  * with an earlier account is forgotten. False when the browser refused.
  */
 export function claimBoard(storage: KeyValueStore, { uid, email }: Owner): boolean {
-  return boardOwner(storage)?.uid === uid || writeJson(storage, KEYS.synced, { uid, email });
+  if (boardOwner(storage)?.uid === uid) return true;
+  return writeJson(storage, KEYS.synced, { uid, email, browser: newId() });
 }
 
 export const readLeftovers = (storage: KeyValueStore): SavedCity[] =>

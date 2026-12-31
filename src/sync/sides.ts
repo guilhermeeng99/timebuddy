@@ -1,7 +1,7 @@
-import { allCities, type Board, readBoard, type SavedCity } from '../board/board';
+import { type Board, readBoard, type SavedCity } from '../board/board';
 import type { BoardStore } from '../board/board-store';
 import { importBoard, importPreferences } from '../board/flutter';
-import { citiesOnlyIn, mergeBoards, sameBoard } from '../board/merge';
+import { citiesOnlyIn, leftOut, mergeBoards, sameBoard } from '../board/merge';
 import { mergePreferences, type Preferences, readPreferences } from '../preferences/preferences';
 import type { PreferencesStore } from '../preferences/preferences-store';
 import {
@@ -12,7 +12,7 @@ import {
   readJson,
   writeJson,
 } from '../storage/storage';
-import type { NewDocument, OldDocument } from './remote';
+import { type NewDocument, type OldDocument, RemoteError } from './remote';
 
 /** One of the two things the account keeps, seen from this browser. */
 export interface Side<T> {
@@ -27,7 +27,8 @@ export interface Side<T> {
    * `isKept` is false while the browser refuses to save it.
    */
   here(): { value: T; chosen: boolean; isKept: boolean };
-  keep(value: T): void;
+  /** Goes back to what `here` said, when the account's value could not be taken. */
+  restore(before: { value: T; chosen: boolean }): void;
   /** Takes the account's value for the first time, offering what it would drop. */
   adopt(theirs: T): void;
   /**
@@ -52,7 +53,7 @@ export function boardSide({ storage, board, offer }: BoardOptions): Side<Board> 
     // never hears about it.
     const saved = readBoard(readJson(storage, KEYS.board));
     const { board: held, untouched, unsaved } = board.getState();
-    const isBehind = saved ? unsaved || !sameBoard(saved, held) : !unsaved && !untouched;
+    const isBehind = saved ? unsaved || !sameBoard(saved, held) : !untouched;
     if (isBehind) board.reload();
     const state = board.getState();
     return { value: state.board, chosen: !state.untouched, isKept: !state.unsaved };
@@ -62,7 +63,7 @@ export function boardSide({ storage, board, offer }: BoardOptions): Side<Board> 
     if (!board.getState().untouched) return;
     // It looks like the board of somebody who has just arrived, and the store does not
     // save those: on a trip, home would follow the device. It is the account's now.
-    writeJson(storage, KEYS.board, { version: 1, ...value });
+    if (!writeJson(storage, KEYS.board, { version: 1, ...value })) throw new RemoteError('no-room');
     board.reload();
   }
 
@@ -72,7 +73,11 @@ export function boardSide({ storage, board, offer }: BoardOptions): Side<Board> 
     read: readBoard,
     importOld: importBoard,
     here,
-    keep,
+    restore({ value, chosen }) {
+      if (chosen) return board.change(() => value);
+      storage.removeItem(KEYS.board);
+      board.startOver();
+    },
     adopt(theirs) {
       const { value, chosen } = here();
       if (chosen) offer(citiesOnlyIn(value, theirs));
@@ -87,21 +92,6 @@ export function boardSide({ storage, board, offer }: BoardOptions): Side<Board> 
       keep(joined);
     },
   };
-}
-
-interface Boards extends Record<'mine' | 'theirs' | 'joined', Board> {
-  base: Board | null;
-}
-
-/**
- * Cities that nobody removed and that are not on the joined board: either they did not
- * fit, or the account never had them.
- */
-export function leftOut({ base, mine, theirs, joined }: Boards): SavedCity[] {
-  const removed = base ? [...citiesOnlyIn(base, mine), ...citiesOnlyIn(base, theirs)] : [];
-  const lost = new Map([...allCities(theirs), ...allCities(mine)].map((city) => [city.key, city]));
-  for (const { key } of [...allCities(joined), ...removed]) lost.delete(key);
-  return [...lost.values()];
 }
 
 export function preferencesSide(
@@ -128,7 +118,11 @@ export function preferencesSide(
     importOld: (document) =>
       document?.revision === 0 ? null : importPreferences(document, defaults),
     here,
-    keep: preferences.change,
+    restore({ value, chosen }) {
+      if (chosen) return preferences.change(value);
+      storage.removeItem(KEYS.preferences);
+      preferences.startOver();
+    },
     adopt: preferences.change,
     join: (base, theirs) => {
       const { value, chosen } = here();

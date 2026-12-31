@@ -1,10 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { savedName } from '../board/board';
 import { Button } from './controls';
 import { Section } from './fields';
-import { focusLater } from './focus-later';
+import { focusIfLost, focusLater } from './focus-later';
 import { Leftovers } from './Leftovers';
 import { usePanelText } from './panel-text';
-import { useAccount, useServices } from './services';
+import { Question } from './Question';
+import { useAccount, useLanguage, useServices } from './services';
 
 const TITLE_ID = 'account-title';
 const SIGN_OUT_ID = 'sign-out';
@@ -13,19 +15,20 @@ const DELETE_ID = 'delete-account';
 export function AccountSection() {
   const text = usePanelText();
   const { account } = useServices();
-  const { status, problem } = useAccount();
-  const signIn = async () => {
-    await account.signIn();
-    if (account.getState().status === 'signed-in') focusLater(TITLE_ID);
-  };
+  const { status, problem, newcomer, leaving, leftovers } = useAccount();
+  const waiting = leftovers.length;
+  // Any of these may take away the button that had the focus, also by itself.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: they say when to look, and nothing is read from them
+  useEffect(() => focusIfLost(TITLE_ID), [status, newcomer, leaving, waiting]);
   return (
     <Section title={text.account.title} titleId={TITLE_ID}>
       {status === 'signed-in' && <SignedIn />}
       {status === 'checking' && <p className="text-ink-soft">{text.account.checking}</p>}
-      {status === 'signed-out' && (
+      {status === 'signed-out' && newcomer && <Newcomer email={newcomer.email} />}
+      {status === 'signed-out' && !newcomer && (
         <>
           <p className="text-ink-soft">{text.account.why}</p>
-          <Button look="solid" onClick={() => void signIn()}>
+          <Button look="solid" onClick={() => void account.signIn()}>
             {text.account.signIn}
           </Button>
         </>
@@ -34,6 +37,22 @@ export function AccountSection() {
         {problem && text.account.problem[problem]}
       </p>
     </Section>
+  );
+}
+
+/** The board here is of whoever was signed in before, and may exist nowhere else. */
+function Newcomer({ email }: { email: string }) {
+  const text = usePanelText();
+  const { account } = useServices();
+  return (
+    <Question
+      title={text.account.replaceTitle}
+      confirm={text.account.replaceConfirm}
+      onConfirm={account.replaceBoard}
+      onCancel={() => void account.keepBoard()}
+    >
+      <p>{text.account.replaceBody(email)}</p>
+    </Question>
   );
 }
 
@@ -64,44 +83,69 @@ function SignedIn() {
   );
 }
 
-/** Signing out empties this browser, so it asks first when the account is behind. */
+/** For an answer that comes after the person has closed the settings. */
+function useTellIfClosed() {
+  const text = usePanelText();
+  const { view } = useServices();
+  return (said: string) => {
+    if (view.getState().panel?.kind === 'settings') return;
+    const run = () => view.setState({ panel: { kind: 'settings' } });
+    view.setState({ notice: { text: said, action: { label: text.settings.title, run } } });
+  };
+}
+
+/** Signing out empties this browser, so it asks first when that would lose something. */
 function SignOut() {
   const text = usePanelText();
   const { account } = useServices();
-  const [isAsking, setAsking] = useState(false);
-  const [isLeaving, setLeaving] = useState(false);
+  const { leaving, sync } = useAccount();
+  const tellIfClosed = useTellIfClosed();
   const leave = async (losingChanges: boolean) => {
-    setLeaving(true);
     const hasLeft = await account.signOut({ losingChanges });
-    setLeaving(false);
-    setAsking(!hasLeft);
     if (hasLeft) focusLater(TITLE_ID);
+    else tellIfClosed(text.account.unsentNotice);
   };
   const stay = () => {
-    setAsking(false);
+    account.stay();
     focusLater(SIGN_OUT_ID);
   };
-  if (isAsking) {
+  if (leaving === 'asking') {
     return (
       <Question
         title={text.account.unsentTitle}
-        body={text.account.unsentBody}
         confirm={text.account.unsentConfirm}
         onConfirm={() => leave(true)}
         onCancel={stay}
-      />
+      >
+        <WhatIsLost />
+      </Question>
     );
   }
   return (
     <>
       <Button
         id={SIGN_OUT_ID}
-        aria-disabled={isLeaving}
-        onClick={() => !isLeaving && void leave(false)}
+        aria-disabled={leaving !== null}
+        onClick={() => leaving === null && void leave(false)}
       >
-        {isLeaving ? text.account.working : text.account.signOut}
+        {leaving === 'sending' ? text.account.working : text.account.signOut}
       </Button>
-      <p className="-mt-1 text-ink-soft text-sm">{text.account.signOutHint}</p>
+      {sync !== 'only-here' && (
+        <p className="-mt-1 text-ink-soft text-sm">{text.account.signOutHint}</p>
+      )}
+    </>
+  );
+}
+
+function WhatIsLost() {
+  const text = usePanelText();
+  const language = useLanguage();
+  const { sync, leftovers } = useAccount();
+  const cities = leftovers.map((city) => savedName(city, language));
+  return (
+    <>
+      {(sync !== 'idle' || !cities.length) && <p>{text.account.unsentBody}</p>}
+      {cities.length > 0 && <p>{text.account.unsentLeftovers(cities)}</p>}
     </>
   );
 }
@@ -109,10 +153,14 @@ function SignOut() {
 function DeleteAccount() {
   const text = usePanelText();
   const { account } = useServices();
+  const { leaving } = useAccount();
+  const tellIfClosed = useTellIfClosed();
   const [isAsking, setAsking] = useState(false);
   const remove = async () => {
     await account.deleteAccount();
-    if (account.getState().status === 'signed-out') focusLater(TITLE_ID);
+    const { status, problem } = account.getState();
+    if (status === 'signed-out') focusLater(TITLE_ID);
+    if (problem) tellIfClosed(text.account.problem[problem]);
   };
   const stay = () => {
     setAsking(false);
@@ -122,54 +170,23 @@ function DeleteAccount() {
     return (
       <Question
         title={text.account.removeTitle}
-        body={text.account.removeBody}
         confirm={text.account.removeConfirm}
         onConfirm={remove}
         onCancel={stay}
-      />
+      >
+        <p>{text.account.removeBody}</p>
+      </Question>
     );
   }
   return (
     <button
       id={DELETE_ID}
       type="button"
+      aria-disabled={leaving !== null}
       className="min-h-11 justify-self-start text-left font-semibold underline underline-offset-4"
-      onClick={() => setAsking(true)}
+      onClick={() => leaving === null && setAsking(true)}
     >
-      {text.account.remove}
+      {leaving === 'deleting' ? text.account.working : text.account.remove}
     </button>
-  );
-}
-
-interface QuestionProps {
-  title: string;
-  body: string;
-  confirm: string;
-  onConfirm: () => Promise<void>;
-  onCancel: () => void;
-}
-
-/** Asks in place, before something that cannot be undone. */
-function Question({ title, body, confirm, onConfirm, onCancel }: QuestionProps) {
-  const text = usePanelText();
-  const [isBusy, setBusy] = useState(false);
-  const go = async () => {
-    setBusy(true);
-    await onConfirm();
-    setBusy(false);
-  };
-  return (
-    <fieldset aria-label={title} disabled={isBusy} className="rounded-3xl bg-canvas p-4">
-      <h4 className="font-bold">{title}</h4>
-      <p className="mt-1 mb-3">{body}</p>
-      <div className="flex flex-wrap gap-2.5">
-        <Button look="solid" onClick={() => void go()}>
-          {isBusy ? text.account.working : confirm}
-        </Button>
-        <Button autoFocus onClick={onCancel}>
-          {text.cancel}
-        </Button>
-      </div>
-    </fieldset>
   );
 }

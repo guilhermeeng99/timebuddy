@@ -9,3 +9,14 @@ export const focusLater = (id: string): void => {
     element?.scrollIntoView({ block: 'nearest' });
   });
 };
+
+/**
+ * The same, for what goes away without a click. It moves nothing for somebody who is
+ * already somewhere else, and never scrolls.
+ */
+export const focusIfLost = (id: string): void => {
+  requestAnimationFrame(() => {
+    if (document.activeElement !== document.body) return;
+    document.getElementById(id)?.focus({ preventScroll: true });
+  });
+};

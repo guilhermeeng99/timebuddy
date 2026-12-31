@@ -84,7 +84,7 @@ test('a guest never downloads Firebase', async ({ browser }) => {
     performance.getEntriesByType('resource').map(({ name }) => name),
   );
   expect(asked.filter((name) => /firebase/.test(name))).toEqual([]);
-  expect(asked.filter((name) => /src\/sync\/account/.test(name))).toHaveLength(1);
+  expect(asked.filter((name) => /src\/sync\/account\.ts/.test(name))).toHaveLength(1);
 });
 
 test('signing in sends the board, and a reload finds the session', async ({ browser, ana }) => {
@@ -94,7 +94,7 @@ test('signing in sends the board, and a reload finds the session', async ({ brow
   await settled(page);
   const saved = await get(`users/${uid}/settings/board-web`);
   expect(saved).toMatchObject({
-    version: { integerValue: '1' },
+    version: { integerValue: expect.stringMatching(/^[1-9]\d*$/) },
     updatedAt: { timestampValue: expect.any(String) },
   });
   expect(JSON.stringify(saved)).toContain('Asia/Tokyo');
@@ -115,6 +115,11 @@ test('two devices end with both cities, one of them offline', async ({ browser, 
   await add(here, 'tokyo');
   const uid = await signIn(here, ana);
   await settled(here);
+  const versionNow = async () => {
+    const saved = await get(`users/${uid}/settings/board-web`);
+    return Number((saved as { version: { integerValue: string } }).version.integerValue);
+  };
+  const first = await versionNow();
   const there = await openDevice(browser);
   await signIn(there, ana);
   expect(await cities(there)).toEqual(['sao-paulo', 'tokyo']);
@@ -130,9 +135,8 @@ test('two devices end with both cities, one of them offline', async ({ browser, 
   await expect.poll(() => cities(there)).toHaveLength(4);
   expect((await cities(here)).toSorted()).toEqual(['london', 'sao-paulo', 'sydney', 'tokyo']);
   expect(await cities(there)).toEqual(await cities(here));
-  expect(await get(`users/${uid}/settings/board-web`)).toMatchObject({
-    version: { integerValue: '3' },
-  });
+  // One write for each city, and none that says nothing new.
+  expect(await versionNow()).toBe(first + 2);
 });
 
 test('a write from an old version is refused, and says what is there', async ({ browser, ana }) => {
@@ -140,21 +144,36 @@ test('a write from an old version is refused, and says what is there', async ({ 
   const uid = await signIn(page, ana);
   const answers = await page.evaluate(
     (who) =>
-      window.app.ask(async (remote) => [
-        await remote.read(who, 'board-web'),
-        await remote.write(who, 'board-web', { version: 0, value: 'here', id: 'a' }),
-        await remote.write(who, 'board-web', { version: 0, value: 'there', id: 'b' }),
-        await remote.write(who, 'board-web', { version: 1, value: 'there', id: 'c' }),
-        await remote.write(who, 'board-web', { version: 1, value: 'here', id: 'd' }),
-      ]),
+      window.app.ask(async (remote) => {
+        const write = (version: number, value: string, id: string) =>
+          remote.write(who, 'board-web', { version, value, id });
+        const nothing = await remote.read(who, 'board-web');
+        const first = await write(0, 'here', 'desk/a');
+        const { version } = first as { version: number };
+        return [
+          version,
+          nothing,
+          first,
+          await write(0, 'there', 'phone/b'),
+          await write(version, 'there', 'phone/c'),
+          await write(version, 'here', 'desk/d'),
+          await write(version + 1, 'here', 'desk/e'),
+          await remote.read(who, 'board-web'),
+        ];
+      }),
     uid,
   );
-  expect(answers).toEqual([
+  const [version, ...others] = answers as [number, ...unknown[]];
+  const writes = ['desk/a', 'phone/c'];
+  expect(others).toEqual([
     null,
-    { saved: true, version: 1 },
-    { saved: false, found: { version: 1, value: 'here', writes: ['a'] } },
-    { saved: true, version: 2 },
-    { saved: false, found: { version: 2, value: 'there', writes: ['a', 'c'] } },
+    { saved: true, version },
+    { saved: false, found: { version, value: 'here', writes: ['desk/a'] } },
+    { saved: true, version: version + 1 },
+    { saved: false, found: { version: version + 1, value: 'there', writes } },
+    { saved: true, version: version + 2 },
+    // The last write of each browser, however many there were.
+    { version: version + 2, value: 'here', writes: ['phone/c', 'desk/e'] },
   ]);
 });
 
@@ -166,7 +185,7 @@ test('two writes at the same instant: exactly one wins', async ({ browser, ana }
       window.app.ask((remote) =>
         Promise.all(
           [1, 2, 3, 4].map((i) =>
-            remote.write(who, 'board-web', { version: 0, value: i, id: `${i}` }),
+            remote.write(who, 'board-web', { version: 0, value: i, id: `${i}/a` }),
           ),
         ),
       ),
@@ -175,7 +194,7 @@ test('two writes at the same instant: exactly one wins', async ({ browser, ana }
   const saved = (answers as { saved: boolean }[]).filter((answer) => answer.saved);
   expect(saved).toHaveLength(1);
   expect(await get(`users/${uid}/settings/board-web`)).toMatchObject({
-    version: { integerValue: '1' },
+    version: { integerValue: `${(saved[0] as unknown as { version: number }).version}` },
   });
 });
 

@@ -2,7 +2,7 @@ import { createStore } from 'zustand/vanilla';
 import { FLUTTER_KEYS, KEYS, type KeyValueStore, readJson, writeJson } from '../storage/storage';
 import { type Board, firstBoard, readBoard } from './board';
 import { importBoard, readFlutterKey } from './flutter';
-import { mergeBoards, sameBoard } from './merge';
+import { leftOut, mergeBoards, sameBoard } from './merge';
 
 export interface BoardState {
   board: Board;
@@ -47,10 +47,16 @@ export function createBoardStore(storage: KeyValueStore, deviceZoneId: string | 
 
   /** Applies a change and saves it. Nothing happens when the board stays the same. */
   function change(update: (board: Board) => Board): void {
-    const { board } = store.getState();
+    const { board, unsaved } = store.getState();
     const next = update(board);
     if (sameBoard(next, board)) return;
-    store.setState({ board: next, untouched: false, unsaved: !save(next) });
+    if (!unsaved) {
+      store.setState({ board: next, untouched: false, unsaved: !save(next) });
+      return;
+    }
+    // Another tab may have saved something that this one still has to join.
+    store.setState({ board: next });
+    reload();
   }
 
   /**
@@ -60,16 +66,30 @@ export function createBoardStore(storage: KeyValueStore, deviceZoneId: string | 
   function reload(): void {
     const { board: held, unsaved } = store.getState();
     const stored = unsaved ? readStored() : null;
+    // Never saved, so nobody can have erased it.
+    if (unsaved && !stored && !kept) {
+      if (save(held)) store.setState({ unsaved: false });
+      return;
+    }
     if (!stored) {
       store.setState(load(), true);
       return;
     }
-    const joined = mergeBoards(kept ?? { ...held, cities: [] }, held, stored);
+    const base = kept ?? { ...held, cities: [] };
+    const joined = mergeBoards(base, held, stored);
+    // Too many cities for one board. This tab goes on warning that it is not saved,
+    // which is better than dropping one of them in silence.
+    if (leftOut({ base, mine: held, theirs: stored, joined }).length) return;
     const isSaved = save(joined);
     if (isSaved || !sameBoard(joined, held)) {
       store.setState({ board: joined, untouched: false, unsaved: !isSaved });
     }
     kept = isSaved ? joined : stored;
+  }
+
+  /** This browser was emptied, and with it goes what it had refused to save. */
+  function startOver(): void {
+    store.setState(load(), true);
   }
 
   return {
@@ -79,6 +99,7 @@ export function createBoardStore(storage: KeyValueStore, deviceZoneId: string | 
     isTemporary: storage.isTemporary === true,
     change,
     reload,
+    startOver,
   };
 }
 

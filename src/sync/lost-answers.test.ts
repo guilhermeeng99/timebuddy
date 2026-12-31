@@ -60,6 +60,20 @@ describe('an answer that never came, with a write of another device on top', () 
     expect(inAccount(cloud)).toEqual(here.cities());
   });
 
+  it('is still recognised after many writes of the other device', async () => {
+    const { cloud, here, there } = await twoDevices('lisbon');
+    await changeUnheard(here, (b) => addCity(b, city('london')));
+    here.board.change((b) => removeCity(b, 'london'));
+    await there.is('online');
+    for (let i = 0; i < 60; i++) {
+      there.board.change((b) => renameCity(b, 'lisbon', `Bia ${i}`));
+      await settle();
+    }
+    await here.is('online');
+    expect(here.cities()).toEqual(['sao-paulo', 'lisbon']);
+    expect(inAccount(cloud)).toEqual(here.cities());
+  });
+
   it('is not taken for a write that landed when it did not', async () => {
     const { cloud, here, there } = await twoDevices('lisbon');
     here.wire.offline = true;
@@ -128,5 +142,82 @@ describe('a write that lands long after the app gave up on it', () => {
     await here.is('online');
     expect(inAccount(cloud)).toEqual(['sao-paulo', 'lisbon']);
     expect(browser.json(KEYS.synced)).toMatchObject({ board: { sent: [] } });
+  });
+
+  it('is not forgotten when the next write is beaten by nothing', async () => {
+    const { cloud, here } = await twoDevices('lisbon');
+    const stuck = here.wire.holdNextWrite();
+    here.board.change((b) => addCity(b, city('london')));
+    await settle();
+    here.board.change((b) => removeCity(b, 'london'));
+    // Firestore gives up on a write when others get in its way, and the document is
+    // still the one it started from.
+    here.wire.refuseNextWrite = true;
+    here.wire.onAnswer = (request) => {
+      if (!request.startsWith('write')) return;
+      here.wire.offline = true;
+    };
+    await here.is('online');
+    here.wire.onAnswer = null;
+    here.wire.offline = false;
+    stuck.land();
+    expect(inAccount(cloud)).toContain('london');
+    await here.is('online');
+    expect(here.cities()).toEqual(['sao-paulo', 'lisbon']);
+    expect(inAccount(cloud)).toEqual(['sao-paulo', 'lisbon']);
+  });
+});
+
+describe('many changes without a connection', () => {
+  it('do not pile up in the browser, and the last one arrives', async () => {
+    const { cloud, browser, here } = await twoDevices('lisbon');
+    here.wire.offline = true;
+    for (let i = 0; i < 40; i++) {
+      here.board.change((b) => renameCity(b, 'lisbon', `Bia ${i}`));
+      await settle();
+    }
+    const { board: agreement } = browser.json(KEYS.synced) as { board: { sent: unknown[] } };
+    expect(agreement.sent).toHaveLength(10);
+    await here.is('online');
+    expect(here.state().sync).toBe('idle');
+    expect(JSON.stringify(cloud.get('ana', 'board-web'))).toContain('Bia 39');
+  });
+
+  it('do not pile up either when only the writes fail', async () => {
+    const { browser, here } = await twoDevices('lisbon');
+    here.wire.onRequest = (request) => {
+      if (request.startsWith('write')) throw new RemoteError('offline');
+    };
+    for (let i = 0; i < 15; i++) {
+      here.board.change((b) => renameCity(b, 'lisbon', `Bia ${i}`));
+      await settle();
+    }
+    const { board: agreement } = browser.json(KEYS.synced) as { board: { sent: unknown[] } };
+    expect(agreement.sent).toHaveLength(10);
+  });
+
+  it('do not push out the one that did arrive', async () => {
+    const { cloud, here } = await twoDevices('lisbon');
+    await changeUnheard(here, (b) => addCity(b, city('london')));
+    here.board.change((b) => removeCity(b, 'london'));
+    for (let i = 0; i < 15; i++) {
+      here.board.change((b) => renameCity(b, 'lisbon', `Bia ${i}`));
+      await settle();
+    }
+    await here.is('online');
+    expect(here.cities()).toEqual(['sao-paulo', 'lisbon']);
+    expect(inAccount(cloud)).toEqual(['sao-paulo', 'lisbon']);
+  });
+
+  it('send the same thing under the same id when it is tried again', async () => {
+    const { browser, here } = await twoDevices('lisbon');
+    here.wire.onRequest = (request) => {
+      if (request.startsWith('write')) throw new RemoteError('offline');
+    };
+    here.board.change((b) => addCity(b, city('london')));
+    await settle();
+    for (let i = 0; i < 5; i++) await here.is('online');
+    const { board: agreement } = browser.json(KEYS.synced) as { board: { sent: unknown[] } };
+    expect(agreement.sent).toHaveLength(1);
   });
 });

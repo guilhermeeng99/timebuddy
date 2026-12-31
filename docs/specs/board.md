@@ -26,7 +26,8 @@ Code: `src/board/`, `src/cities/`. Accounts and sync are in [sync.md](sync.md).
    the screen, also when it does not even let us read. Every later change tries again,
    and the warning goes away when one is saved.
 9. **Another tab's changes show up by themselves.** What this one could not save is put
-   on top of them, not in their place.
+   on top of them, not in their place. If both do not fit on one board, this tab keeps
+   what it has and goes on warning, so no city disappears in silence.
 10. **Undo waits for room.** If the board filled up since, it says so and keeps the
     offer.
 

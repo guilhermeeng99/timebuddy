@@ -1,9 +1,10 @@
 import { createStore } from 'zustand/vanilla';
-import type { SavedCity } from '../board/board';
 import type { BoardStore } from '../board/board-store';
 import { mayHaveFlutterSession } from '../board/flutter';
 import type { PreferencesStore } from '../preferences/preferences-store';
 import { forgetEverything, KEYS, type KeyValueStore } from '../storage/storage';
+import { type AccountState, isSignedOut, problemOf, shownUser, signedOut } from './account-state';
+import { deleteEverything } from './delete-account';
 import { createLeftovers } from './leftovers';
 import { browserPage, type Page } from './page';
 import {
@@ -15,29 +16,10 @@ import {
   signedInUid,
   writeAccount,
 } from './records';
-import { type Problem, type Remote, RemoteError, type RemoteUser } from './remote';
-import type { openSession, Session, SyncState } from './session';
+import { type Remote, RemoteError, type RemoteUser } from './remote';
+import type { openSession, Session } from './session';
 
-export type { Problem } from './remote';
-export type { SyncState } from './session';
-
-export interface AccountUser {
-  name: string;
-  email: string;
-  photoUrl: string | null;
-}
-
-export interface AccountState {
-  status: 'signed-out' | 'checking' | 'signed-in';
-  /** While checking, whoever was here the last time, or null. */
-  user: AccountUser | null;
-  /** Offline is not an error: the app works, and the rest goes when it can. */
-  sync: SyncState;
-  /** Why the last thing the person asked for did not work. */
-  problem: Problem | null;
-  /** Cities that are not in the account's board, to be offered. */
-  leftovers: SavedCity[];
-}
+export type { AccountState, AccountUser, Problem, SyncState } from './account-state';
 
 export interface AccountOptions {
   storage: KeyValueStore;
@@ -62,21 +44,6 @@ const LAST_SYNC = 3_000;
 /** Google asks again after five minutes. One less, for the time it takes to delete. */
 const RECENT_LOGIN = 4 * 60_000;
 
-const signedOut = { status: 'signed-out', user: null, sync: 'idle', problem: null } as const;
-
-const isSignedOut = (error: unknown) => error instanceof RemoteError && error.code === 'signed-out';
-
-const problemOf = (error: unknown): Problem => {
-  if (!(error instanceof RemoteError)) return 'unknown';
-  return error.code === 'signed-out' ? 'needs-recent-login' : error.code;
-};
-
-const shownUser = ({ name, email, photoUrl }: RemoteUser): AccountUser => ({
-  name,
-  email,
-  photoUrl,
-});
-
 const wait = (ms: number) => new Promise<void>((resolve) => void setTimeout(resolve, ms));
 
 /**
@@ -100,9 +67,7 @@ export function createAccount({
     ...signedOut,
     leftovers: readLeftovers(storage),
   }));
-  const leftovers = createLeftovers(storage, board, (cities) =>
-    store.setState({ leftovers: cities }),
-  );
+  const leftovers = createLeftovers(storage, board, (cities) => show({ leftovers: cities }));
   let started = false;
   let remote: Remote | null = null;
   let startSession: typeof openSession | null = null;
@@ -111,6 +76,13 @@ export function createAccount({
   let signedInAt = Number.NEGATIVE_INFINITY;
   /** Goes up when somebody comes or goes, so an older answer knows it is late. */
   let turn = 0;
+
+  /** Shows something new, which may also be the answer to what the screen is asking. */
+  function show(news: Partial<AccountState>): void {
+    store.setState(news);
+    if (store.getState().leaving !== 'asking' || wouldLose()) return;
+    store.setState({ leaving: null });
+  }
 
   function load(): Promise<Remote> {
     loading ??= loadRemote()
@@ -146,8 +118,8 @@ export function createAccount({
     // First of all, or the cities of whoever left would be saved again when the
     // board changes.
     leftovers.reload();
-    board.reload();
-    preferences.reload();
+    board.startOver();
+    preferences.startOver();
     store.setState(signedOut);
   }
 
@@ -183,17 +155,26 @@ export function createAccount({
       now,
       offer: leftovers.offer,
       isSignedIn: () => signedInUid(storage) === uid,
-      onSync: (sync) => store.setState({ sync }),
+      onSync: (sync) => show({ sync }),
       onEnd: loginEnded,
     });
   }
 
-  async function welcome(from: Remote, user: RemoteUser): Promise<void> {
+  /** The board here is of somebody else, and this browser may be the only one with it. */
+  function askNewcomer(user: RemoteUser): void {
+    // Nobody is here until they answer, and if the tab closes the login ends.
+    writeAccount(storage, 'leaving');
+    store.setState({ ...signedOut, newcomer: user });
+  }
+
+  async function welcome(from: Remote, user: RemoteUser, isReplacing = false): Promise<void> {
     closeSession();
     const owner = boardOwner(storage);
-    // The login of somebody else ended without a sign-out. Their board must not be
-    // seen by this person, nor go up to this account.
+    // The login of somebody else ended without a sign-out. Their board must not go up
+    // to this account.
     if (owner && !isSamePerson(owner, user)) {
+      const isEmpty = board.getState().untouched && !readLeftovers(storage).length;
+      if (!isReplacing && !isEmpty) return askNewcomer(user);
       forgetEverything(storage);
       showEmptiedBrowser();
     }
@@ -201,10 +182,11 @@ export function createAccount({
     if (signedInUid(storage) !== user.uid || !claimBoard(storage, user)) {
       // No room to write down who is here, so nothing would sync and nobody would know.
       writeAccount(storage, 'nobody');
+      store.setState(signedOut);
       await from.signOut();
-      throw new RemoteError('unknown');
+      throw new RemoteError('no-room');
     }
-    store.setState({ status: 'signed-in', user: shownUser(user), sync: 'idle', problem: null });
+    store.setState({ ...signedOut, status: 'signed-in', user: shownUser(user) });
     session = open(from, user.uid);
     await session.sync();
   }
@@ -223,9 +205,10 @@ export function createAccount({
       const user = record.kind === 'leaving' ? null : await from.session(expected);
       if (mine !== turn) return;
       if (signedInUid(storage) !== (known?.uid ?? null)) await followOtherTabs();
+      // Another tab has just written this person down, so it is not mine to deny it, nor
+      // to write somebody else: the two tabs would go on correcting each other.
+      else if (expected && user?.uid !== expected) store.setState(signedOut);
       else if (user) await welcome(from, user);
-      // Another tab has just written this person down, so it is not mine to deny it.
-      else if (expected) store.setState(signedOut);
       else loginEnded();
     } catch (error) {
       if (mine === turn) couldNotLook(known, error);
@@ -281,31 +264,82 @@ export function createAccount({
         if (mine === turn) throw error;
         return null;
       });
-      if (!user || mine !== turn) return;
+      if (!user) return;
+      await refuseSecondPerson(from, user);
+      if (mine !== turn && signedInUid(storage) !== null) return;
       signedInAt = now();
       await welcome(from, user);
     });
     if (mine === turn && store.getState().status === 'checking') await look();
   }
 
+  /**
+   * A window forgotten in one tab may end after somebody came in through another. Firebase
+   * then has one person and this browser another, and nobody can tell who should be here.
+   */
+  async function refuseSecondPerson(from: Remote, user: RemoteUser): Promise<void> {
+    const uid = signedInUid(storage);
+    if (uid === null || uid === user.uid) return;
+    await from.signOut();
+    loginEnded();
+    throw new RemoteError('unknown');
+  }
+
+  /** The newcomer's answer: their own board takes the place of the one that is here. */
+  async function replaceBoard(): Promise<void> {
+    const { newcomer } = store.getState();
+    if (!newcomer) return;
+    await attempt(async () => welcome(remote ?? (await load()), newcomer, true));
+  }
+
+  /** The other answer: the board stays where it is, and the newcomer leaves. */
+  async function keepBoard(): Promise<void> {
+    if (!store.getState().newcomer) return;
+    store.setState(signedOut);
+    await endLogin();
+  }
+
   const hasUnsentChanges = (): boolean =>
     session?.isUnsent() ?? store.getState().status === 'signed-in';
 
+  /** Whether emptying this browser now would lose something for good. */
+  const wouldLose = (): boolean => hasUnsentChanges() || readLeftovers(storage).length > 0;
+
   async function signOut({ losingChanges = false } = {}): Promise<boolean> {
+    const { status, leaving } = store.getState();
     // The board of somebody without an account is only here: there is no leaving it.
-    if (store.getState().status === 'signed-out') return true;
-    store.setState({ problem: null });
-    if (session?.isUnsent()) await Promise.race([session.sendChanges(), wait(LAST_SYNC)]);
-    if (hasUnsentChanges() && !losingChanges) return false;
+    if (status === 'signed-out') return true;
+    if (leaving === 'sending' || leaving === 'deleting') return false;
+    const current = session;
+    store.setState({ problem: null, leaving: 'sending' });
+    if (current?.isUnsent()) await Promise.race([current.sendChanges(), wait(LAST_SYNC)]);
+    // They left meanwhile, in another tab. Whoever is here by now did not ask for this.
+    if (session !== current) return true;
+    if (wouldLose() && !losingChanges) {
+      store.setState({ leaving: 'asking' });
+      return false;
+    }
     forgetHere('leaving');
+    await endLogin();
+    return true;
+  }
+
+  /** For a browser that is already clean. If it fails, the next start ends the login. */
+  async function endLogin(): Promise<void> {
     const mine = turn;
     try {
       await (await load()).signOut();
       if (mine === turn) writeAccount(storage, 'nobody');
     } catch {
-      // This browser is already clean, and the next start ends the login.
+      // It says `leaving` in the storage, so nobody takes this person for signed in.
     }
-    return true;
+  }
+
+  async function askGoogle(from: Remote): Promise<void> {
+    // The next click, if this window is blocked, has to open it before all else.
+    signedInAt = Number.NEGATIVE_INFINITY;
+    await from.reauthenticate();
+    signedInAt = now();
   }
 
   /**
@@ -313,48 +347,38 @@ export function createAccount({
    * Asking later could find the window blocked, with the data gone and the login left.
    */
   async function deleteAccount(): Promise<void> {
+    const { leaving } = store.getState();
+    if (leaving === 'sending' || leaving === 'deleting') return;
     await attempt(async () => {
       const from = remote ?? (await load());
       if (!session) await look();
       const current = session;
       if (!current) throw new RemoteError(page.isOnline() ? 'unknown' : 'offline');
-      if (now() - signedInAt > RECENT_LOGIN) await from.reauthenticate();
-      signedInAt = now();
-      if (session !== current) return;
-      // A write still on its way would land after the deletion and bring data back.
-      await current.close();
-      await deleteEverything(from, current);
-      forgetHere('nobody');
+      store.setState({ leaving: 'deleting' });
+      try {
+        if (now() - signedInAt > RECENT_LOGIN) await askGoogle(from);
+        await finishDeleting(from, current);
+      } finally {
+        store.setState({ leaving: null });
+      }
     });
   }
 
-  async function deleteEverything(from: Remote, current: Session): Promise<void> {
-    const { uid } = current;
+  async function finishDeleting(from: Remote, current: Session): Promise<void> {
+    const isHere = () => session === current;
+    const ask = () => askGoogle(from);
     try {
-      await from.deleteDocuments(uid);
-      // If the login stays behind, what is here must not go up to it again.
-      current.accountWasEmptied();
-      await deleteLogin(from);
+      await deleteEverything({ remote: from, session: current, isHere, askGoogle: ask });
     } catch (error) {
+      if (isHere() && !isSignedOut(error)) {
+        session = open(from, current.uid);
+        store.setState({ sync: session.isUnsent() ? 'only-here' : 'idle' });
+      }
       // Already deleted on another device: only this browser is left to clean.
-      if (isSignedOut(error)) return;
-      session = open(from, uid);
-      store.setState({ sync: 'idle' });
-      throw error;
+      if (!isHere() || !isSignedOut(error)) throw error;
     }
-  }
-
-  async function deleteLogin(from: Remote): Promise<void> {
-    try {
-      await from.deleteLogin();
-    } catch (error) {
-      if (!(error instanceof RemoteError) || error.code !== 'needs-recent-login') throw error;
-      // The next click, if this window is blocked, has to open it before all else.
-      signedInAt = Number.NEGATIVE_INFINITY;
-      await from.reauthenticate();
-      signedInAt = now();
-      await from.deleteLogin();
-    }
+    // Whoever came in meanwhile did not ask to erase anything.
+    if (isHere()) forgetHere('nobody');
   }
 
   return {
@@ -372,11 +396,18 @@ export function createAccount({
       await load().catch(() => {});
     },
     signIn,
+    replaceBoard,
+    keepBoard,
     /**
-     * Empties this browser. False when something could not reach the account in time:
-     * nothing was erased then, and only `losingChanges` goes ahead without it.
+     * Empties this browser. False when something could not reach the account in time, or
+     * still waits to be added to the board: nothing was erased then, and only
+     * `losingChanges` goes ahead without it.
      */
     signOut,
+    /** The answer to `asking` when the person would rather stay. */
+    stay(): void {
+      if (store.getState().leaving === 'asking') store.setState({ leaving: null });
+    },
     deleteAccount,
     /** Whether signing out now could lose something the account does not have yet. */
     hasUnsentChanges,

@@ -8,7 +8,7 @@ const FRESH = 60_000;
 export interface ScheduleOptions {
   /** Never rejects. Answers whether it worked. */
   sync: (pull: boolean) => Promise<boolean>;
-  isUnsent: () => boolean;
+  hasNews: () => boolean;
   page: Page;
   /** Milliseconds from any starting point: only the difference matters. */
   now: () => number;
@@ -18,7 +18,7 @@ export interface ScheduleOptions {
  * Decides when to sync: a moment after a change, when the tab is hidden, shown again
  * or back online. There is no repeating timer: nobody pays for a board nobody sees.
  */
-export function createSchedule({ sync, isUnsent, page, now }: ScheduleOptions) {
+export function createSchedule({ sync, hasNews, page, now }: ScheduleOptions) {
   let quiet: ReturnType<typeof setTimeout> | undefined;
   let running: Promise<void> | null = null;
   let next: { pull: boolean } | null = null;
@@ -43,7 +43,7 @@ export function createSchedule({ sync, isUnsent, page, now }: ScheduleOptions) {
     return running;
   }
 
-  const sendChanges = () => (isUnsent() ? run(false) : Promise.resolve());
+  const sendChanges = () => (hasNews() ? run(false) : Promise.resolve());
 
   const stops = [
     page.on('hidden', () => void sendChanges()),

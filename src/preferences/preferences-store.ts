@@ -35,6 +35,23 @@ export function createPreferencesStore(storage: KeyValueStore, locale: string) {
     if (!unsaved) kept = next;
   }
 
+  /** Gives a refused change another chance, on top of what other tabs saved since. */
+  function retry(): void {
+    if (!unsaved) return;
+    const stored = readStored();
+    const held = store.getState();
+    const next = stored ? mergePreferences(kept, held, stored) : held;
+    save(next);
+    // Only for news: whoever listens would take it for one more change to send.
+    if (JSON.stringify(next) !== JSON.stringify(held)) store.setState(next, true);
+  }
+
+  /** This browser was emptied, and with it goes what it had refused to save. */
+  function startOver(): void {
+    unsaved = false;
+    store.setState(load(), true);
+  }
+
   return {
     defaults,
     getState: store.getState,
@@ -46,19 +63,12 @@ export function createPreferencesStore(storage: KeyValueStore, locale: string) {
     },
     /** The browser refused the last change, so it lasts until the tab closes. */
     isUnsaved: () => unsaved,
-    /** Gives a refused change another chance, on top of what other tabs saved since. */
-    retry(): void {
-      if (!unsaved) return;
-      const stored = readStored();
-      const held = store.getState();
-      const next = stored ? mergePreferences(kept, held, stored) : held;
-      save(next);
-      // Only for news: whoever listens would take it for one more change to send.
-      if (JSON.stringify(next) !== JSON.stringify(held)) store.setState(next, true);
-    },
+    retry,
+    /** Another tab saved, or the person signed out and nothing is stored any more. */
     reload(): void {
-      unsaved = false;
-      store.setState(load(), true);
+      if (unsaved && readStored()) retry();
+      else startOver();
     },
+    startOver,
   };
 }

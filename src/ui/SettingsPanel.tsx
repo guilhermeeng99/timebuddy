@@ -22,8 +22,15 @@ export function SettingsPanel() {
     account.prepare();
   }, [account]);
 
+  /** What was asked or went wrong is not waiting there the next time. */
+  const close = () => {
+    account.stay();
+    account.clearProblem();
+    view.setState({ panel: null });
+  };
+
   return (
-    <Dialog title={text.settings.title} onClose={() => view.setState({ panel: null })}>
+    <Dialog title={text.settings.title} onClose={close}>
       <Choice
         name="theme"
         label={text.settings.theme}

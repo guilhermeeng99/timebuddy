@@ -51,6 +51,10 @@ export const panelsEn = {
       idle: 'Your cities are saved in your account.',
       syncing: 'Saving…',
       offline: 'No connection. We will save when it comes back.',
+      'only-here':
+        'Your account was not fully deleted, and your cities may be only in this browser. Delete it again to finish, or change something to keep it.',
+      'no-room':
+        'This browser is not letting us save, so your last changes are not in your account either.',
       failed: 'We could not save to your account. Your cities are safe in this browser.',
     },
     signOut: 'Sign out',
@@ -58,13 +62,20 @@ export const panelsEn = {
     unsentTitle: 'Sign out without saving?',
     unsentBody:
       'Your last changes have not reached your account. If you sign out now, they are lost.',
+    unsentLeftovers: (cities: string[]) =>
+      `You have not added to your board: ${list(cities)}. If you sign out now, this is lost.`,
     unsentConfirm: 'Sign out anyway',
+    unsentNotice: 'You are still signed in: something here is not in your account yet.',
     working: 'One moment…',
     remove: 'Delete account',
     removeTitle: 'Delete your account?',
     removeBody:
       'This erases your cities and settings from your account and from this browser. It cannot be undone.',
     removeConfirm: 'Delete for good',
+    replaceTitle: 'Replace the cities in this browser?',
+    replaceBody: (email: string) =>
+      `They belong to another account and may not be saved anywhere else. If you go on as ${email}, they are erased from this browser.`,
+    replaceConfirm: 'Erase and go on',
     leftovers: (cities: string[]) =>
       cities.length === 1
         ? `${cities[0]} was only in this browser.`
@@ -79,6 +90,7 @@ export const panelsEn = {
       unauthorized: 'Google did not allow signing in from this address.',
       'needs-recent-login':
         'To delete the account, Google needs you to sign in again. Try once more.',
+      'no-room': 'This browser is not letting us save, so you cannot sign in here.',
       unknown: 'Something went wrong. Try again in a moment.',
     },
   },

@@ -49,6 +49,10 @@ export const panelsPtBR: PanelMessages = {
       idle: 'Suas cidades estão salvas na sua conta.',
       syncing: 'Salvando…',
       offline: 'Sem conexão. Salvamos quando ela voltar.',
+      'only-here':
+        'A exclusão da conta não terminou, e suas cidades podem estar só neste navegador. Exclua de novo para terminar, ou mude algo para continuar com ela.',
+      'no-room':
+        'Este navegador não está deixando salvar, então suas últimas mudanças também não estão na sua conta.',
       failed: 'Não deu para salvar na sua conta. Suas cidades estão seguras neste navegador.',
     },
     signOut: 'Sair',
@@ -56,13 +60,20 @@ export const panelsPtBR: PanelMessages = {
     unsentTitle: 'Sair sem salvar?',
     unsentBody:
       'Suas últimas mudanças ainda não chegaram à sua conta. Se você sair agora, elas se perdem.',
+    unsentLeftovers: (cities) =>
+      `Você ainda não adicionou ao quadro: ${list(cities)}. Se você sair agora, isso se perde.`,
     unsentConfirm: 'Sair mesmo assim',
+    unsentNotice: 'Você ainda não saiu: algo daqui não está na sua conta.',
     working: 'Um momento…',
     remove: 'Excluir conta',
     removeTitle: 'Excluir sua conta?',
     removeBody:
       'Isso apaga suas cidades e seus ajustes da sua conta e deste navegador. Não dá para desfazer.',
     removeConfirm: 'Excluir de vez',
+    replaceTitle: 'Trocar as cidades deste navegador?',
+    replaceBody: (email) =>
+      `Elas são de outra conta e podem não estar salvas em outro lugar. Se você continuar como ${email}, elas são apagadas deste navegador.`,
+    replaceConfirm: 'Apagar e continuar',
     leftovers: (cities) =>
       cities.length === 1
         ? `${cities[0]} estava só neste navegador.`
@@ -77,6 +88,7 @@ export const panelsPtBR: PanelMessages = {
       unauthorized: 'O Google não permitiu entrar a partir deste endereço.',
       'needs-recent-login':
         'Para excluir a conta, o Google precisa que você entre de novo. Tente mais uma vez.',
+      'no-room': 'Este navegador não está deixando salvar, então não dá para entrar por aqui.',
       unknown: 'Algo deu errado. Tente de novo daqui a pouco.',
     },
   },

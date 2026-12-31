@@ -19,6 +19,8 @@ export function mergeBoards(base: Board, mine: Board, theirs: Board): Board {
   const all = new Map(allCities(theirs).map((city) => [city.key, city]));
   for (const city of allCities(mine)) {
     const old = allCities(base).find(({ key }) => key === city.key);
+    // Added on both sides, and only there somebody gave it a name.
+    if (!old && !city.nickname && all.has(city.key)) continue;
     if (!old || JSON.stringify(old) !== JSON.stringify(city)) all.set(city.key, city);
   }
 
@@ -58,4 +60,19 @@ function mergeOrder(base: Board, mine: Board, theirs: Board): string[] {
 export function citiesOnlyIn(mine: Board, theirs: Board): SavedCity[] {
   const there = new Set(keysOf(allCities(theirs)));
   return allCities(mine).filter(({ key }) => !there.has(key));
+}
+
+interface Boards extends Record<'mine' | 'theirs' | 'joined', Board> {
+  base: Board | null;
+}
+
+/**
+ * Cities that nobody removed and that are not on the joined board: either they did not
+ * fit, or the account never had them.
+ */
+export function leftOut({ base, mine, theirs, joined }: Boards): SavedCity[] {
+  const removed = base ? [...citiesOnlyIn(base, mine), ...citiesOnlyIn(base, theirs)] : [];
+  const lost = new Map([...allCities(theirs), ...allCities(mine)].map((city) => [city.key, city]));
+  for (const { key } of [...allCities(joined), ...removed]) lost.delete(key);
+  return [...lost.values()];
 }

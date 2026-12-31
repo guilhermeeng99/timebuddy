@@ -29,13 +29,13 @@ import { asFields, type Fields } from '../storage/storage';
 import { asRemoteError, wasBeaten } from './firebase-errors';
 import {
   type NewDocument,
+  nextDocument,
   type OldDocument,
   type Remote,
   type RemoteDocument,
   RemoteError,
   type RemoteUser,
   readWrites,
-  rememberWrite,
   type Write,
   type WriteAnswer,
 } from './remote';
@@ -169,7 +169,13 @@ function createLogin(auth: Auth) {
       tidy(async () => {
         await current().getIdToken(true);
       }),
-    deleteLogin: () => tidy(() => deleteUser(current())),
+    deleteLogin: (uid: string) =>
+      tidy(async () => {
+        const user = current();
+        // Another tab may have let somebody else in since, and theirs is not to be deleted.
+        if (user.uid !== uid) throw new RemoteError('unknown');
+        await deleteUser(user);
+      }),
   };
 }
 
@@ -185,18 +191,14 @@ function createDocuments(db: Firestore) {
   const read = async (uid: string, name: NewDocument) =>
     asRemoteDocument(await getDoc(settings(uid, name)));
 
-  async function write(
-    uid: string,
-    name: NewDocument,
-    { version, value, id }: Write,
-  ): Promise<WriteAnswer> {
+  async function send(uid: string, name: NewDocument, write: Write): Promise<WriteAnswer> {
     const place = settings(uid, name);
     const attempt = runTransaction<WriteAnswer>(
       db,
       async (transaction) => {
         const found = asRemoteDocument(await transaction.get(place));
-        if ((found?.version ?? 0) !== version) return { saved: false, found };
-        const next = { version: version + 1, value, writes: rememberWrite(found, id) };
+        if ((found?.version ?? 0) !== write.version) return { saved: false, found };
+        const next = nextDocument(found, write);
         transaction.set(place, { ...next, updatedAt: serverTimestamp() });
         return { saved: true, version: next.version };
       },
@@ -222,7 +224,7 @@ function createDocuments(db: Firestore) {
   return {
     read: (uid: string, name: NewDocument) => within(PATIENCE, read(uid, name)),
     readOld: (uid: string, name: OldDocument) => within(PATIENCE, readOld(uid, name)),
-    write: (...sent: Parameters<typeof write>) => within(PATIENCE, write(...sent)),
+    write: (...sent: Parameters<typeof send>) => within(PATIENCE, send(...sent)),
     deleteDocuments: (uid: string) => within(PATIENCE, deleteDocuments(uid)),
   };
 }

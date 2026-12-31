@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { addCity } from '../board/board';
+import { addCity, removeCity } from '../board/board';
 import { KEYS } from '../storage/storage';
 import { board, city, createBrowser, createGate, settle } from './fixtures/browser';
-import { ana, createCloud } from './fixtures/memory-cloud';
+import { ana, bruno, createCloud } from './fixtures/memory-cloud';
+import { RemoteError } from './remote';
 
 beforeEach(() => void vi.useFakeTimers());
 afterEach(() => void vi.useRealTimers());
@@ -66,7 +67,9 @@ describe('deleting the account', () => {
     tab.wire.recentLogin = false;
     tab.wire.log.length = 0;
     await tab.account.deleteAccount();
-    expect(tab.wire.log).toEqual(['delete-documents', 'delete-login', 'window', 'delete-login']);
+    const deleting = ['delete-documents', 'delete-login'];
+    // The documents go once more: another device may have sent its copy meanwhile.
+    expect(tab.wire.log).toEqual([...deleting, 'window', ...deleting]);
     expect(cloud.logins.has('ana')).toBe(false);
     expect(tab.state().status).toBe('signed-out');
   });
@@ -105,9 +108,14 @@ describe('deleting the account', () => {
     const { cloud, tab } = await signedIn();
     tab.wire.offline = true;
     await tab.account.deleteAccount();
-    expect(tab.state()).toMatchObject({ status: 'signed-in', problem: 'offline', sync: 'idle' });
+    // The answer may be the only thing that got lost, so it cannot say that all is well.
+    expect(tab.state()).toMatchObject({ problem: 'offline', sync: 'only-here', leaving: null });
     expect(cloud.logins.has('ana')).toBe(true);
     expect(documentsOfAna(cloud)).toHaveLength(5);
+    tab.wire.offline = false;
+    await tab.is('online');
+    expect(tab.state()).toMatchObject({ status: 'signed-in', sync: 'idle' });
+    expect(tab.account.hasUnsentChanges()).toBe(false);
   });
 
   it('never leaves the data behind a login that is gone', async () => {
@@ -221,4 +229,198 @@ describe('deleting the account', () => {
     expect(tab.state()).toMatchObject({ status: 'signed-out', problem: null });
     expect(tab.cities()).toEqual(['sao-paulo']);
   });
+});
+
+describe('a deletion that stops halfway', () => {
+  /** The documents are gone, the login is not, and the board is only here. */
+  async function halfway() {
+    const all = await signedIn();
+    all.tab.wire.onRequest = (request) => {
+      if (request === 'delete-login') throw new RemoteError('offline');
+    };
+    await all.tab.account.deleteAccount();
+    all.tab.wire.onRequest = null;
+    return all;
+  }
+
+  it('says that the board is only here, and asks before signing out', async () => {
+    const { tab } = await halfway();
+    expect(tab.state()).toMatchObject({ sync: 'only-here', problem: 'offline' });
+    expect(await tab.account.signOut()).toBe(false);
+    expect(tab.cities()).toEqual(['lisbon', 'london']);
+  });
+
+  it('loses no city to another device that sends what it has', async () => {
+    const { cloud, tab } = await signedIn();
+    const phone = createBrowser().openTab(cloud);
+    await phone.account.signIn();
+    tab.board.change((b) => removeCity(addCity(b, city('tokyo')), 'london'));
+    await settle();
+    tab.wire.onRequest = (request) => {
+      if (request === 'delete-login') throw new RemoteError('offline');
+    };
+    await tab.account.deleteAccount();
+    tab.wire.onRequest = null;
+    // The phone was behind, and finds an account that it has to fill again.
+    await phone.is('online');
+    expect(cloud.get('ana', 'board-web')).toMatchObject({ value: board('lisbon', 'london') });
+    await tab.is('online');
+    expect(tab.cities()).toContain('tokyo');
+    expect(tab.state().sync).toBe('idle');
+    await phone.is('online');
+    expect(phone.cities()?.toSorted()).toEqual(['lisbon', 'london', 'tokyo']);
+  });
+
+  it('is noticed here when another device finishes it', async () => {
+    const { cloud, tab } = await halfway();
+    cloud.logins.delete('ana');
+    await tab.is('online');
+    expect(tab.state().status).toBe('signed-out');
+    expect(tab.cities()).toEqual(['lisbon', 'london']);
+  });
+
+  it('sends nothing by itself when only the answer got lost', async () => {
+    const { cloud, tab } = await signedIn();
+    tab.wire.onAnswer = (request) => {
+      if (request === 'delete-documents') throw new RemoteError('offline');
+    };
+    await tab.account.deleteAccount();
+    tab.wire.onAnswer = null;
+    expect(tab.state().problem).toBe('offline');
+    await tab.is('online');
+    await settle();
+    expect(documentsOfAna(cloud)).toEqual([]);
+    expect(tab.state().sync).toBe('only-here');
+  });
+
+  it('is not mistaken for the account of before when it is filled again', async () => {
+    const { cloud, tab } = await signedIn();
+    const phone = createBrowser().openTab(cloud);
+    await phone.account.signIn();
+    tab.wire.onRequest = (request) => {
+      if (request === 'delete-login') throw new RemoteError('offline');
+    };
+    await tab.account.deleteAccount();
+    tab.wire.onRequest = null;
+    tab.board.change((b) => addCity(b, city('tokyo')));
+    await settle();
+    await phone.is('online');
+    expect(phone.cities()).toContain('tokyo');
+    phone.board.change((b) => addCity(b, city('paris')));
+    await settle();
+    await tab.is('online');
+    expect(tab.cities()?.toSorted()).toEqual(['lisbon', 'london', 'paris', 'tokyo']);
+  });
+});
+
+describe('somebody who leaves while the account is being deleted', () => {
+  it.each(['delete-documents', 'delete-login'])('is not followed after %s', async (step) => {
+    const { cloud, browser, tab } = await signedIn();
+    const other = browser.openTab(cloud, { user: ana });
+    await other.account.start();
+    const gate = createGate();
+    tab.wire.onRequest = (request) => (request === step ? gate.closed : undefined);
+    const deleting = tab.account.deleteAccount();
+    await vi.advanceTimersByTimeAsync(100);
+    // The same tab does not let go halfway.
+    expect(tab.state().leaving).toBe('deleting');
+    expect(await tab.account.signOut({ losingChanges: true })).toBe(false);
+    await other.account.signOut({ losingChanges: true });
+    other.wire.window = bruno;
+    await other.account.signIn();
+    await vi.advanceTimersByTimeAsync(100);
+    // Firebase has one person for all the tabs.
+    tab.wire.user = bruno;
+    gate.open();
+    await deleting;
+    await settle();
+    expect(cloud.logins.has('bruno')).toBe(true);
+    expect(cloud.get('bruno', 'board-web')).not.toBeNull();
+    expect(other.state()).toMatchObject({ status: 'signed-in', user: { name: 'Bruno' } });
+    expect(other.cities()).toEqual(['tokyo']);
+    // And the button of this tab still works.
+    tab.wire.onRequest = null;
+    tab.wire.window = bruno;
+    await tab.account.signIn();
+    expect(tab.state()).toMatchObject({ status: 'signed-in', user: { name: 'Bruno' } });
+  });
+
+  it('may have somebody else here by the time the last answer comes', async () => {
+    const { browser, cloud, tab } = await signedIn();
+    const other = browser.openTab(cloud, { user: ana });
+    await other.account.start();
+    const gate = createGate();
+    tab.wire.onAnswer = (request) => (request === 'delete-login' ? gate.closed : undefined);
+    const deleting = tab.account.deleteAccount();
+    await vi.advanceTimersByTimeAsync(100);
+    await other.account.signOut({ losingChanges: true });
+    other.wire.window = bruno;
+    await other.account.signIn();
+    gate.open();
+    await deleting;
+    await settle();
+    expect(cloud.logins.has('ana')).toBe(false);
+    expect(other.state()).toMatchObject({ status: 'signed-in', user: { name: 'Bruno' } });
+    expect(other.cities()).toEqual(['tokyo']);
+  });
+
+  it('keeps the login when they come back before it was removed', async () => {
+    const { browser, cloud, tab } = await signedIn();
+    const other = browser.openTab(cloud, { user: ana });
+    await other.account.start();
+    const gate = createGate();
+    tab.wire.onRequest = (request) => (request === 'delete-documents' ? gate.closed : undefined);
+    const deleting = tab.account.deleteAccount();
+    await vi.advanceTimersByTimeAsync(100);
+    await other.account.signOut({ losingChanges: true });
+    await other.account.signIn();
+    gate.open();
+    await deleting;
+    expect(cloud.logins.has('ana')).toBe(true);
+    expect(other.state()).toMatchObject({ status: 'signed-in', user: { name: 'Ana' } });
+  });
+
+  it('is told that nothing was deleted, and can sign in again', async () => {
+    const { cloud, browser, tab } = await signedIn();
+    const other = browser.openTab(cloud, { user: ana });
+    await other.account.start();
+    const gate = createGate();
+    tab.wire.onWindow = () => gate.closed;
+    const deleting = tab.account.deleteAccount();
+    await other.account.signOut();
+    await vi.advanceTimersByTimeAsync(100);
+    gate.open();
+    await deleting;
+    expect(tab.state()).toMatchObject({ status: 'signed-out', problem: 'needs-recent-login' });
+    expect(documentsOfAna(cloud)).toHaveLength(5);
+    await tab.account.signIn();
+    expect(tab.state()).toMatchObject({ status: 'signed-in', user: { name: 'Ana' } });
+    expect(tab.cities()).toEqual(['lisbon', 'london']);
+  });
+});
+
+it('removes what another device sent while Google was asking again', async () => {
+  const { cloud, tab } = await signedIn();
+  const phone = createBrowser().openTab(cloud);
+  await phone.account.signIn();
+  tab.wire.window = ana;
+  await tab.account.deleteAccount();
+  // Once more from the start, now with Google asking in the middle.
+  cloud.logins.add('ana');
+  await tab.account.signIn();
+  tab.board.change((b) => addCity(b, city('paris')));
+  await settle();
+  tab.wire.recentLogin = false;
+  const gate = createGate();
+  tab.wire.onWindow = () => gate.closed;
+  const deleting = tab.account.deleteAccount();
+  await vi.advanceTimersByTimeAsync(100);
+  phone.wire.user = ana;
+  phone.board.change((b) => addCity(b, city('sydney')));
+  await settle();
+  expect(documentsOfAna(cloud)).not.toEqual([]);
+  gate.open();
+  await deleting;
+  expect(documentsOfAna(cloud)).toEqual([]);
+  expect(cloud.logins.has('ana')).toBe(false);
 });
