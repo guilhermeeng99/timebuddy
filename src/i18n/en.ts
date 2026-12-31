@@ -46,7 +46,8 @@ export const en = {
     works: (time: string, home: string) => `At ${time} in ${home}, everyone can talk.`,
     fails: (time: string, home: string, cities: string[]) =>
       `At ${time} in ${home}, it is off hours for ${list(cities)}.`,
-    moreCities: (count: number) => `${count} more`,
+    // The space does not break, or the number would be alone on a line.
+    moreCities: (count: number) => `${count}\u00a0more`,
     /** Lines whose zone nobody knows, so the sentence cannot speak for them. */
     without: (cities: string[]) => `Not counting ${list(cities)}.`,
   },

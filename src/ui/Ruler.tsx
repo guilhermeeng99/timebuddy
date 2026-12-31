@@ -86,6 +86,11 @@ function Handle({ day }: { day: Span }) {
   const instant = useInstant();
   const chosen = useChosen();
   const time = formatClock(zones.localAt(gridZone, instant), clock);
+  const at = place(instant, day);
+  // A chosen hour is written in it, and has to fit inside the day. The dot is small, and
+  // touches its line even at midnight. The column of the names would cut it at the start,
+  // and at the end it would make the board scroll.
+  const [before, after] = chosen === null ? ['9px', '3px'] : ['29px', '29px'];
 
   const move = (event: KeyboardEvent) => {
     if (event.key === 'Escape') return moment.choose(null);
@@ -109,7 +114,7 @@ function Handle({ day }: { day: Span }) {
       aria-valuenow={Math.round((instant - day.from) / MINUTE)}
       aria-valuetext={chosen === null ? `${text.board.now}, ${time}` : time}
       className={`board-handle ${chosen === null ? 'board-handle-now' : 'board-handle-chosen'}`}
-      style={{ left: `clamp(29px, ${place(instant, day)}, calc(100% - 29px))` }}
+      style={{ left: `clamp(${before}, ${at}, calc(100% - ${after}))` }}
       onKeyDown={move}
     >
       <span>{chosen !== null && time}</span>

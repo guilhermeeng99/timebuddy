@@ -41,7 +41,7 @@ export const ptBR: Messages = {
     works: (time, home) => `${capitalized(atTime(time))} ${inCity(home)}, dá para falar com todos.`,
     fails: (time, home, cities) =>
       `${capitalized(atTime(time))} ${inCity(home)}, fora do expediente: ${list(cities)}.`,
-    moreCities: (count) => `mais ${count}`,
+    moreCities: (count) => `mais\u00a0${count}`,
     without: (cities) => `Sem contar ${list(cities)}.`,
   },
 
