@@ -1,10 +1,11 @@
 import { type SavedCity, savedName } from '../board/board';
+import { text } from '../text/app';
 import { formatClock } from '../time/format';
 import { zones } from '../time/zone-table';
 import type { Resolution } from '../time/zones';
 import { focusLater } from './focus-later';
 import { HANDLE_ID } from './Ruler';
-import { useLanguage, usePreferences, useServices, useText } from './services';
+import { usePreferences, useServices } from './services';
 import type { Notice } from './view';
 
 const MINUTES_IN_DAY = 24 * 60;
@@ -17,11 +18,9 @@ type Describe = (city: SavedCity, resolved: Resolution, shown?: number) => Notic
  */
 export function useClockChangeNotice(): Describe {
   const { moment } = useServices();
-  const text = useText();
-  const language = useLanguage();
   const { clock } = usePreferences();
   return (city, { utcInstant, later, skippedMinutes }, shown = utcInstant) => {
-    const name = savedName(city, language);
+    const name = savedName(city);
     const timeAt = (instant: number) => formatClock(zones.localAt(city.zoneId, instant), clock);
     if (later !== null) {
       const run = () => {

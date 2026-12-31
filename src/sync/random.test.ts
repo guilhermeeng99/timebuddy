@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { addCity, moveCity, removeCity, renameCity } from '../board/board';
+import { addCity, arrange, removeCity, renameCity } from '../board/board';
 import { board, city, createBrowser, settle, type Tab } from './fixtures/browser';
 import { ana, createCloud } from './fixtures/memory-cloud';
 
@@ -19,8 +19,11 @@ function dice(seed: number) {
   return { roll, pick: <T>(list: T[]): T => list[Math.floor(roll() * list.length)] as T };
 }
 
-/** Two devices with two tabs each do things at random, on a terrible connection. */
-async function play(seed: number) {
+/**
+ * Two devices with two tabs each do things at random, on a terrible connection. `places` is
+ * where a line may be dropped: at 0 it becomes home.
+ */
+async function play(seed: number, places: number[]) {
   const { roll, pick } = dice(seed);
   const cloud = createCloud();
   cloud.put('ana', 'board-web', { version: 1, value: board('sao-paulo', ...FIRST) });
@@ -47,7 +50,11 @@ async function play(seed: number) {
       log.push(`remove ${some}`);
       tab.board.change((b) => removeCity(b, some));
     },
-    (_tabs, tab, some) => tab.board.change((b) => moveCity(b, some, 0)),
+    (_tabs, tab, some) => {
+      const place = pick(places);
+      log.push(`move ${some} to ${place}`);
+      tab.board.change((b) => arrange(b, some, place));
+    },
     (_tabs, tab, some) => tab.board.change((b) => renameCity(b, some, `name ${log.length}`)),
     (tabs) => {
       const isLost = roll() < 0.5;
@@ -85,9 +92,18 @@ async function play(seed: number) {
 
 it('no city is lost or comes back, whatever two devices do', async () => {
   for (let seed = 1; seed <= 300; seed++) {
-    const { boards, expected, log } = await play(seed);
+    const { boards, expected, log } = await play(seed, [1]);
     expect(boards[0]?.toSorted(), log).toEqual(expected);
     for (const other of boards) expect(other, log).toEqual(boards[0]);
   }
   // Takes a second. On a busy machine it has gone over the usual limit of five.
+}, 60_000);
+
+it('no city is lost when home changes too', async () => {
+  for (let seed = 1; seed <= 300; seed++) {
+    const { boards, expected, log } = await play(seed, [0, 0, 1, 2, 9]);
+    // One removed here may stay, because it became home there: see mergeBoards.
+    for (const code of expected) expect(boards[0], log).toContain(code);
+    for (const other of boards) expect(other, log).toEqual(boards[0]);
+  }
 }, 60_000);

@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { LISBON, NEW_YORK, openApp, SAO_PAULO } from './board';
 import { expect, test } from './open-page';
 
-test.use({ locale: 'pt-BR', timezoneId: 'America/Sao_Paulo' });
+test.use({ locale: 'en-GB', timezoneId: 'America/Sao_Paulo' });
 
 const MINUTE = 60_000;
 

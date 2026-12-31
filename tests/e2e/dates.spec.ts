@@ -1,6 +1,7 @@
 import {
   ask,
   box,
+  cityButton,
   clockOf,
   LISBON,
   LONDON,
@@ -16,124 +17,124 @@ import {
 } from './board';
 import { expect, test } from './open-page';
 
-test.use({ locale: 'pt-BR', timezoneId: 'America/Sao_Paulo' });
+test.use({ locale: 'en-GB', timezoneId: 'America/Sao_Paulo' });
 
 test.describe('a clock change', () => {
   test('is counted on the home calendar', async ({ page }) => {
     // New York changes at 07:00Z on 14 March 2027, which is already the 14th in Tokyo.
     await openApp(page, { cities: [TOKYO, NEW_YORK], now: '2027-03-13T13:00:00Z' });
-    await expect(row(page, 'Nova York')).toContainText('o relógio muda amanhã');
+    await expect(row(page, 'New York')).toContainText('clock changes tomorrow');
   });
 
   test('does not take the hour away from the days around it', async ({ page }) => {
     await openApp(page, { cities: [LONDON, LISBON], now: '2027-03-27T01:30:00Z' });
-    const next = page.getByRole('button', { name: 'Próximo dia' });
+    const next = page.getByRole('button', { name: 'Next day' });
     await next.click();
-    await expect(clockOf(page, 'Londres')).toHaveText('02:30');
-    await expect(page.getByText('o relógio de Londres pula a 01:30')).toBeVisible();
+    await expect(clockOf(page, 'London')).toHaveText('02:30');
+    await expect(page.getByText('The clock in London jumps over 01:30')).toBeVisible();
     await next.click();
-    await expect(clockOf(page, 'Londres')).toHaveText('01:30');
+    await expect(clockOf(page, 'London')).toHaveText('01:30');
   });
 
   test('at midnight does not skip the date that was asked for', async ({ page }) => {
     const nuuk = line('nuuk', 'America/Nuuk', 'Nuuk');
     // 23:30 on the 26th there. On the 27th the clock goes from 23:00 to midnight.
     await openApp(page, { cities: [nuuk, LISBON], now: '2027-03-27T01:30:00Z' });
-    await page.getByRole('button', { name: 'Próximo dia' }).click();
-    await expect(page.getByText(/^sáb, 27 de mar$/)).toBeVisible();
-    await expect(page.getByText('o relógio de Nuuk pula as 23:30')).toBeVisible();
+    await page.getByRole('button', { name: 'Next day' }).click();
+    await expect(page.getByText(/^Sat 27 Mar$/)).toBeVisible();
+    await expect(page.getByText('The clock in Nuuk jumps over 23:30')).toBeVisible();
   });
 
   test('takes the hour of the city that is home now', async ({ page }) => {
     await openApp(page, { cities: [LONDON, TOKYO], now: '2027-03-27T01:30:00Z' });
-    const next = page.getByRole('button', { name: 'Próximo dia' });
+    const next = page.getByRole('button', { name: 'Next day' });
     await next.click();
-    await expect(clockOf(page, 'Londres')).toHaveText('02:30');
-    await page.getByRole('button', { name: 'Tóquio: detalhes' }).click();
-    await page.getByRole('button', { name: 'Usar como minha cidade' }).click();
-    await expect(clockOf(page, 'Tóquio')).toHaveText('10:30');
+    await expect(clockOf(page, 'London')).toHaveText('02:30');
+    await cityButton(page, 'Tokyo').click();
+    await page.getByRole('button', { name: 'Make it my city' }).click();
+    await expect(clockOf(page, 'Tokyo')).toHaveText('10:30');
     await next.click();
     // Not 01:30, which is what London was missing.
-    await expect(clockOf(page, 'Tóquio')).toHaveText('10:30');
+    await expect(clockOf(page, 'Tokyo')).toHaveText('10:30');
   });
 
   test('is told from the date on the screen, and not from today', async ({ page }) => {
     await openApp(page, { cities: [LONDON, NEW_YORK], now: '2026-10-24T10:00:00Z' });
-    const london = row(page, 'Londres');
-    await expect(london).toContainText('o relógio muda amanhã');
-    await page.getByRole('button', { name: 'Próximo dia' }).click();
-    await expect(london).toContainText('o relógio muda neste dia');
+    const london = row(page, 'London');
+    await expect(london).toContainText('clock changes tomorrow');
+    await page.getByRole('button', { name: 'Next day' }).click();
+    await expect(london).toContainText('clock changes on this day');
     await ask(page, '15/6/2027 12h');
-    await expect(clockOf(page, 'Londres')).toHaveText('12:00');
-    await expect(london).not.toContainText('o relógio');
+    await expect(clockOf(page, 'London')).toHaveText('12:00');
+    await expect(london).not.toContainText('clock');
     await ask(page, '20/10/2026 12h');
-    await expect(london).toContainText('o relógio muda em 25 de out');
+    await expect(london).toContainText('clock changes on 25 Oct');
     await ask(page, '20/3/2027 12h');
-    await expect(london).toContainText('o relógio muda em 28 de mar de 2027');
+    await expect(london).toContainText('clock changes on 28 Mar 2027');
   });
 
   test('is named by the date it has in that city, as in its panel', async ({ page }) => {
     // 01:00Z on 28 March 2027: Sunday the 28th in London, and still the 27th in São Paulo.
     await openApp(page, { cities: [SAO_PAULO, LONDON], now: '2027-02-10T13:00:00Z' });
-    const london = row(page, 'Londres');
+    const london = row(page, 'London');
     await ask(page, '27/3/2027 12h');
-    await expect(clockOf(page, 'Londres')).toHaveText('15:00');
-    await expect(london).toContainText('o relógio muda em 28 de mar');
-    await page.getByRole('button', { name: 'Londres: detalhes' }).click();
-    await expect(page.getByRole('dialog')).toContainText('28 de mar: adianta 1h');
+    await expect(clockOf(page, 'London')).toHaveText('15:00');
+    await expect(london).toContainText('clock changes on 28 Mar');
+    await cityButton(page, 'London').click();
+    await expect(page.getByRole('dialog')).toContainText('28 Mar: forward 1h');
     await page.keyboard.press('Escape');
     await ask(page, '28/3/2027 12h');
-    await expect(london).toContainText('o relógio muda neste dia');
+    await expect(london).toContainText('clock changes on this day');
     await ask(page, '29/3/2027 12h');
-    await expect(clockOf(page, 'Londres')).toHaveText('16:00');
-    await expect(london).not.toContainText('o relógio');
+    await expect(clockOf(page, 'London')).toHaveText('16:00');
+    await expect(london).not.toContainText('clock');
   });
 
   test('that comes tonight is counted from here, whatever the date there', async ({ page }) => {
     await openApp(page, { cities: [SAO_PAULO, LONDON], now: '2027-03-28T00:30:00Z' });
-    await expect(row(page, 'Londres')).toContainText('o relógio muda hoje');
+    await expect(row(page, 'London')).toContainText('clock changes today');
   });
 
   test('has happened once the hour on the screen is past it', async ({ page }) => {
     await openApp(page, { cities: [LONDON, LISBON], now: '2026-10-25T00:30:00Z' });
-    await expect(row(page, 'Londres')).toContainText('o relógio muda hoje');
+    await expect(row(page, 'London')).toContainText('clock changes today');
     await ask(page, '15h');
-    await expect(row(page, 'Londres')).toContainText('o relógio mudou hoje');
+    await expect(row(page, 'London')).toContainText('clock changed today');
   });
 
   test('is not talked about after the screen left that hour', async ({ page }) => {
     await openApp(page, { cities: [LONDON, LISBON], now: '2027-03-27T01:30:00Z' });
-    const next = page.getByRole('button', { name: 'Próximo dia' });
+    const next = page.getByRole('button', { name: 'Next day' });
     await next.click();
-    await expect(notice(page)).toContainText('o relógio de Londres pula a 01:30');
+    await expect(notice(page)).toContainText('The clock in London jumps over 01:30');
     await next.click();
     await expect(notice(page)).toBeEmpty();
     await ask(page, '31/10/2027 1h30');
-    await expect(notice(page)).toContainText('01:30 acontece duas vezes em Londres');
-    await page.getByRole('button', { name: 'Voltar para agora' }).click();
+    await expect(notice(page)).toContainText('01:30 happens twice in London');
+    await page.getByRole('button', { name: 'Back to now' }).click();
     await expect(notice(page)).toBeEmpty();
   });
 
   test('does not take away the way back from something else', async ({ page }) => {
     await openApp(page, { cities: [LONDON, LISBON] });
-    await page.getByRole('button', { name: 'Lisboa: detalhes' }).click();
-    await page.getByRole('button', { name: 'Remover do quadro' }).click();
-    await page.getByRole('button', { name: 'Próximo dia' }).click();
-    await expect(page.getByRole('button', { name: 'Desfazer' })).toBeVisible();
-    await ask(page, '15h em Tóquio');
-    await expect(clockOf(page, 'Tóquio')).toHaveText('15:00');
-    await expect(page.getByRole('button', { name: 'Desfazer' })).toBeVisible();
+    await cityButton(page, 'Lisbon').click();
+    await page.getByRole('button', { name: 'Remove from the board' }).click();
+    await page.getByRole('button', { name: 'Next day' }).click();
+    await expect(page.getByRole('button', { name: 'Undo' })).toBeVisible();
+    await ask(page, '15h in Tokyo');
+    await expect(clockOf(page, 'Tokyo')).toHaveText('15:00');
+    await expect(page.getByRole('button', { name: 'Undo' })).toBeVisible();
   });
 });
 
-test.describe('in English, a clock change', () => {
-  test.use({ locale: 'en-GB' });
+test.describe('in the English of Chicago, a clock change', () => {
+  test.use({ locale: 'en-US' });
   test('on another date is named by its own', async ({ page }) => {
     await openApp(page, { cities: [LONDON, LISBON], now: '2026-10-20T10:00:00Z' });
     await expect(row(page, 'London')).toContainText('clock changes in 5 days');
-    await ask(page, '21/10/2026 12:00');
-    await expect(row(page, 'London')).toContainText('clock changes on 25 Oct');
-    await ask(page, '25/10/2026 12:00');
+    await ask(page, '10/21/2026 12:00');
+    await expect(row(page, 'London')).toContainText('clock changes on Oct 25');
+    await ask(page, '10/25/2026 12:00');
     await expect(row(page, 'London')).toContainText('clock changes on this day');
   });
 });
@@ -142,27 +143,28 @@ test.describe('dates', () => {
   test('in another year say which one', async ({ page }) => {
     await openApp(page, { cities: [SAO_PAULO, LISBON] });
     await box(page).fill('29/12 15h');
-    await expect(page.getByRole('option')).toContainText('29 de dez de 2027');
+    await expect(page.getByRole('option')).toContainText('29 Dec 2027');
     await box(page).press('Enter');
     const date = page.locator('fieldset [aria-live]');
-    await expect(date).toHaveText('qua, 29 de dez de 2027');
-    // Whole, and not cut with an ellipsis.
-    expect(await date.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
-    await page.getByRole('button', { name: 'Compartilhar' }).click();
-    await expect(page.getByText('São Paulo: 15:00 (qua, 29 de dez de 2027)')).toBeVisible();
+    await expect(date).toHaveText('Wed, 29 Dec 2027');
+    // Whole, and not cut with an ellipsis. Measured on the words, and not on what holds them.
+    const words = date.getByText('Wed, 29 Dec 2027');
+    expect(await words.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
+    await page.getByRole('button', { name: 'Share' }).click();
+    await expect(page.getByText('São Paulo: 15:00 (Wed, 29 Dec 2027)')).toBeVisible();
   });
 
   test('two days away are named, not called tomorrow', async ({ page }) => {
     const pago = line('pago-pago', 'Pacific/Pago_Pago', 'Pago Pago');
     const kiritimati = line('kiritimati', 'Pacific/Kiritimati', 'Kiritimati');
     await openApp(page, { cities: [pago, kiritimati], now: '2026-12-31T10:30:00Z' });
-    await expect(row(page, 'Kiritimati').locator('.board-label')).toContainText('1 de jan');
+    await expect(row(page, 'Kiritimati').locator('.board-label')).toContainText('1 Jan');
   });
 
   test('keep their last letter when midnight is near the end of the day', async ({ page }) => {
     const madrid = line('madrid', 'Europe/Madrid', 'Madrid');
     await openApp(page, { cities: [LISBON, madrid] });
-    const track = row(page, 'Madri').locator('.board-track');
+    const track = row(page, 'Madrid').locator('.board-track');
     const cut = await track.evaluate((node) => {
       const date = node.querySelector('.board-midnight span')?.getBoundingClientRect();
       const { left, right } = node.getBoundingClientRect();
@@ -174,8 +176,8 @@ test.describe('dates', () => {
   test('typed on a keyboard show which part is being changed', async ({ page }) => {
     test.skip(test.info().project.name === 'phone', 'a phone opens its own picker');
     await openApp(page, { cities: [SAO_PAULO, LISBON] });
-    const field = page.getByLabel('Escolher uma data');
-    await page.getByRole('button', { name: 'Dia anterior' }).focus();
+    const field = page.getByLabel('Pick a date');
+    await page.getByRole('button', { name: 'Previous day' }).focus();
     await expect(field).toHaveCSS('opacity', '0');
     await page.keyboard.press('Tab');
     await expect(field).toHaveCSS('opacity', '1');
@@ -185,10 +187,10 @@ test.describe('dates', () => {
 
   test('change and keep the time to the minute, up to the last one', async ({ page }) => {
     await openApp(page, { cities: [SAO_PAULO, LISBON], now: '2026-12-31T02:52:00Z' });
-    const next = page.getByRole('button', { name: 'Próximo dia' });
+    const next = page.getByRole('button', { name: 'Next day' });
     await next.click();
     await expect(clockOf(page, 'São Paulo')).toHaveText('23:52');
-    await page.getByRole('button', { name: 'Dia anterior' }).click();
+    await page.getByRole('button', { name: 'Previous day' }).click();
     await expect(clockOf(page, 'São Paulo')).toHaveText('23:52');
     await ask(page, '23h59');
     await next.click();
@@ -222,12 +224,12 @@ test.describe('dates', () => {
 
   test('out of reach are refused aloud, and the field goes back', async ({ page }) => {
     await openApp(page, { cities: [SAO_PAULO, LISBON] });
-    const field = page.getByLabel('Escolher uma data');
+    const field = page.getByLabel('Pick a date');
     // As it is while the year is typed: nothing to say yet.
     await field.fill('0205-12-31');
     await expect(notice(page)).toBeEmpty();
     await field.fill('2050-12-31');
-    await expect(notice(page)).toContainText('O quadro vai até dez anos para cada lado.');
+    await expect(notice(page)).toContainText('The board goes ten years to each side.');
     await field.blur();
     await expect(field).toHaveValue('2026-12-30');
     await field.fill('2027-01-04');
@@ -237,14 +239,14 @@ test.describe('dates', () => {
 
   test('in another year say which one in the panel of a city too', async ({ page }) => {
     await openApp(page, { cities: [SAO_PAULO, LISBON] });
-    await page.getByRole('button', { name: 'Lisboa: detalhes' }).click();
+    await cityButton(page, 'Lisbon').click();
     const panel = page.getByRole('dialog');
-    await expect(panel).toContainText('13:20, quarta-feira, 30 de dezembro');
-    await expect(panel).not.toContainText('dezembro de');
+    await expect(panel).toContainText('13:20, Wednesday 30 December');
+    await expect(panel).not.toContainText('2026');
     await page.keyboard.press('Escape');
     await ask(page, '15/6/2030 15h');
-    await page.getByRole('button', { name: 'Lisboa: detalhes' }).click();
-    await expect(panel).toContainText('19:00, sábado, 15 de junho de 2030');
-    await expect(panel).toContainText('27 de out de 2030: atrasa');
+    await cityButton(page, 'Lisbon').click();
+    await expect(panel).toContainText('19:00, Saturday, 15 June 2030');
+    await expect(panel).toContainText('27 Oct 2030: back');
   });
 });

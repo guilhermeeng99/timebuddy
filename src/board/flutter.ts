@@ -64,8 +64,8 @@ function homeOf(zoneId: string): SavedCity {
 }
 
 /**
- * Turns Flutter preferences into new ones. The palettes are gone, and so is the day
- * the week starts on, which changed nothing.
+ * Turns Flutter preferences into new ones. The palettes and the language are gone, and so
+ * is the day the week starts on, which changed nothing.
  *
  * "Follow the system" may never have been a choice: the old app wrote it by itself on
  * the first run. So it only counts for somebody who changed some setting, which is
@@ -80,7 +80,6 @@ export function importPreferences(
   const touched = typeof document.revision === 'number' && document.revision > 0;
   return {
     theme: !theme || (theme === 'system' && !touched) ? defaults.theme : theme,
-    language: oneOf(document.locale, ['pt-BR', 'en'] as const),
     clock: oneOf(document.hourFormat, ['h24', 'h12'] as const) ?? defaults.clock,
     workingHours: readWorkingHours(document.workingHours) ?? defaults.workingHours,
     showSeconds: document.showSeconds === true,

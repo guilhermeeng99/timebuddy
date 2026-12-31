@@ -1,7 +1,8 @@
 import { addCity, type SavedCity, savedName, whyNotAdd } from '../board/board';
+import { text } from '../text/app';
 import { rowId } from './CityLabel';
 import { focusLater } from './focus-later';
-import { useLanguage, useServices, useText } from './services';
+import { useServices } from './services';
 
 /**
  * Adds a city and tells the person how it went. `isLeaving` is for a button that goes
@@ -9,10 +10,8 @@ import { useLanguage, useServices, useText } from './services';
  */
 export function useAddCity(): (city: SavedCity, isLeaving?: boolean) => void {
   const { board, view } = useServices();
-  const text = useText();
-  const language = useLanguage();
   return (city, isLeaving = false) => {
-    const name = savedName(city, language);
+    const name = savedName(city);
     const problem = whyNotAdd(board.getState().board, city.key);
     if (!problem) board.change((current) => addCity(current, city));
     const isThere = problem !== 'full';

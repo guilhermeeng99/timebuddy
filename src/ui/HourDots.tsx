@@ -1,9 +1,12 @@
+import { useLayoutEffect, useRef } from 'react';
 import type { SavedCity } from '../board/board';
+import { text } from '../text/app';
 import { formatClock, formatDate, formatHour } from '../time/format';
 import { type LocalHour, localHours, type Span } from '../time/hours';
 import { zones } from '../time/zone-table';
 import { HOUR } from '../time/zones';
-import { useInstant, useLocale, usePreferences, useShownDay, useText } from './services';
+import { play } from './motion';
+import { useInstant, useLocale, usePreferences, useShownDay } from './services';
 
 /** Where an instant falls on the day, as a CSS percentage. */
 export const place = (utcInstant: number, { from, until }: Span): string =>
@@ -19,17 +22,32 @@ const isWhole = (hour: Span, day: Span) => hour.from >= day.from && hour.until <
 /** Too close to the end of the day for a date to fit after it. */
 const isLate = (hour: Span, day: Span) => day.until - hour.from < 1.5 * HOUR;
 
+const APART_MS = 16;
+
+/** Opens the discs of a line one after the other, on the first day it shows and on each new one. */
+function useBloom(dayStart: number) {
+  const line = useRef<HTMLOListElement>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new day is the reason to open again
+  useLayoutEffect(() => {
+    for (const [i, hour] of [...(line.current?.children ?? [])].entries()) {
+      const disc = hour.querySelector('.board-dot-work, .board-dot-edge');
+      if (disc) play(disc, [{ scale: 0 }, { scale: 1 }], { duration: 500, delay: i * APART_MS });
+    }
+  }, [dayStart]);
+  return line;
+}
+
 /**
  * One city's hours. It draws from the day alone: neither the clock nor the chosen
  * moment is read here, so moving them never draws these dots again.
  */
 export function HourDots({ city, name }: { city: SavedCity; name: string }) {
-  const text = useText();
   const day = useShownDay();
   const { workingHours } = usePreferences();
   const hours = localHours(zones, city.zoneId, day, workingHours);
+  const line = useBloom(day.from);
   return (
-    <ol className="board-track board-hours" aria-label={text.board.hoursOf(name)}>
+    <ol ref={line} className="board-track board-hours" aria-label={text.board.hoursOf(name)}>
       {hours.map((hour) => (
         <Hour key={hour.from} hour={hour} day={day} zoneId={city.zoneId} />
       ))}
@@ -39,7 +57,6 @@ export function HourDots({ city, name }: { city: SavedCity; name: string }) {
 }
 
 function Hour({ hour, day, zoneId }: { hour: LocalHour; day: Span; zoneId: string }) {
-  const text = useText();
   const locale = useLocale();
   const { clock } = usePreferences();
   const local = zones.localAt(zoneId, hour.from);
@@ -70,7 +87,7 @@ function CurrentHour({ hours, day }: { hours: LocalHour[]; day: Span }) {
   const hour = hours.find(({ from, until }) => from <= instant && instant < until);
   if (!hour || hour.band === 'work' || hour.band === 'edge' || !isWhole(hour, day)) return null;
   return (
-    <li aria-hidden className="board-hour pointer-events-none" style={placed(hour, day)}>
+    <li aria-hidden className="board-hour" style={placed(hour, day)}>
       <span className="board-dot board-dot-open">{formatHour(hour.hour, clock)}</span>
     </li>
   );

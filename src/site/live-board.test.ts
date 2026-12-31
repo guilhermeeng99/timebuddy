@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { cityByCode, cityName } from '../cities/catalog';
-import { siteEn } from '../i18n/site.en';
-import { sitePtBR } from '../i18n/site.pt-BR';
+import { cityByCode } from '../cities/catalog';
+import { siteText } from '../text/site';
 import { zones } from '../time/zone-table';
 import { HOUR } from '../time/zones';
 import { COMPANY_SETS, SITE_CITIES, type SiteCityCode } from './cities';
@@ -17,8 +16,7 @@ describe('the cities of the page', () => {
     const city = cityByCode(code);
     if (!city) throw new Error(`the catalog has no ${code}`);
     expect(city.zoneId).toBe(SITE_CITIES[code]);
-    expect(siteEn.cities[code]).toBe(cityName(city, 'en'));
-    expect(sitePtBR.cities[code]).toBe(cityName(city, 'pt-BR'));
+    expect(siteText.cities[code]).toBe(city.name);
   });
 
   it.each(COMPANY_SETS)('has a half-hour zone in every set', (...set) => {

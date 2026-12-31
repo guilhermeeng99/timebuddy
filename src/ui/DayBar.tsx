@@ -1,25 +1,17 @@
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
 import { type ChangeEvent, type FocusEvent, useEffect, useRef, useState } from 'react';
+import { text } from '../text/app';
 import { addDays, dateLimits, daysBetween, fromIsoDate, toIsoDate } from '../time/dates';
 import { formatDay } from '../time/format';
 import { zones } from '../time/zone-table';
 import type { CalendarDate } from '../time/zones';
 import { IconButton } from './controls';
 import { STEP } from './moment';
-import {
-  useBoard,
-  useGridZone,
-  useLocale,
-  useServices,
-  useShownDate,
-  useText,
-  useToday,
-} from './services';
+import { useBoard, useGridZone, useLocale, useServices, useShownDate, useToday } from './services';
 import { useClockChangeNotice } from './use-clock-change-notice';
 
 /** The date on the board: one day back, one ahead, or any other. */
 export function DayBar() {
-  const text = useText();
   const date = useShownDate();
   const { first, last } = dateLimits(zones, useToday());
   const show = useShowDate();
@@ -31,7 +23,7 @@ export function DayBar() {
     <fieldset className="flex h-11 min-w-0 items-center" aria-label={text.day.label}>
       <IconButton
         label={text.day.previous}
-        className="-ml-[12px] w-[44px]"
+        className="press-left -ml-[12px] w-[44px]"
         aria-disabled={isFirst}
         onClick={() => isFirst || show(addDays(date, -1))}
       >
@@ -40,7 +32,7 @@ export function DayBar() {
       <DatePicker date={date} first={first} last={last} onPick={show} />
       <IconButton
         label={text.day.next}
-        className="w-[44px]"
+        className="press-right w-[44px]"
         aria-disabled={isLast}
         onClick={() => isLast || show(addDays(date, 1))}
       >
@@ -77,9 +69,17 @@ interface DatePickerProps {
   onPick: (date: CalendarDate) => void;
 }
 
+/** Which side a new date comes in from: the one it is on in the calendar. */
+function useWay(isoDate: string): string {
+  const [last, setLast] = useState({ isoDate, way: '' });
+  if (last.isoDate === isoDate) return last.way;
+  const way = isoDate > last.isoDate ? 'slide-next' : 'slide-previous';
+  setLast({ isoDate, way });
+  return way;
+}
+
 /** The browser's own date field, invisible over a date written in words. */
 function DatePicker({ date, first, last, onPick }: DatePickerProps) {
-  const text = useText();
   const locale = useLocale();
   const { moment, view } = useServices();
   const input = useRef<HTMLInputElement>(null);
@@ -88,6 +88,7 @@ function DatePicker({ date, first, last, onPick }: DatePickerProps) {
   // Day, month and year are three stops of the Tab key. The written date cannot show
   // which one is being changed, so on a keyboard the browser's own field takes over.
   const [isTyping, setTyping] = useState(false);
+  const way = useWay(isoDate);
 
   // Not a controlled field: typing the year 2027 passes through 0002, and putting the
   // old value back at that point would make it impossible to type.
@@ -114,8 +115,10 @@ function DatePicker({ date, first, last, onPick }: DatePickerProps) {
       {date.year === today.year && (
         <CalendarDays size={18} className="shrink-0 text-ink-soft" aria-hidden />
       )}
-      <span className="truncate first-letter:uppercase" aria-live="polite">
-        {formatDay(date, locale, today)}
+      <span className="truncate" aria-live="polite">
+        <span key={isoDate} className={`block truncate ${way}`}>
+          {formatDay(date, locale, today)}
+        </span>
       </span>
       <input
         ref={input}

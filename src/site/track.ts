@@ -7,6 +7,12 @@ import { each, short } from './html';
 export const hoursInto = (drawn: Span, utcInstant: number): number =>
   (utcInstant - drawn.from) / HOUR;
 
+const middle = ({ from, until }: Span) => (from + until) / 2;
+
+/** The hours that get a dot: those with at least half of them inside the stretch drawn. */
+export const drawnHours = (hours: readonly LocalHour[], drawn: Span): LocalHour[] =>
+  hours.filter((hour) => middle(hour) >= drawn.from && middle(hour) <= drawn.until);
+
 /**
  * The dots of one row. Each stands in the middle of an hour of that city's own
  * clock, so a half-hour zone falls half a step to the side by itself. The hour that
@@ -18,9 +24,7 @@ export function dotsHtml(
   clock: ClockFormat,
   marked: number | null = null,
 ) {
-  const middle = ({ from, until }: LocalHour) => (from + until) / 2;
-  const inside = hours.filter((hour) => middle(hour) >= drawn.from && middle(hour) <= drawn.until);
-  return each(inside, (hour) => {
+  return each(drawnHours(hours, drawn), (hour) => {
     const isMarked = marked !== null && hour.from <= marked && marked < hour.until;
     const name = `dot ${hour.band}${isMarked ? ' marked' : ''}`;
     const at = short(hoursInto(drawn, middle(hour)));
@@ -37,6 +41,15 @@ export function stretchHtml(name: string, { from, until }: Span, drawn: Span): s
 /** A line across the row: red for now, dark for the hour somebody picked. */
 export const lineHtml = (name: 'now' | 'picked', utcInstant: number, drawn: Span): string =>
   `<span class="${name}" style="--at:${short(hoursInto(drawn, utcInstant))}"></span>`;
+
+/** The hour somebody picked, written over its line. The 24-hour one is shorter. */
+export const flagHtml = (
+  utcInstant: number,
+  time: string,
+  drawn: Span,
+  clock: ClockFormat,
+): string =>
+  `<span class="flag ${clock}" style="--at:${short(hoursInto(drawn, utcInstant))}">${time}</span>`;
 
 /** The box the pieces above are placed in. A screen reader gets words elsewhere. */
 export const trackHtml = (drawn: Span, content: string, name = ''): string =>

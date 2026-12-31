@@ -17,31 +17,31 @@ git show flutter-final:lib/core/time/hour_band.dart
 
 1. [docs/specs/](docs/specs/): what each feature does. A change of behaviour changes
    its spec in the same commit.
-2. [docs/rewrite/plano.md](docs/rewrite/plano.md), in Portuguese: why things are the
-   way they are. It is a record of the decisions, not a list of work.
+2. [docs/rewrite/plan.md](docs/rewrite/plan.md): why things are the way they are. It is
+   a record of the decisions, not a list of work.
 
 ---
 
 ## Layout
 
 ```
-index.html            landing page in English, readable without JavaScript
-pt/index.html         the same in Portuguese
+index.html            landing page, readable without JavaScript
 app/index.html        the app
-public/               files copied as they are (icons, share image)
+public/               files copied as they are: icons, share image, and the page that
+                      sends the old address /pt/ to the landing page
 src/
   site/               landing page: its HTML, styles and the live board
   time/               the only folder that knows about time zones
   cities/             city catalog and search
   board/              saved cities: rules, storage, import from the Flutter app
-  preferences/        theme, language, 12h/24h, working hours
+  preferences/        theme, 12h/24h, working hours
   storage/            the browser's storage: key names and safe reading
   ask/                reads what is typed in the box: "3pm in Lisbon"
   sync/               account and Firestore, loaded on demand
   share/              link, copy as text, calendar
   ui/                 the screen, and the design tokens in tokens.css
-  i18n/               en.ts and pt-BR.ts, panels.*.ts for what loads after the
-                      board, and site.*.ts for the landing page
+  text/               every sentence people read: app.ts, panels.ts for what loads
+                      after the board, and site.ts for the landing page
 scripts/              builds the zone table from the IANA files
 tests/e2e/            Playwright, against the built site
 tests/sync/           two browsers and one account, against the Firebase emulators
@@ -67,7 +67,7 @@ docs/specs/           one contract per feature
 | Aspect | Choice |
 | ------ | ------ |
 | Interface | React 19 with the React Compiler |
-| Build | Vite 8, three pages (landing in two languages, and the app) in one build |
+| Build | Vite 8, two pages (landing and app) in one build |
 | Language | TypeScript 7, strict |
 | Styles | Tailwind 4, colours as CSS variables |
 | Font | Hanken Grotesk, served by the site itself |
@@ -83,10 +83,11 @@ Also zustand for the stores, Lucide for the icons and Firebase for accounts.
   weight of the app.
 * **Do not hand-memoise.** The compiler does it. Even so, moving the hour must
   not draw the dots again: the clock (`time/clock.ts`) and the chosen moment
-  (`ui/moment.ts`) live outside the components that draw them. A browser test watches for it.
+  (`ui/moment.ts`) live outside the components that draw them, and movement plays over the
+  dots without changing them. A browser test watches for it.
 * **Budget: 160 KB compressed** for the first load of the app, fonts included. A
   browser test measures it. What the board does not need loads after it, through
-  `ui/panels.ts`, `ask/answer.ts` and `src/sync/`.
+  `ui/panels.ts`, `ui/reorder.ts`, `ask/answer.ts` and `src/sync/`.
 * A new dependency needs a reason that native HTML or thirty lines cannot meet.
 
 ---
@@ -159,7 +160,7 @@ Firestore. Losing one silently is the failure this section prevents.
 
 * **The direction is Painel**: hours are dots that swell inside working hours.
   Colours, sizes and behaviour are in section 6 of the plan, and the reference
-  drawing is [docs/rewrite/prototipos/visual.html](docs/rewrite/prototipos/visual.html).
+  drawing is [docs/rewrite/prototypes/visual.html](docs/rewrite/prototypes/visual.html).
 * **Light is the default** and is designed first. Dark is a choice, set through
   `data-theme="dark"` on `<html>`.
 * **Lilac `#CAB4F2` is the brand, never green.** It fills large areas and always
@@ -172,12 +173,16 @@ Firestore. Losing one silently is the failure this section prevents.
   `src/ui/theme.test.ts` measures the pairs; add the pair when you add a token.
 * Everything works by keyboard and by touch, and nothing scrolls sideways at
   320 px except the hours themselves.
-* Honour `prefers-reduced-motion`.
+* **Everything a person touches answers**, and nothing makes them wait for it. The rules are
+  in "Motion" of [design_system.md](docs/specs/design_system.md); the code goes through
+  `src/ui/motion.ts`, or a class of `motion.css`. A new control has its press, its arrival
+  and its leaving from the start.
+* Honour `prefers-reduced-motion`. `play()` already does.
 
 ### Text
 
-* Every visible string lives in `src/i18n/`, in both languages. `en.ts` defines
-  the shape, so a key missing from `pt-BR.ts` does not compile.
+* Every visible string lives in `src/text/`, in English, the only language there is.
+  Components import the object: nothing is chosen at run time.
 * City names come from the catalog, never from the zone id. `America/Sao_Paulo`
   is an identifier; "São Paulo" is a name.
 * Short, plain sentences. Say what happened and what the person can do.
@@ -193,8 +198,8 @@ Firestore. Losing one silently is the failure this section prevents.
 * Early returns over nesting, two levels at most.
 * No `any`, no non-null `!` without a reason beside it, no `// biome-ignore`
   without a reason on the same line.
-* Code, comments, specs and commit messages are in English. `docs/rewrite/` is in
-  Portuguese.
+* Everything is in English: code, comments, documents, commit messages and what people
+  read on the screen.
 
 ### Comments
 

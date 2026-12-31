@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { zones } from '../time/zone-table';
-import { cities, cityByCode, cityName, cityOfZone, countryName, matchSavedCity } from './catalog';
+import { cities, cityByCode, cityOfZone, countryName, matchSavedCity } from './catalog';
 import { fold } from './fold';
 import { searchCities, searchNamed } from './search';
 
@@ -20,7 +20,7 @@ describe('the catalog', () => {
   });
 
   it('names a country for every city but UTC', () => {
-    const nameless = cities.filter(({ country }) => !countryName(country, 'pt-BR'));
+    const nameless = cities.filter(({ country }) => !countryName(country));
     expect(nameless.map(({ code }) => code)).toEqual(['utc']);
   });
 
@@ -45,11 +45,9 @@ describe('the catalog', () => {
 });
 
 describe('names', () => {
-  it('follow the language', () => {
-    const london = cityByCode('london');
-    expect(london && cityName(london, 'pt-BR')).toBe('Londres');
-    expect(london && cityName(london, 'en')).toBe('London');
-    expect(countryName('GB', 'pt-BR')).toBe('Reino Unido');
+  it('of countries come from the browser, and UTC is in none', () => {
+    expect(countryName('GB')).toBe('United Kingdom');
+    expect(countryName('')).toBeNull();
   });
 
   it.each([
@@ -70,17 +68,24 @@ describe('names', () => {
 });
 
 describe('search', () => {
-  it('finds a city in either language, with or without accents', () => {
-    expect(codes('Londres')[0]).toBe('london');
+  it('finds a city with or without capitals and accents', () => {
     expect(codes('london')[0]).toBe('london');
     expect(codes('sao paulo')[0]).toBe('sao-paulo');
-    expect(codes('toquio')[0]).toBe('tokyo');
-    expect(codes('nova iorque')[0]).toBe('new-york');
+    expect(codes('São Paulo')[0]).toBe('sao-paulo');
+    expect(codes('BRASILIA')[0]).toBe('brasilia');
   });
 
-  it('finds San Francisco by the name Brazilians give it', () => {
-    expect(codes('são francisco')[0]).toBe('san-francisco');
-    expect(codes('sao francisco')[0]).toBe('san-francisco');
+  it('finds a city by the name it has at home', () => {
+    const own = ['Lisboa', 'Oporto', 'Roma', 'München', 'Praha', 'Belém', 'Cabo Verde'];
+    expect(own.map((name) => codes(name)[0])).toEqual([
+      'lisbon',
+      'porto',
+      'rome',
+      'munich',
+      'prague',
+      'belem',
+      'cape-verde',
+    ]);
   });
 
   it('puts the best known city first', () => {
@@ -102,37 +107,30 @@ describe('search', () => {
   it('puts a country typed in full before a city that only begins like it', () => {
     // Before Indianapolis, Port of Spain, Fort-de-France, Lagos in Nigeria and Bissau.
     const first = (query: string) => cityByCode(codes(query)[0] ?? '')?.country;
-    const asked = ['India', 'Spain', 'França', 'Níger', 'Guiné', 'Guiana', 'Geórgia'];
+    const asked = ['India', 'Spain', 'France', 'Niger', 'Guinea', 'Guyana', 'Georgia'];
     expect(asked.map(first)).toEqual(['IN', 'ES', 'FR', 'NE', 'GN', 'GY', 'GE']);
     expect(codes('Georgia')).toEqual(['tbilisi', 'atlanta', 'south-georgia']);
   });
 
-  it('finds a city of every country by its name, in both languages', () => {
-    const lost = cities.filter(({ country }) =>
-      (['en', 'pt-BR'] as const).some((language) => {
-        const name = countryName(country, language) ?? 'UTC';
-        return cityByCode(codes(name)[0] ?? '')?.country !== country;
-      }),
-    );
+  it('finds a city of every country by its name', () => {
+    const lost = cities.filter(({ country }) => {
+      const name = countryName(country) ?? 'UTC';
+      return cityByCode(codes(name)[0] ?? '')?.country !== country;
+    });
     expect(lost.map(({ code }) => code).filter((code) => code !== 'utc')).toEqual([]);
   });
 
   it.each([
     ['USA', 'new-york'],
     ['U.S.A.', 'new-york'],
-    ['EUA', 'new-york'],
     ['UK', 'london'],
     ['England', 'london'],
-    ['Inglaterra', 'london'],
-    ['Escócia', 'edinburgh'],
+    ['Scotland', 'edinburgh'],
     // Not New South Wales.
     ['Wales', 'london'],
     ['UAE', 'dubai'],
-    ['Holanda', 'amsterdam'],
     ['Holland', 'amsterdam'],
     ['Turkey', 'istanbul'],
-    ['Turquia', 'istanbul'],
-    ['Coreia', 'seoul'],
     ['Korea', 'seoul'],
     ['Czech Republic', 'prague'],
     ['Trinidad and Tobago', 'port-of-spain'],
@@ -140,10 +138,9 @@ describe('search', () => {
     ['Palmas', 'palmas'],
     ['Tocantins', 'palmas'],
     ['Amapá', 'macapa'],
-    ['Bósnia', 'sarajevo'],
+    ['Bosnia', 'sarajevo'],
     ['Congo', 'kinshasa'],
-    ['Arábia', 'riyadh'],
-    ['Emirados', 'dubai'],
+    ['Brasil', 'sao-paulo'],
     ['Myanmar', 'yangon'],
     ['Minas', 'belo-horizonte'],
     ['Vegas', 'las-vegas'],
@@ -153,8 +150,8 @@ describe('search', () => {
     expect(searchNamed(query)[0]?.code).toBe(code);
   });
 
-  it('finds China in Safari, which calls it "China continental"', async () => {
-    vi.spyOn(Intl.DisplayNames.prototype, 'of').mockReturnValue('China continental');
+  it('finds China in Safari, which calls it "China mainland"', async () => {
+    vi.spyOn(Intl.DisplayNames.prototype, 'of').mockReturnValue('China mainland');
     // Again from the start, because the names are read once.
     vi.resetModules();
     const safari = await import('./search');
@@ -162,8 +159,7 @@ describe('search', () => {
   });
 
   it('waits for the whole word before it means a country', () => {
-    // "Irlanda do Norte" and "Wales" are of London.
-    expect(codes('irl')).toEqual(['dublin']);
+    // "Wales" is of London.
     expect(codes('wal')[0]).toBe('mata-utu');
   });
 
@@ -189,9 +185,9 @@ describe('search', () => {
 
   it('finds a city whose state or country comes after a small word', () => {
     expect(codes('Belém do Pará')).toEqual(['belem']);
-    expect(codes('Santarém no Pará')).toEqual(['santarem']);
-    expect(codes('Santiago do Chile')).toEqual(['santiago']);
-    expect(codes('Paris na França')).toEqual(['paris']);
+    expect(codes('Santarém in Pará')).toEqual(['santarem']);
+    expect(codes('Santiago de Chile')).toEqual(['santiago']);
+    expect(codes('Paris in France')).toEqual(['paris']);
     expect(codes('New York in the USA')).toEqual(['new-york']);
     expect(codes('Paris in Texas')).toEqual([]);
   });
@@ -215,7 +211,7 @@ describe('search', () => {
     // The beginning of "Eastern", but the whole of Easter Island.
     expect(named('easter')).toEqual(['easter-island']);
     expect(
-      ['casa', 'novo', 'como', 'vale', 'sala', 'diego', 'george', 'par'].flatMap(named),
+      ['case', 'chat', 'dona', 'vale', 'sala', 'diego', 'george', 'par'].flatMap(named),
     ).toEqual([]);
   });
 

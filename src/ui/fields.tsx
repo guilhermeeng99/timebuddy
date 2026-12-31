@@ -1,14 +1,15 @@
 import { Check, ChevronDown, Copy } from 'lucide-react';
 import { type ComponentProps, type ReactNode, useState } from 'react';
+import { panelText } from '../text/panels';
 import { Button } from './controls';
-import { usePanelText } from './panel-text';
 
 interface ChoiceProps<T extends string> {
   name: string;
   label: string;
   value: T;
   options: Record<T, string>;
-  onChange: (value: T) => void;
+  /** With the option on the screen, for a change that sets out from it. */
+  onChange: (value: T, from: Element) => void;
 }
 
 /** A few options side by side: real radio buttons, so the arrows work by themselves. */
@@ -27,14 +28,14 @@ export function Choice<T extends string>({
         {entries.map(([option, title]) => (
           <label
             key={option}
-            className="choice flex min-h-11 flex-1 cursor-pointer items-center justify-center rounded-xl px-2 text-center text-[15px] text-ink-soft has-checked:bg-surface has-checked:font-semibold has-checked:text-ink has-checked:ring-[1.5px] has-checked:ring-ink has-focus-visible:outline-3 has-focus-visible:outline-action"
+            className="choice press flex min-h-11 flex-1 cursor-pointer items-center justify-center rounded-xl px-2 text-center text-[15px] text-ink-soft has-checked:bg-surface has-checked:font-semibold has-checked:text-ink has-checked:ring-[1.5px] has-checked:ring-ink has-focus-visible:outline-3 has-focus-visible:outline-action"
           >
             <input
               type="radio"
               name={name}
               className="sr-only"
               checked={option === value}
-              onChange={() => onChange(option)}
+              onChange={({ target }) => onChange(option, target.parentElement ?? target)}
             />
             {title}
           </label>
@@ -90,7 +91,6 @@ interface CopyButtonProps {
 
 /** Copies and says so on the button itself, or explains when the browser refuses. */
 export function CopyButton({ value, children, isHidden = false }: CopyButtonProps) {
-  const text = usePanelText();
   const [result, setResult] = useState<'copied' | 'failed' | null>(null);
   // What was copied before is not what is on the screen any more.
   const [copiedValue, setCopiedValue] = useState(value);
@@ -107,17 +107,21 @@ export function CopyButton({ value, children, isHidden = false }: CopyButtonProp
   return (
     <div>
       <Button look="solid" onClick={copy}>
-        {shown === 'copied' ? <Check size={18} aria-hidden /> : <Copy size={18} aria-hidden />}
-        {shown === 'copied' ? text.share.copied : children}
+        {shown === 'copied' ? (
+          <Check size={18} className="pop" aria-hidden />
+        ) : (
+          <Copy size={18} aria-hidden />
+        )}
+        {shown === 'copied' ? panelText.share.copied : children}
       </Button>
       <p role="status" className="mt-2 text-ink-soft text-sm empty:hidden">
-        {shown === 'failed' && text.share.copyFailed}
-        {shown === 'copied' && <span className="sr-only">{text.share.copied}</span>}
+        {shown === 'failed' && panelText.share.copyFailed}
+        {shown === 'copied' && <span className="sr-only">{panelText.share.copied}</span>}
       </p>
       {shown === 'failed' && isHidden && (
         <input
           readOnly
-          aria-label={text.share.link}
+          aria-label={panelText.share.link}
           className={`${inputLook} mt-2`}
           value={value}
           onFocus={(event) => event.target.select()}

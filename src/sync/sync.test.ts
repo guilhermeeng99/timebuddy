@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { addCity, CITY_LIMIT, moveCity, removeCity, saveZone } from '../board/board';
+import { addCity, arrange, CITY_LIMIT, removeCity, saveZone } from '../board/board';
 import realStorage from '../board/fixtures/flutter-storage.json';
 import { leftOut } from '../board/merge';
 import { KEYS } from '../storage/storage';
@@ -159,7 +159,7 @@ describe('a change made during a write', () => {
     await settle();
     here.wire.onRequest = () => {
       here.wire.onRequest = null;
-      here.board.change((b) => moveCity(addCity(b, city('tokyo')), 'tokyo', 0));
+      here.board.change((b) => arrange(addCity(b, city('tokyo')), 'tokyo', 1));
     };
     here.board.change((b) => addCity(b, city('london')));
     await settle();

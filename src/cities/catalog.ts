@@ -1,4 +1,3 @@
-import type { Language } from '../i18n/language';
 import { zones } from '../time/zone-table';
 import rows from './cities.json';
 import { fold } from './fold';
@@ -11,15 +10,13 @@ import { fold } from './fold';
 export interface City {
   code: string;
   zoneId: string;
-  /** Name in English. */
+  /** Name in English, with the accents it has at home: "São Paulo". */
   name: string;
-  /** Name in Portuguese, when it is not the same. */
-  pt?: string;
   /** ISO 3166 code. UTC has none. */
   country?: string;
   /** How likely it is to be the one meant: 100 for a world hub, absent for the rest. */
   weight?: number;
-  /** Other names people type, airport codes included. */
+  /** Other names people type: "Lisboa", what a place calls itself, and airport codes. */
   aliases?: string[];
 }
 
@@ -29,21 +26,13 @@ const byCode = new Map(cities.map((city) => [city.code, city]));
 
 export const cityByCode = (code: string): City | null => byCode.get(code) ?? null;
 
-export const cityName = (city: City, language: Language): string =>
-  (language === 'pt-BR' && city.pt) || city.name;
+const countryNames = new Intl.DisplayNames(['en'], { type: 'region' });
 
-const countryNames = new Map<string, Intl.DisplayNames>();
-
-/** The country's name in the person's language, or null for a place without one. */
-export function countryName(country: string | undefined, language: Language): string | null {
+/** The country's name, or null for a place without one. */
+export function countryName(country: string | undefined): string | null {
   if (!country) return null;
-  let names = countryNames.get(language);
-  if (!names) {
-    names = new Intl.DisplayNames([language], { type: 'region' });
-    countryNames.set(language, names);
-  }
   try {
-    return names.of(country) ?? country;
+    return countryNames.of(country) ?? country;
   } catch {
     return null;
   }
@@ -76,10 +65,9 @@ export function cityOfZone(zoneId: string): City | null {
  */
 export function matchSavedCity(label: string, zoneId: string, country: string): City | null {
   const wanted = fold(label);
-  const called = (names: string[]) => names.some((name) => fold(name) === wanted);
   const candidates = [
-    ...cities.filter((city) => called([city.name, city.pt ?? ''])),
-    ...cities.filter((city) => called(city.aliases ?? [])),
+    ...cities.filter(({ name }) => fold(name) === wanted),
+    ...cities.filter(({ aliases = [] }) => aliases.some((name) => fold(name) === wanted)),
   ];
   return (
     candidates.find((city) => zones.sameZone(city.zoneId, zoneId)) ??

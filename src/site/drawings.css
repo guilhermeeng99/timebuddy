@@ -42,6 +42,13 @@
     font-weight: 600;
   }
 
+  /* A very large font on a phone: the flag needs a line of its own under the name. */
+  @media (max-width: 14em) {
+    .picking p:first-child {
+      margin-bottom: 2.5rem;
+    }
+  }
+
   .picking .track {
     height: 3.5rem;
   }

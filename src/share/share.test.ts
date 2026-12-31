@@ -8,7 +8,7 @@ import { googleCalendarUrl, icsFile } from './calendar';
 import { readSharedHash, writeSharedHash } from './link';
 
 const utcInstant = Date.UTC(2027, 2, 4, 15, 30);
-const olympus = saveZone('Mars/Olympus.1', 'Olympus Mons, lado ~ B');
+const olympus = saveZone('Mars/Olympus.1', 'Olympus Mons, side ~ B');
 const board = { ...firstBoard('America/Sao_Paulo'), cities: [{ ...olympus, nickname: 'Rover' }] };
 
 describe('a shared link', () => {
@@ -74,7 +74,7 @@ describe('a shared link', () => {
 describe('calendars', () => {
   const event = {
     title: 'Call; Ana, Ken',
-    details: `São Paulo: 12:30\nLisboa: 15:30\n${'ã'.repeat(60)}`,
+    details: `São Paulo: 12:30\nLisbon: 15:30\n${'ã'.repeat(60)}`,
     utcInstant,
     minutes: 45,
   };
@@ -91,6 +91,6 @@ describe('calendars', () => {
     expect(file).toContain('SUMMARY:Call\\; Ana\\, Ken\r\n');
     const lines = file.split('\r\n').map((line) => new TextEncoder().encode(line).length);
     expect(Math.max(...lines)).toBeLessThanOrEqual(75);
-    expect(file.replaceAll('\r\n ', '')).toContain('12:30\\nLisboa: 15:30\\n');
+    expect(file.replaceAll('\r\n ', '')).toContain('12:30\\nLisbon: 15:30\\n');
   });
 });

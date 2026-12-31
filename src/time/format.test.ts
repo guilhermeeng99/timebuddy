@@ -55,10 +55,10 @@ it('adds the seconds when asked', () => {
   expect(formatClock({ hour: 15, minute: 5, second: 9 }, 'h12', true)).toBe('3:05:09 PM');
 });
 
-it('names the date in both languages', () => {
+it('names the date in the order of the region', () => {
   const date = { year: 2026, month: 12, day: 30 };
-  expect(formatDate(date, 'pt-BR', 'long')).toBe('quarta-feira, 30 de dezembro');
-  expect(formatDate(date, 'pt-BR', 'short')).toBe('qua, 30 de dez');
+  expect(formatDate(date, 'en-GB', 'long')).toBe('Wednesday 30 December');
+  expect(formatDate(date, 'en-GB', 'short')).toBe('Wed 30 Dec');
   expect(formatDate(date, 'en', 'dayMonth')).toBe('Dec 30');
 });
 
@@ -68,15 +68,11 @@ it('names the year only when it is not this one', () => {
   const later = { year: 2030, month: 10, day: 27 };
   const read = (date: typeof today, locale: string) =>
     (['short', 'long', 'dayMonth'] as const).map((style) => formatDay(date, locale, today, style));
-  expect(read(soon, 'pt-BR')).toEqual([
-    'qui, 31 de dez',
-    'quinta-feira, 31 de dezembro',
-    '31 de dez',
-  ]);
-  expect(read(later, 'pt-BR')).toEqual([
-    'dom, 27 de out de 2030',
-    'domingo, 27 de outubro de 2030',
-    '27 de out de 2030',
+  expect(read(soon, 'en-GB')).toEqual(['Thu 31 Dec', 'Thursday 31 December', '31 Dec']);
+  expect(read(later, 'en-GB')).toEqual([
+    'Sun, 27 Oct 2030',
+    'Sunday, 27 October 2030',
+    '27 Oct 2030',
   ]);
   expect(read(later, 'en-US')).toEqual([
     'Sun, Oct 27, 2030',
@@ -131,5 +127,6 @@ describe('dates', () => {
 });
 
 it('knows who writes the month first', () => {
-  expect(['en-US', 'en-GB', 'pt-BR', 'en-AU'].filter(readsMonthFirst)).toEqual(['en-US']);
+  const locales = ['en-US', 'en-GB', 'en-AU', 'pt-BR', 'de-DE', 'sv-SE', 'ja-JP'];
+  expect(locales.filter(readsMonthFirst)).toEqual(['en-US', 'ja-JP']);
 });

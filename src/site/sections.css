@@ -48,7 +48,8 @@
     letter-spacing: 0;
   }
 
-  .clocks span {
+  /* Not the digits, which are apart from each other while they roll. */
+  .clocks :where(li) > span {
     color: var(--ink-soft);
     font-size: 1rem;
   }
@@ -222,6 +223,28 @@
   @media (min-width: 60rem) {
     .pair {
       grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    }
+  }
+
+  /* --- A very large font on a phone: one thing below the other -------------- */
+
+  @media (max-width: 14em) {
+    main {
+      overflow-wrap: anywhere;
+    }
+
+    .clocks {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .size dl > div,
+    .size dt {
+      display: block;
+    }
+
+    .sample {
+      display: block;
+      width: fit-content;
     }
   }
 }

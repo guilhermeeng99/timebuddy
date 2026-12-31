@@ -1,12 +1,12 @@
 import { addDays, calendarDate, daysBetween, weekdayOf } from '../time/dates';
 import type { CalendarDate } from '../time/zones';
 import { anyOf, type Rest, refuse, take } from './text';
-import { MONTHS, NAMED_DAYS, NEXT, SHORT_WEEKDAYS, WEEKDAYS } from './words';
+import { MONTHS, NAMED_DAYS, SHORT_WEEKDAYS, WEEKDAYS } from './words';
 
 /**
  * A date that may depend on what day it is: "tomorrow" in Tokyo is not always tomorrow
  * here, so whoever knows the city gives its today. Null when what was said is not one
- * day: "hoje, sexta" on a Wednesday.
+ * day: "today, Friday" on a Wednesday.
  */
 export type AskedDate = (today: CalendarDate) => CalendarDate | null;
 
@@ -35,7 +35,7 @@ export function readShortWeekday(rest: Rest): AskedDate | null {
 /** "Fri 1/8" is 8 January, the reading that is a Friday. */
 function inAgreement([first, ...others]: Part[]): AskedDate | null {
   if (!first) return null;
-  // Asked on the day before, "next Friday", "dia 8" and "8/1" all have to say that day.
+  // Asked on the day before, "next Friday", "the 8th" and "8/1" all have to say that day.
   const says = (part: Part, date: CalendarDate) =>
     part.some((dateOn) => daysBetween(dateOn(addDays(date, -1)), date) === 0);
   return (today) =>
@@ -51,14 +51,14 @@ function readNamedDay(rest: Rest): Part | null {
   return named ? [(today) => addDays(today, named[1])] : null;
 }
 
+const NEXT = anyOf(['next']);
+
 /** "Wednesday" said on a Wednesday is today, and "next Wednesday" is not. */
 function readWeekday(rest: Rest, names: Record<string, number>): Part | null {
-  // Santo Domingo is not a Sunday.
-  const [, word = ''] =
-    take(rest, new RegExp(`(?<![a-z]|santo )(${Object.keys(names).join('|')})(?![a-z])`)) ?? [];
+  const [, word = ''] = take(rest, anyOf(Object.keys(names))) ?? [];
   const weekday = names[word];
   if (weekday === undefined) return null;
-  const isNext = take(rest, anyOf(NEXT)) !== null;
+  const isNext = take(rest, NEXT) !== null;
   const dateOn = (today: CalendarDate) => {
     const days = (weekday - weekdayOf(today) + 7) % 7;
     return addDays(today, days === 0 && isNext ? 7 : days);
@@ -90,23 +90,22 @@ function readSlashDate(rest: Rest, monthFirst: boolean): Part | null {
   return onlyReal(rest, typed, monthFirst ? orders.toReversed() : orders);
 }
 
-/** What may follow a number that is an hour and not a day: "janeiro 15 horas". */
-const HOUR_AHEAD = String.raw`(?!\d|[:.]\d|\s?(?:am|pm|h|hs|hrs|horas?|hours?|da|o'clock)(?![a-z]))`;
+/** What may follow a number that is an hour and not a day: "March 15 hours". */
+const HOUR_AHEAD = String.raw`(?!\d|[:.]\d|\s?(?:am|pm|h|hs|hrs|hours?|o'clock)(?![a-z]))`;
 const MONTH = `(${Object.keys(MONTHS).join('|')})`;
-const ORDINAL = '(?:o|st|nd|rd|th)';
+const ORDINAL = '(?:st|nd|rd|th)';
 
 const DAY_FIRST = new RegExp(
   // Not after a colon: "9:15 Dec 25" is a quarter past nine. Nor after "at" when another
   // number follows the month: "at 3 March 14th" is three o'clock. Jan Mayen and Mar del
   // Plata are places.
-  String.raw`(?<![\w:.])(?<!\b(?:at|as) (?=\d{1,2} ${MONTH} \d{1,2}${ORDINAL}?\b))` +
-    String.raw`(?<day>\d{1,2})${ORDINAL}?(?: de| of)? (?<month>${MONTH})` +
-    String.raw`(?![a-z]| mayen| del )(?:(?: de)? (?<year>\d{4}))?`,
+  String.raw`(?<![\w:.])(?<!\bat (?=\d{1,2} ${MONTH} \d{1,2}${ORDINAL}?\b))` +
+    String.raw`(?<day>\d{1,2})${ORDINAL}?(?: of)? (?<month>${MONTH})` +
+    String.raw`(?![a-z]| mayen| del )(?: (?<year>\d{4}))?`,
 );
 
 const MONTH_FIRST = new RegExp(
-  // Rio de Janeiro and Chiang Mai end in a month. Adelaide only ends in "de".
-  String.raw`(?<![a-z]|\b(?:de|chiang) )(?<month>${MONTH}) (?<day>\d{1,2})(?:st|nd|rd|th)?` +
+  String.raw`(?<![a-z])(?<month>${MONTH}) (?<day>\d{1,2})${ORDINAL}?` +
     String.raw`${HOUR_AHEAD}(?: (?<year>\d{4}))?`,
 );
 
@@ -117,16 +116,13 @@ function readMonthDate(rest: Rest): Part | null {
   return onlyReal(rest, match[0], [inYear(MONTHS[month] ?? 0, Number(day), year)]);
 }
 
-/** "dia 15", "the 15th". */
-const DAY_OF_MONTH = new RegExp(
-  String.raw`(?<![a-z])dia (\d{1,2})${HOUR_AHEAD}|(?<![\w:./])(\d{1,2})(?:st|nd|rd|th)(?![a-z])`,
-);
+const DAY_OF_MONTH = new RegExp(String.raw`(?<![\w:./])(\d{1,2})${ORDINAL}(?![a-z])`);
 
-/** The next one there is. */
+/** "The 15th" is the next one there is. */
 function readDayOfMonth(rest: Rest): Part | null {
   const match = take(rest, DAY_OF_MONTH);
   if (!match) return null;
-  const day = Number(match[1] ?? match[2]);
+  const day = Number(match[1]);
   if (day < 1 || day > 31) return refuse(rest, match[0]);
   const dateOn = (today: CalendarDate) => {
     for (let ahead = 0; ahead <= 2; ahead += 1) {

@@ -4,6 +4,9 @@
 @import 'tailwindcss' source(none);
 @import './tokens.css';
 @import './board.css';
+@import './lines.css';
+@import './panels.css';
+@import './motion.css';
 @import './forced-colors.css';
 @source '../../app/index.html';
 @source './**/*.tsx';
@@ -12,6 +15,7 @@
   /* Tailwind's own palette is switched off, so a class can only name a token. */
   --color-*: initial;
   --color-brand: var(--brand);
+  --color-on-brand: var(--on-brand);
   --color-canvas: var(--canvas);
   --color-surface: var(--surface);
   --color-line: var(--line);
@@ -50,9 +54,10 @@
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
-    *::after {
-      animation-duration: 0.01ms !important;
-      transition-duration: 0.01ms !important;
+    *::after,
+    *::backdrop {
+      animation: none !important;
+      transition: none !important;
     }
   }
 }

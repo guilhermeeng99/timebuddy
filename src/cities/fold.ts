@@ -24,7 +24,7 @@ const MARKS: Record<string, string> = {
   '&': 'and',
 };
 
-/** Without accents or capitals, and with every mark still there: "15.30 em são" keeps its dot. */
+/** Without accents or capitals, and with every mark still there: "15.30 in São Paulo" keeps its dot. */
 export const foldLetters = (text: string): string =>
   text
     .normalize('NFD')

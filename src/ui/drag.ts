@@ -20,7 +20,8 @@ export function followPointer(
 ): () => void {
   const listening = new AbortController();
   const { signal } = listening;
-  let dragging = false;
+  /** The pointer that is choosing. Another finger may be holding a line of the board. */
+  let leader: number | null = null;
 
   const within = (event: Event, selector: string) =>
     event.target instanceof Element && event.target.closest(selector) !== null;
@@ -28,6 +29,12 @@ export function followPointer(
   function follow(clientX: number): void {
     const { left, width } = ruler.getBoundingClientRect();
     pick(Math.min(1, Math.max(0, (clientX - left) / width)));
+  }
+
+  function stop(event: PointerEvent): void {
+    if (event.pointerId !== leader) return;
+    leader = null;
+    board.classList.remove('is-choosing');
   }
 
   function scrollAtTheEdge(clientX: number): void {
@@ -43,7 +50,7 @@ export function followPointer(
       if (event.button !== 0 || !within(event, isFinger ? '.board-ruler-track' : '.board-track')) {
         return;
       }
-      dragging = true;
+      leader = event.pointerId;
       board.setPointerCapture(event.pointerId);
       follow(event.clientX);
     },
@@ -52,15 +59,16 @@ export function followPointer(
   board.addEventListener(
     'pointermove',
     (event) => {
-      if (!dragging) return;
+      if (event.pointerId !== leader) return;
+      // From here on the hands keep up with the pointer. A click alone lets them glide.
+      board.classList.add('is-choosing');
       scrollAtTheEdge(event.clientX);
       follow(event.clientX);
     },
     { signal },
   );
-  for (const end of ['pointerup', 'pointercancel']) {
-    board.addEventListener(end, () => (dragging = false), { signal });
-  }
+  board.addEventListener('pointerup', stop, { signal });
+  board.addEventListener('pointercancel', stop, { signal });
   board.addEventListener(
     'click',
     (event) => {

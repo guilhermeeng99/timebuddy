@@ -94,7 +94,7 @@ function openTab(
     },
   };
   const boardStore = createBoardStore(storage, zoneId);
-  const preferences = createPreferencesStore(storage, 'pt-BR');
+  const preferences = createPreferencesStore(storage, 'en-GB');
   // This part belongs to the screen.
   onStorage.add((key) => {
     if (isBoardKey(key)) boardStore.reload();

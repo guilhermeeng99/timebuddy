@@ -2,30 +2,29 @@ import { type Rest, refuse, take } from './text';
 import { HALVES, NAMED_TIMES, PARTS_OF_DAY } from './words';
 
 /**
- * 24:00 is the midnight that ends the date, and 00:00 the one that starts it. "Meia-noite
- * e meia" is 24:30: half an hour after that end.
+ * 24:00 is the midnight that ends the date, and 00:00 the one that starts it. "12:30 at
+ * night" is 24:30: half an hour after that end.
  */
 export interface AskedTime {
   hour: number;
   minute: number;
 }
 
-const PART = `(?:(?:da|de|a|na|at|in the) )?(?:${PARTS_OF_DAY})`;
+const PART = `(?:(?:at|in the) )?(?:${PARTS_OF_DAY})`;
 const HALF = `(?<half>am|pm|${PART})`;
-// "Amanhã + 2h" is no hour of tomorrow.
+// "Tomorrow + 2h" is no hour of tomorrow.
 const HOUR = String.raw`(?<![\w:./]|(?:^| )\+ ?)(?<hour>\d{1,2})`;
-const UNIT = '(?:hs|hrs|horas|hora|hours|h)';
+const UNIT = '(?:hs|hrs|hours|h)';
 
 const PATTERNS = [
   // 15:30, 15.30, 15:30h, 3:30 pm
   String.raw`${HOUR}[:.](?<minute>\d{2})(?!\d)(?: ?(?:hs|hrs|h|min)\b)? ?${HALF}?\b`,
   // 15h30, 15 h 30, 15h30min, 15h30h. "15h 16h" is two hours, and not one.
   String.raw`${HOUR} ?h(?! \d{2} ?${UNIT}\b) ?(?<minute>\d{2})(?!\d)(?: ?(?:hs|hrs|h|min)\b)? ?${HALF}?\b`,
-  String.raw`${HOUR}(?<minute> e meia)? ?${HALF}\b`,
-  String.raw`${HOUR}(?<minute> e meia)\b`,
-  String.raw`${HOUR} ?(?:${UNIT}|o'clock|oclock)(?<minute> e meia)? ?${HALF}?\b`,
-  String.raw`(?<![a-z])(?:as|at) (?<hour>\d{1,2})\b`,
-  // "9 Lisboa", but not "15 mins".
+  String.raw`${HOUR} ?${HALF}\b`,
+  String.raw`${HOUR} ?(?:${UNIT}|o'clock|oclock) ?${HALF}?\b`,
+  String.raw`(?<![a-z])at (?<hour>\d{1,2})\b`,
+  // "9 London", but not "15 mins".
   String.raw`^(?<hour>\d{1,2})(?= (?!min)[a-z])`,
   String.raw`^(?<hour>\d{1,2})$`,
 ].map((pattern) => new RegExp(pattern));
@@ -47,16 +46,16 @@ export function readTime(rest: Rest): AskedTime | null {
 }
 
 function checkTime(rest: Rest, match: RegExpMatchArray): AskedTime | null {
-  const { hour: typed, minute: minutes, half = '' } = match.groups ?? {};
-  const minute = minutes === ' e meia' ? 30 : Number(minutes ?? 0);
+  const { hour: typed, half = '' } = match.groups ?? {};
+  const minute = Number(match.groups?.minute ?? 0);
   const hour = toTwentyFour(Number(typed), half);
-  // 24:30 is no time in digits, though "12:30 da noite" is that moment.
+  // 24:30 is no time in digits, though "12:30 at night" is that moment.
   const isReal = hour <= 24 && minute <= 59 && Number(typed) * 60 + minute <= 24 * 60;
   return isReal ? withPart(rest, { hour, minute }, half !== '') : refuse(rest, match[0]);
 }
 
 /**
- * Applies the half of the day said elsewhere, as in "hoje à noite às 8". An hour that
+ * Applies the half of the day said elsewhere, as in "tonight at 8". An hour that
  * already had its own half has to agree: "9am tonight" leaves a word that nobody
  * understands, and so no answer.
  */
@@ -71,7 +70,7 @@ function withPart(rest: Rest, time: AskedTime, isSettled: boolean): AskedTime {
   return { ...time, hour };
 }
 
-/** "5 da noite" is already evening, and "4 da noite" is not said of the afternoon. */
+/** "5 at night" is already evening, and "4 at night" is not said of the afternoon. */
 const FIRST_OF_NIGHT = 5;
 
 const sideOf = (part: string) => HALVES[part.split(' ').at(-1) ?? ''];
@@ -87,6 +86,6 @@ function toTwentyFour(hour: number, half: string): number {
   if (side === 'afternoon') return hour < 12 ? hour + 12 : hour;
   if (side !== 'night') return hour;
   if (hour === 12) return 24;
-  // "1 da noite" is an hour after midnight, and never one in the afternoon.
+  // "1 at night" is an hour after midnight, and never one in the afternoon.
   return hour >= FIRST_OF_NIGHT && hour < 12 ? hour + 12 : hour;
 }

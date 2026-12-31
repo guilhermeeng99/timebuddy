@@ -1,6 +1,6 @@
 import { readAhead } from './ahead';
 import { type AskedDate, readDate, readShortWeekday } from './date';
-import { findPlace, findStart, isBeingNamed, mayBeMeeting } from './place';
+import { findPlace, findStart, isBeingNamed } from './place';
 import { anyOf, plain, type Rest, take, toRead } from './text';
 import { type AskedTime, readTime } from './time';
 import { NOW } from './words';
@@ -8,15 +8,13 @@ import { NOW } from './words';
 export interface Reading {
   time: AskedTime | null;
   date: AskedDate | null;
-  /** Minutes from now, negative for the past: "in 2 hours", "há 2 horas". */
+  /** Minutes from now, negative for the past: "in 2 hours", "2 hours ago". */
   ahead: number | null;
   /** They asked about the present, or to go back to it. */
   now: boolean;
   /** What is left: probably a city. */
   place: string;
-  /** The place may as well be a meeting: "reunião 15h". */
-  isDoubtful: boolean;
-  /** It is a place for sure, maybe not whole yet: "15h em lon". */
+  /** It is a place for sure, maybe not whole yet: "3pm in lon". */
   isNamed: boolean;
   /** A time or a date that does not exist, as typed: "25h", "31/2". */
   impossible: string | null;
@@ -26,8 +24,8 @@ export interface Reading {
 export interface Asked extends Reading {
   /**
    * The same request for a line with this nickname, or null when it is not about that
-   * line alone. The nickname goes before anything is read, because "Dom Pedro" has a
-   * Sunday inside and "Time Brasil" a small word.
+   * line alone. The nickname goes before anything is read, because "Sunday league" has a
+   * weekday inside and "The boss" a small word.
    */
   about: (nickname: string) => Reading | null;
 }
@@ -38,11 +36,11 @@ interface Context {
 }
 
 /**
- * Reads a request in either language, whatever the screen's.
+ * Takes a request apart.
  *
  * ```ts
- * readRequest('amanhã 15h30 em Lisboa', { monthFirst: false });
- * // { time: { hour: 15, minute: 30 }, date: <the day after today>, place: 'lisboa', … }
+ * readRequest('tomorrow 3:30pm in Lisbon', { monthFirst: false });
+ * // { time: { hour: 15, minute: 30 }, date: <the day after today>, place: 'lisbon', … }
  * ```
  */
 export function readRequest(typed: string, context: Context): Asked {
@@ -56,8 +54,7 @@ export function readRequest(typed: string, context: Context): Asked {
     const isUnderstood = !(reading.place || reading.impossible);
     if (isUnderstood && whole.taken.some((piece) => isWithNumber(name, piece))) return null;
     const ownReading = readAll(own, context);
-    // In "reunião Ana" there is something else, so it is a meeting.
-    return ownReading.place && !ownReading.isDoubtful ? null : ownReading;
+    return ownReading.place ? null : ownReading;
   };
   const isUnread = !(isMoment(reading) || reading.now || reading.impossible);
   return { ...reading, place: isUnread ? findStart(text) : reading.place, about };
@@ -98,7 +95,6 @@ function readAll(rest: Rest, { monthFirst }: Context): Reading {
     ahead,
     now,
     place: findPlace(rest.text),
-    isDoubtful: mayBeMeeting(rest.text),
     isNamed: isBeingNamed(rest.text),
     impossible: rest.impossible,
   };

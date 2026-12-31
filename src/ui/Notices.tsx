@@ -1,11 +1,21 @@
 import { X } from 'lucide-react';
-import { type MouseEvent, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import {
+  type MouseEvent,
+  type RefObject,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { addCity, allCities, type Board, findCity, savedName } from '../board/board';
+import { text } from '../text/app';
 import { rowId } from './CityLabel';
 import { Button, IconButton } from './controls';
 import { focusLater } from './focus-later';
+import { play } from './motion';
 import { HANDLE_ID } from './Ruler';
-import { useLanguage, useOwnBoard, useServices, useText, useView } from './services';
+import { useOwnBoard, useServices, useView } from './services';
+import { useLeaving } from './use-leaving';
 import type { Notice } from './view';
 
 const LASTS = 8000;
@@ -15,36 +25,8 @@ export const CONTENT_ID = 'content';
 
 /** What just happened, with the way back when there is one. */
 export function NoticeBar() {
-  const text = useText();
   const { moment, view } = useServices();
   const notice = useView((state) => state.notice);
-  // Which one, and not only "yes": a notice closed by a click goes away from under the
-  // pointer, which then never leaves it, and the next one would stay for good.
-  const [held, setHeld] = useState<Notice | null>(null);
-  const isHeld = held === notice;
-  const box = useRef<HTMLDivElement>(null);
-  const close = () => view.setState({ notice: null });
-  const closeByHand = ({ currentTarget, detail }: MouseEvent) => {
-    close();
-    // The button leaves with the notice, and the focus should not go with it.
-    if (currentTarget !== document.activeElement) return;
-    // The handle takes the arrows and Page Down to choose another hour. Somebody who clicked,
-    // which is what a `detail` tells, would press them to scroll.
-    if (detail === 0) focusLater(HANDLE_ID);
-    else focusLater(CONTENT_ID, false);
-  };
-
-  // "Undo" may answer with another notice under the same button, which keeps the focus.
-  useLayoutEffect(() => {
-    if (notice && box.current?.contains(document.activeElement)) setHeld(notice);
-  }, [notice]);
-
-  // It waits while somebody is reading it or has the focus on its button.
-  useEffect(() => {
-    if (!notice || isHeld) return;
-    const timer = setTimeout(() => view.setState({ notice: null }), LASTS);
-    return () => clearTimeout(timer);
-  }, [notice, isHeld, view]);
 
   useEffect(
     () =>
@@ -60,50 +42,94 @@ export function NoticeBar() {
       role="status"
       className="pointer-events-none fixed inset-x-0 bottom-0 z-30 flex justify-center p-4 max-[480px]:p-3"
     >
-      {notice && (
-        // biome-ignore lint/a11y/noStaticElementInteractions: it only holds the timer while somebody reads
-        <div
-          ref={box}
-          // The border is only seen in forced colours, which have no background to show.
-          // On a phone, a text that does not fit beside its button takes the whole width.
-          className={`pointer-events-auto flex max-w-xl items-center rounded-3xl border border-transparent bg-ink py-1.5 pr-1.5 pl-5 text-canvas shadow-ink/25 shadow-lg ${notice.action ? 'gap-x-4 max-[480px]:flex-wrap' : 'gap-x-2'}`}
-          onPointerEnter={() => setHeld(notice)}
-          onPointerLeave={() => setHeld(null)}
-          onFocus={() => setHeld(notice)}
-          onBlur={() => setHeld(null)}
-        >
-          <p className="wrap-anywhere min-w-0 flex-auto py-2">{notice.text}</p>
-          {/* Together, or the X alone would fall to a row of its own. */}
-          <div className="flex shrink-0 grow items-center">
-            {notice.action && (
-              <button
-                type="button"
-                className="-ml-3 min-h-11 rounded-full px-3 font-bold underline underline-offset-4 focus-visible:outline-canvas"
-                onClick={() => {
-                  close();
-                  notice.action?.run();
-                }}
-              >
-                {notice.action.label}
-              </button>
-            )}
-            <IconButton
-              label={text.close}
-              className="ml-auto focus-visible:outline-canvas"
-              onClick={closeByHand}
-            >
-              <X size={18} aria-hidden />
-            </IconButton>
-          </div>
-        </div>
-      )}
+      {notice && <NoticeCard notice={notice} />}
     </div>
   );
 }
 
+function NoticeCard({ notice }: { notice: Notice }) {
+  const { view } = useServices();
+  const box = useRef<HTMLDivElement>(null);
+  const hold = useHold(notice, box);
+  useLeaving(box, { opacity: 0, translate: '0 36px', scale: 0.94 });
+  const close = () => view.setState({ notice: null });
+  const closeByHand = ({ currentTarget, detail }: MouseEvent) => {
+    close();
+    // The button leaves with the notice, and the focus should not go with it.
+    if (currentTarget !== document.activeElement) return;
+    // The handle takes the arrows and Page Down to choose another hour. Somebody who clicked,
+    // which is what a `detail` tells, would press them to scroll.
+    if (detail === 0) focusLater(HANDLE_ID);
+    else focusLater(CONTENT_ID, false);
+  };
+  return (
+    // biome-ignore lint/a11y/noStaticElementInteractions: it only holds the timer while somebody reads
+    <div
+      ref={box}
+      // The border is only seen in forced colours, which have no background to show.
+      // On a phone, a text that does not fit beside its button takes the whole width.
+      className={`pointer-events-auto flex max-w-xl items-center rounded-3xl border border-transparent bg-ink py-1.5 pr-1.5 pl-5 text-canvas shadow-ink/25 shadow-lg ${notice.action ? 'gap-x-4 max-[480px]:flex-wrap' : 'gap-x-2'}`}
+      onPointerEnter={() => hold(true)}
+      onPointerLeave={() => hold(false)}
+      onFocus={() => hold(true)}
+      onBlur={() => hold(false)}
+    >
+      <p className="wrap-anywhere min-w-0 flex-auto py-2">{notice.text}</p>
+      {/* Together, or the X alone would fall to a row of its own. */}
+      <div className="flex shrink-0 grow items-center">
+        {notice.action && (
+          <button
+            type="button"
+            className="press -ml-3 min-h-11 rounded-full px-3 font-bold underline underline-offset-4 focus-visible:outline-canvas"
+            onClick={() => {
+              close();
+              notice.action?.run();
+            }}
+          >
+            {notice.action.label}
+          </button>
+        )}
+        <IconButton
+          label={text.close}
+          className="ml-auto focus-visible:outline-canvas"
+          onClick={closeByHand}
+        >
+          <X size={18} aria-hidden />
+        </IconButton>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Takes a notice away after its time, unless somebody is reading it or has the focus on its
+ * button. Gives what holds it and lets it go.
+ */
+function useHold(notice: Notice, box: RefObject<HTMLElement | null>) {
+  const { view } = useServices();
+  // Which one, and not only "yes": the next notice may come under the same pointer.
+  const [held, setHeld] = useState<Notice | null>(null);
+  const isHeld = held === notice;
+
+  useLayoutEffect(() => {
+    if (!box.current) return;
+    // "Undo" may answer with another notice under the same button, which keeps the focus.
+    if (box.current.contains(document.activeElement)) setHeld(notice);
+    play(box.current, [{ opacity: 0, translate: '0 44px', scale: 0.9 }, {}]);
+  }, [notice, box]);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: each notice has the whole time to itself
+  useEffect(() => {
+    if (isHeld) return;
+    const timer = setTimeout(() => view.setState({ notice: null }), LASTS);
+    return () => clearTimeout(timer);
+  }, [notice, isHeld, view]);
+
+  return (isOn: boolean) => setHeld(isOn ? notice : null);
+}
+
 /** Lasts while the browser refuses to save: losing a board in silence is the worst case. */
 export function UnsavedWarning() {
-  const text = useText();
   const { board } = useServices();
   const { unsaved, untouched } = useOwnBoard();
   if (!unsaved && (untouched || !board.isTemporary)) return null;
@@ -116,7 +142,6 @@ export function UnsavedWarning() {
 
 /** Says whose board this is, and that the person's own is safe. */
 export function PreviewBanner() {
-  const text = useText();
   const { board, view } = useServices();
   const preview = useView((state) => state.preview);
   const save = useSavePreview();
@@ -155,8 +180,6 @@ export function PreviewBanner() {
  */
 function useSavePreview() {
   const { board, view } = useServices();
-  const text = useText();
-  const language = useLanguage();
   return (shared: Board): boolean => {
     const before = board.getState().board;
     const missing = allCities(shared).filter(({ key }) => !findCity(before, key));
@@ -166,7 +189,7 @@ function useSavePreview() {
     const count = missing.length - left.length;
     const said = [
       count > 0 && text.notice.savedShared(count),
-      left.length > 0 && text.notice.noRoom(left.map((city) => savedName(city, language))),
+      left.length > 0 && text.notice.noRoom(left.map((city) => savedName(city))),
       !missing.length && text.notice.nothingNew,
     ];
     view.setState({ notice: { text: said.filter(Boolean).join(' ') } });

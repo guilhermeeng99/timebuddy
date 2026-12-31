@@ -77,16 +77,17 @@ function answer(
 
 /** The cities that may have been meant, the ones of the board as they are there. */
 function findCities(asked: Asked, board: Board): SavedCity[] {
-  const { place, isDoubtful } = asked;
+  const { place } = asked;
   if (!place) return isMoment(asked) ? [board.home] : [];
   const cities = isMoment(asked) ? searchBesideTime(asked, board) : searchCities(place, MOST);
-  const found = cities.map((city) => {
-    const saved = saveCity(city);
-    return findCity(board, saved.key) ?? saved;
-  });
-  if (!isDoubtful || !isMoment(asked)) return found;
+  const found = cities.map((city) => findCity(board, city.code) ?? saveCity(city));
+  if (!isGathering(asked)) return found;
   return [board.home, ...found.filter((city) => city !== board.home)];
 }
+
+/** "Reunion 3pm" is a gathering before it is an island, and "3pm in Reunion" is not. */
+const isGathering = (asked: Asked) =>
+  asked.place === 'reunion' && !asked.isNamed && isMoment(asked);
 
 const ENOUGH_TO_GUESS = 3;
 
@@ -137,7 +138,7 @@ function dateIn(zoneId: string, asked: AskedDate | null, time: AskedTime, contex
   const today = zones.localAt(zoneId, now);
   const todayHere = zones.localAt(gridZone, now);
   // "Tomorrow" is the one of the city: Tokyo may be there already. With its weekday it
-  // may be the one here: "amanhã, quinta" says which.
+  // may be the one here: "tomorrow, Thursday" says which.
   if (asked) return asked(today) ?? asked(todayHere);
   if (time.hour < 24) return dateOnScreen(zoneId, time, context);
   // Midnight ends the day that it is there, or the one chosen on the screen.

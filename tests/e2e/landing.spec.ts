@@ -1,163 +1,109 @@
 import type { Page } from '@playwright/test';
+import { clocksOf, hourOf, IN_SAO_PAULO, NOW, NOW_CLOCKS, openAtNow } from './landing';
 import { expect, expectAccessible, expectNoSidewaysScroll, isLost, test } from './open-page';
 
-// 12:37 in São Paulo, 15:37 in Lisbon, 18:37 in Nairobi and 21:07 in Mumbai.
-const NOW = new Date('2026-12-30T15:37:20Z');
+const HOME = 'https://guilhermeeng99.github.io/timebuddy/';
 
-const EDITIONS = [
-  {
-    path: './',
-    language: 'en',
-    locale: 'en-GB',
-    app: './app/',
-    title: 'When can everyone talk?',
-    names: ['You', 'Lisbon', 'Nairobi', 'Mumbai'],
-    answer: 'Everyone can talk between 08:00 and 09:30, your time.',
-    other: { language: 'pt-BR', link: 'Português', address: /\/timebuddy\/pt\/$/ },
-  },
-  {
-    path: 'pt/',
-    language: 'pt-BR',
-    locale: 'pt-BR',
-    app: '../app/',
-    title: 'Que hora é boa para todo mundo?',
-    names: ['Você', 'Lisboa', 'Nairóbi', 'Mumbai'],
-    answer: 'Dá para falar com todo mundo entre 08:00 e 09:30, no seu horário.',
-    other: { language: 'en', link: 'English', address: /\/timebuddy\/$/ },
-  },
-] as const;
+test.describe('for somebody in São Paulo', () => {
+  test.use(IN_SAO_PAULO);
 
-/** Where a piece of a row is drawn, in hours since the row's midnight. */
-const hourOf = (page: Page, row: number, dot: string) =>
-  page
-    .locator('#board li')
-    .nth(row)
-    .locator(dot)
-    .evaluate((element) => {
-      const track = element.parentElement?.getBoundingClientRect();
-      const { left, width } = element.getBoundingClientRect();
-      return track ? ((left + width / 2 - track.left) / track.width) * 24 : Number.NaN;
-    });
+  test.beforeEach(async ({ page }) => {
+    await page.clock.setFixedTime(NOW);
+  });
 
-for (const edition of EDITIONS) {
-  test.describe(`the ${edition.language} page`, () => {
-    test.use({ timezoneId: 'America/Sao_Paulo', locale: edition.locale });
+  test('shows the hours of now, with the half-hour zone half a step aside', async ({ page }) => {
+    await page.goto('./');
+    const rows = page.locator('#board li');
+    await expect(rows.locator('strong')).toHaveText(['You', 'Lisbon', 'Nairobi', 'Mumbai']);
+    await expect(rows.locator('time')).toHaveText(NOW_CLOCKS);
+    await expect(rows.locator('.marked')).toHaveText(['12', '15', '18', '21']);
+    await expect(page.locator('.answer')).toHaveText(
+      'Everyone can talk between 08:00 and 09:30, your time.',
+    );
+    expect(await hourOf(page, 0, '.marked')).toBeCloseTo(12.5, 1);
+    expect(await hourOf(page, 0, '.now')).toBeCloseTo(12 + 37 / 60, 1);
+    expect(await hourOf(page, 3, '.marked')).toBeCloseTo(13, 1);
+  });
 
-    test.beforeEach(async ({ page }) => {
-      await page.clock.setFixedTime(NOW);
-    });
+  test('leads to the app', async ({ page }) => {
+    await page.goto('./');
+    const links = page.locator('a[href*="app/"]');
+    await expect(links).toHaveCount(3);
+    for (const link of await links.all()) await expect(link).toHaveAttribute('href', './app/');
+    await links.nth(1).click();
+    await expect(page).toHaveURL(/\/timebuddy\/app\/$/);
+  });
 
-    test('shows the hours of now, with the half-hour zone half a step aside', async ({ page }) => {
-      await page.emulateMedia({ reducedMotion: 'reduce' });
-      await page.goto(edition.path);
-      const rows = page.locator('#board li');
-      await expect(rows.locator('strong')).toHaveText([...edition.names]);
-      await expect(rows.locator('time')).toHaveText(['12:37', '15:37', '18:37', '21:07']);
-      await expect(rows.locator('.marked')).toHaveText(['12', '15', '18', '21']);
-      await expect(page.locator('.answer')).toHaveText(edition.answer);
-      expect(await hourOf(page, 0, '.marked')).toBeCloseTo(12.5, 1);
-      expect(await hourOf(page, 0, '.now')).toBeCloseTo(12 + 37 / 60, 1);
-      expect(await hourOf(page, 3, '.marked')).toBeCloseTo(13, 1);
-    });
+  test('is one page in one language, and says so to search engines', async ({ page, request }) => {
+    await page.goto('./');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', HOME);
+    await expect(page.locator('[hreflang]')).toHaveCount(0);
+    const image = page.locator('meta[property="og:image"]');
+    const address = (await image.getAttribute('content')) ?? '';
+    const name = address.replace(HOME, '');
+    expect((await request.get(name)).headers()['content-type']).toBe('image/png');
+  });
 
-    test('leads to the app', async ({ page }) => {
-      await page.goto(edition.path);
-      const links = page.locator('a[href*="app/"]');
-      await expect(links).toHaveCount(3);
-      for (const link of await links.all()) await expect(link).toHaveAttribute('href', edition.app);
-      await links.nth(1).click();
-      await expect(page).toHaveURL(/\/timebuddy\/app\/$/);
-    });
+  test('has no accessibility problem', async ({ page }) => {
+    await openAtNow(page);
+    await expectAccessible(page);
+  });
 
-    test('leads to the other language', async ({ page }) => {
-      await page.goto(edition.path);
-      const link = page.getByRole('banner').getByRole('link', { name: edition.other.link });
-      await expect(link).toHaveAttribute('hreflang', edition.other.language);
-      await link.click();
-      await expect(page).toHaveURL(edition.other.address);
-      await expect(page.locator('html')).toHaveAttribute('lang', edition.other.language);
-    });
-
-    test('tells search engines about both languages', async ({ page, request }) => {
-      await page.goto(edition.path);
-      const home = 'https://guilhermeeng99.github.io/timebuddy/';
-      const alternate = (language: string) =>
-        page.locator(`link[rel="alternate"][hreflang="${language}"]`);
-      await expect(alternate('en')).toHaveAttribute('href', home);
-      await expect(alternate('x-default')).toHaveAttribute('href', home);
-      await expect(alternate('pt-BR')).toHaveAttribute('href', `${home}pt/`);
-      await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
-        'href',
-        edition.language === 'en' ? home : `${home}pt/`,
-      );
-      const image = page.locator('meta[property="og:image"]');
-      const address = (await image.getAttribute('content')) ?? '';
-      const name = address.replace(home, '');
-      expect((await request.get(name)).headers()['content-type']).toBe('image/png');
-    });
-
-    test('has no accessibility problem', async ({ page }) => {
-      await page.emulateMedia({ reducedMotion: 'reduce' });
-      await page.goto(edition.path);
-      await expect(page.locator('#board time')).toHaveCount(4);
-      await expectAccessible(page);
-    });
-
-    test('fits a 320 px screen', async ({ page }) => {
+  for (const fontSize of [16, 32]) {
+    test(`fits a 320 px screen with letters of ${fontSize} px`, async ({ page }) => {
+      const session = await page.context().newCDPSession(page);
+      await session.send('Page.setFontSizes', { fontSizes: { standard: fontSize } });
       await page.setViewportSize({ width: 320, height: 640 });
-      await page.goto(edition.path);
-      await expect(page.locator('#board time')).toHaveCount(4);
+      await openAtNow(page);
       await expectNoSidewaysScroll(page);
     });
+  }
 
-    test('asks nothing from other sites, not even its font', async ({ page, baseURL }) => {
-      const outside: string[] = [];
-      page.on('request', (request) => {
-        const { origin, protocol } = new URL(request.url());
-        if (protocol !== 'data:' && origin !== new URL(baseURL ?? '').origin)
-          outside.push(request.url());
-      });
-      await page.goto(edition.path);
-      const loaded = await page.evaluate(async () => {
-        await document.fonts.ready;
-        return [...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.family);
-      });
-      expect(loaded.join()).toContain('Hanken Grotesk Variable');
-      expect(outside).toEqual([]);
+  test('asks nothing from other sites, not even its font', async ({ page, baseURL }) => {
+    const outside: string[] = [];
+    page.on('request', (request) => {
+      const { origin, protocol } = new URL(request.url());
+      if (protocol !== 'data:' && origin !== new URL(baseURL ?? '').origin)
+        outside.push(request.url());
     });
+    await page.goto('./');
+    const loaded = await page.evaluate(async () => {
+      await document.fonts.ready;
+      return [...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.family);
+    });
+    expect(loaded.join()).toContain('Hanken Grotesk Variable');
+    expect(outside).toEqual([]);
+  });
 
-    test.describe('without JavaScript', () => {
-      test.use({ javaScriptEnabled: false });
+  test.describe('without JavaScript', () => {
+    test.use({ javaScriptEnabled: false });
 
-      test('is complete, and does not pretend to know the hour', async ({ page }) => {
-        await page.goto(edition.path);
-        await expect(page.getByRole('heading', { level: 1 })).toHaveText(edition.title);
-        await expect(page.getByRole('heading', { level: 2 })).toHaveCount(6);
-        await expect(page.locator('#board .dot.work').first()).toBeVisible();
-        await expect(page.locator('#board strong')).toHaveText([
-          'São Paulo',
-          ...edition.names.slice(1),
-        ]);
-        await expect(page.locator('#board').locator('time, .now')).toHaveCount(0);
-        await expect(page.locator('.button').nth(1)).toHaveAttribute('href', edition.app);
-      });
+    test('is complete, and does not pretend to know the hour', async ({ page }) => {
+      await page.goto('./');
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('When can everyone talk?');
+      await expect(page.getByRole('heading', { level: 2 })).toHaveCount(6);
+      await expect(page.locator('#board .dot.work').first()).toBeVisible();
+      const names = ['São Paulo', 'Lisbon', 'Nairobi', 'Mumbai'];
+      await expect(page.locator('#board strong')).toHaveText(names);
+      // No hour to pick either, since nothing would answer.
+      await expect(page.locator('#board').locator('time, .now, .flag, input')).toHaveCount(0);
+      await expect(page.locator('.button').nth(1)).toHaveAttribute('href', './app/');
     });
   });
-}
+});
 
-test('grows the dots once, unless the person asked for less motion', async ({ page }) => {
-  const animation = () =>
-    page
-      .locator('#board .dot')
-      .first()
-      .evaluate((dot) => getComputedStyle(dot).animationName);
-  // Early in a minute: when it turns, the board is drawn again and the dots stay still.
-  await page.clock.setFixedTime(NOW);
-  await page.goto('./');
-  await expect(page.locator('#board time')).toHaveCount(4);
-  expect(await animation()).toBe('swell');
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  expect(await animation()).toBe('none');
+test.describe('when its script does not arrive', () => {
+  test.use({ brokenFile: /\.js$/ });
+
+  test('shows the example and hides nothing', async ({ page }) => {
+    await page.route(/\/assets\/.*\.js$/, (route) => route.abort());
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto('./');
+    await expect(page.locator('#board .answer')).toBeVisible();
+    await expect(page.locator('#board strong').first()).toHaveText('São Paulo');
+    await expect(page.locator('.waiting')).toHaveCount(0);
+  });
 });
 
 for (const width of [320, 1280]) {
@@ -165,7 +111,7 @@ for (const width of [320, 1280]) {
     await page.setViewportSize({ width, height: 800 });
     await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' });
     await page.goto('./');
-    await expect(page.locator('#board time')).toHaveCount(4);
+    await expect(clocksOf(page)).toHaveCount(4);
     const filled = ['.dot.work', '.dot.off', '.now', '.shared'].map((mark) => `#board ${mark}`);
     filled.push('.picked', '.flag', '.legend .yellow', '.closing .dot.work');
     for (const mark of filled) {
@@ -205,15 +151,37 @@ test('sends on an old address typed over the open page', async ({ page, baseURL 
   expect(addresses).toContain(`${baseURL}app/#/clocks`);
 });
 
-test.describe('for somebody who prefers Portuguese', () => {
-  test.use({ locale: 'pt-BR' });
+for (const javaScriptEnabled of [true, false]) {
+  test.describe(`the old page in Portuguese, JavaScript ${javaScriptEnabled ? 'on' : 'off'}`, () => {
+    test.use({ javaScriptEnabled });
 
-  test('offers that page and stays in English', async ({ page }) => {
+    test('goes on to this one by itself', async ({ page }) => {
+      await page.goto('./pt/', { waitUntil: 'commit' });
+      await expect(page).toHaveURL(/\/timebuddy\/$/);
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('When can everyone talk?');
+    });
+  });
+}
+
+test('has a plain link in the old page, which search engines leave out', async ({ request }) => {
+  const response = await request.get('./pt/');
+  expect(response.ok()).toBe(true);
+  const html = await response.text();
+  expect(html).toContain('<html lang="en">');
+  expect(html).toContain('<a href="../">Go to TimeBuddy</a>');
+  expect(html).toMatch(/<meta name="robots" content="noindex"/);
+  expect(html).toContain(`<link rel="canonical" href="${HOME}"`);
+});
+
+test.describe('for a browser in Portuguese', () => {
+  test.use({ locale: 'pt-BR', timezoneId: 'America/Sao_Paulo' });
+
+  test('stays in English, with the clock that browser reads', async ({ page }) => {
+    await page.clock.setFixedTime(NOW);
     await page.goto('./');
-    const link = page.getByRole('banner').getByRole('link', { name: 'Ver em português' });
-    await expect(link).toHaveAttribute('href', './pt/');
     await expect(page).toHaveURL(/\/timebuddy\/$/);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('When can everyone talk?');
+    await expect(page.locator('#board .date')).toHaveText('Wednesday, December 30');
+    await expect(page.locator('#board time').first()).toHaveText('12:37');
   });
 });
 
@@ -231,3 +199,50 @@ test.describe('for somebody in New York', () => {
     await expect(page.locator('.answer mark')).toHaveText('between 8:00 AM and 1:00 PM');
   });
 });
+
+/** What is written over something else: the numbers of the ruler, and a flag over a name. */
+const writtenOver = (page: Page) =>
+  page.evaluate(() => {
+    const boxOf = (node: Element) => {
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      return range.getBoundingClientRect();
+    };
+    const seen = (query: string) =>
+      [...document.querySelectorAll(query)].filter(
+        (node) => getComputedStyle(node).visibility === 'visible' && boxOf(node).width > 0,
+      );
+    const pairs = seen('#board .tick').map((tick, i, all) => [tick, all[i + 1]]);
+    pairs.push([...seen('.picking p:first-child'), ...seen('.picking .flag')]);
+    return pairs.flatMap(([one, other]) => {
+      if (!one || !other) return [];
+      const [a, b] = [boxOf(one), boxOf(other)];
+      const isApart =
+        a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top;
+      return isApart ? [] : [`${one.textContent} and ${other.textContent}`];
+    });
+  });
+
+// The yellow begins at 8, at 9, at 15 and at 14:30.
+for (const timezoneId of [
+  'America/Sao_Paulo',
+  'Europe/Berlin',
+  'Pacific/Auckland',
+  'Asia/Yangon',
+]) {
+  for (const locale of ['en-GB', 'en-US']) {
+    test.describe(`in very large letters, in ${timezoneId} for ${locale}`, () => {
+      test.use({ timezoneId, locale });
+
+      test('nothing is written over something else', async ({ page }) => {
+        const session = await page.context().newCDPSession(page);
+        await session.send('Page.setFontSizes', { fontSizes: { standard: 32 } });
+        await openAtNow(page);
+        for (const width of [320, 360, 390]) {
+          await page.setViewportSize({ width, height: 640 });
+          expect(await writtenOver(page), `at ${width} px`).toEqual([]);
+        }
+      });
+    });
+  }
+}

@@ -1,0 +1,90 @@
+/* What opens over the board: the answers of the box and the panels. */
+@layer components {
+  .ask-frame {
+    transition:
+      box-shadow 0.25s,
+      scale 0.45s var(--spring);
+  }
+
+  .ask-frame:focus-within {
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--action) 30%, transparent);
+    scale: 1.012;
+  }
+
+  .ask-frame > svg {
+    transition:
+      rotate 0.45s var(--spring),
+      scale 0.45s var(--spring);
+  }
+
+  .ask-frame:focus-within > svg {
+    rotate: -12deg;
+    scale: 1.15;
+  }
+
+  .ask-list {
+    transform-origin: top;
+    animation: unroll 0.34s var(--glide);
+  }
+
+  .ask-option {
+    animation: rise-little 0.36s calc(var(--i, 0) * 32ms) var(--spring) backwards;
+    transition: background-color 0.15s;
+  }
+
+  .ask-option:active {
+    scale: 0.98;
+  }
+
+  .veil {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    background: var(--veil);
+  }
+
+  .dialog {
+    width: 100%;
+    /* 480 px and the border. */
+    max-width: 482px;
+    max-height: min(92dvh, 860px);
+    margin: auto auto 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    /* Only seen in forced colours, which have no background to tell it from the page. */
+    border: 1px solid transparent;
+    border-radius: 26px 26px 0 0;
+    background: var(--surface);
+    color: var(--ink);
+    animation: rise 0.5s var(--spring);
+
+    &::backdrop {
+      background: var(--veil);
+      animation: appear 0.25s ease-out;
+    }
+  }
+
+  /* What is in it comes in one piece after the other. */
+  .dialog > div > * {
+    animation: rise-little 0.45s var(--spring) backwards;
+  }
+
+  .dialog > div > :nth-child(2) {
+    animation-delay: 40ms;
+  }
+
+  .dialog > div > :nth-child(3) {
+    animation-delay: 80ms;
+  }
+
+  .dialog > div > :nth-child(n + 4) {
+    animation-delay: 120ms;
+  }
+
+  @media (min-width: 560px) {
+    .dialog {
+      margin: auto;
+      border-radius: 26px;
+    }
+  }
+}

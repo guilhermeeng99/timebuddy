@@ -49,13 +49,13 @@ export function formatDifference(minutes: number): string | null {
 }
 
 const DATE_STYLES = {
-  /** Wed, 30 Dec */
+  /** Wed 30 Dec */
   short: { weekday: 'short', day: 'numeric', month: 'short' },
-  /** Wed, 29 Dec 2027 */
+  /** Wed 29 Dec 2027 */
   shortYear: { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' },
-  /** Wednesday, 30 December */
+  /** Wednesday 30 December */
   long: { weekday: 'long', day: 'numeric', month: 'long' },
-  /** Wednesday, 29 December 2027 */
+  /** Wednesday 29 December 2027 */
   longYear: { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' },
   /** 30 December 2026 */
   full: { day: 'numeric', month: 'long', year: 'numeric' },
@@ -68,7 +68,7 @@ const DATE_STYLES = {
 const formatters = new Map<string, Intl.DateTimeFormat>();
 
 /**
- * Names a date in the person's language. `Intl` only supplies the words here: the
+ * Names a date the way it is written in the person's region. `Intl` only supplies the words here: the
  * date is already local, so it is read as UTC and no zone rule is involved.
  */
 export function formatDate(
@@ -102,6 +102,10 @@ export const formatDay = (
   style: keyof typeof WITH_YEAR = 'short',
 ): string => formatDate(date, locale, date.year === today.year ? style : WITH_YEAR[style]);
 
-/** Whether 3/4 is 4 March there, as in the United States, or 3 April. */
+/**
+ * Whether 3/4 is 4 March there, as in the United States, or 3 April. Asked without the
+ * year, which comes before both in Japan and says nothing about them.
+ */
 export const readsMonthFirst = (locale: string): boolean =>
-  new Intl.DateTimeFormat(locale).formatToParts(0)[0]?.type === 'month';
+  new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'numeric' }).formatToParts(0)[0]
+    ?.type === 'month';

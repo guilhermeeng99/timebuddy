@@ -1,13 +1,13 @@
-import type { Language } from '../i18n/language';
 import { type City, cities, countryName } from './catalog';
 import { COUNTRY_ALIASES } from './country-aliases';
 import { fold } from './fold';
 
 interface Entry {
   city: City;
-  names: string[];
+  /** All of these are folded. The country is empty for UTC. */
+  name: string;
   aliases: string[];
-  countries: string[];
+  country: string;
   /** Only for the whole word: "ame" is not yet America. */
   countryAliases: string[];
   /** The best known city of its country. */
@@ -18,7 +18,7 @@ let index: Entry[] | null = null;
 
 const weightOf = (city: City | undefined) => city?.weight ?? 0;
 
-/** Built on the first search. Both languages are searchable whatever the screen's. */
+/** Built on the first search. */
 function openIndex(): Entry[] {
   if (index) return index;
   const main = new Map<string | undefined, City>();
@@ -29,11 +29,9 @@ function openIndex(): Entry[] {
   }
   index = cities.map((city) => ({
     city,
-    names: [city.name, ...(city.pt ? [city.pt] : [])].map(fold),
+    name: fold(city.name),
     aliases: (city.aliases ?? []).map(fold),
-    countries: (['en', 'pt-BR'] satisfies Language[]).map((language) =>
-      fold(countryName(city.country, language) ?? ''),
-    ),
+    country: fold(countryName(city.country) ?? ''),
     countryAliases: COUNTRY_ALIASES[city.country ?? ''] ?? [],
     isMain: main.get(city.country) === city,
   }));
@@ -42,27 +40,27 @@ function openIndex(): Entry[] {
 
 /** Higher is better; 0 is no match. A better kind of match always beats weight. */
 function score(entry: Entry, wanted: string): number {
-  const { names, aliases, countries, isMain } = entry;
-  if (names.includes(wanted)) return 6;
-  const isCountry = countries.includes(wanted) || entry.countryAliases.includes(wanted);
+  const { name, aliases, country, isMain } = entry;
+  if (name === wanted) return 6;
+  const isCountry = country === wanted || entry.countryAliases.includes(wanted);
   // Before the names that only begin like it: India is not Indianapolis. But "us" may
   // still become Ushuaia, so two letters bring one city and leave the names in sight.
   if (isCountry && (isMain || wanted.length > 2)) return 5;
   // Together on purpose: "la" is Los Angeles before Lagos, but "san" is not only the
   // airport of San Diego. Between them the best known city wins.
-  if (aliases.includes(wanted) || names.some((name) => name.startsWith(wanted))) return 4;
+  if (aliases.includes(wanted) || name.startsWith(wanted)) return 4;
   const inside = ` ${wanted}`;
-  if (names.some((name) => name.includes(inside))) return 3;
+  if (name.includes(inside)) return 3;
   if (isCountry) return 2;
   if (wanted.length < 3) return 0;
-  if (countries.some((country) => country.startsWith(wanted))) return 2;
+  if (country.startsWith(wanted)) return 2;
   return aliases.some((alias) => alias.startsWith(wanted) || alias.includes(inside)) ? 1 : 0;
 }
 
 /** Whether the text is one or more of these names, one after the other: "SP Brasil". */
 function isMadeOf(names: string[], text: string): boolean {
-  // What is still to be explained. A set, because a country with one name in both
-  // languages would double the work each time it is repeated.
+  // What is still to be explained. A set, because "PT" is both an alias of Lisbon and its
+  // country, and would double the work each time it is repeated.
   const rests = new Set([text]);
   for (const rest of rests) {
     for (const name of names) {
@@ -73,19 +71,19 @@ function isMadeOf(names: string[], text: string): boolean {
   return false;
 }
 
-/** They may stand between a city and its place: "Belém do Pará", "Paris in France". */
-const LINKS = ['de', 'do', 'da', 'dos', 'das', 'no', 'na', 'nos', 'nas', 'em', 'in', 'of', 'the'];
+/** They may stand between a city and its place: "Paris in France", "Santiago de Chile". */
+const LINKS = ['in', 'of', 'the', 'de', 'do'];
 
 /**
  * "Paris, France", "São Paulo - SP": the city and then where it is. Both have to be its
  * own, or Paris in Texas would be shown with the clock of France.
  */
 function isWithItsPlace(entry: Entry, wanted: string): number {
-  const { city, names, aliases, countries, countryAliases } = entry;
-  const country = fold(city.country ?? '');
-  const places = [...aliases, ...countries, ...countryAliases, country, ...LINKS];
-  const isIt = [...names, ...aliases].some(
-    (name) => wanted.startsWith(`${name} `) && isMadeOf(places, wanted.slice(name.length + 1)),
+  const { city, name, aliases, country, countryAliases } = entry;
+  const countryCode = fold(city.country ?? '');
+  const places = [...aliases, country, ...countryAliases, countryCode, ...LINKS];
+  const isIt = [name, ...aliases].some(
+    (own) => wanted.startsWith(`${own} `) && isMadeOf(places, wanted.slice(own.length + 1)),
   );
   return isIt ? 1 : 0;
 }
@@ -116,23 +114,23 @@ function search(query: string, limit: number, ways: Points[]): City[] {
  * Cities for what was typed, best first.
  *
  * ```ts
- * searchCities('londres')[0].code; // 'london'
+ * searchCities('lisboa')[0].code; // 'lisbon'
  * ```
  */
 export const searchCities = (query: string, limit = 8): City[] =>
   search(query, limit, [score, isWithItsPlace]);
 
-const isWhole = ({ names, aliases, countries, countryAliases }: Entry, wanted: string) =>
-  [names, aliases, countries, countryAliases].some((list) => list.includes(wanted));
+const isWhole = ({ name, aliases, country, countryAliases }: Entry, wanted: string) =>
+  [name, ...aliases, country, ...countryAliases].includes(wanted);
 
-/** Most everyday words are shorter: "vale", "como" and "case" begin a city too. */
+/** Most everyday words are shorter: "case" begins Casey, and "chat" the Chatham Islands. */
 const LONG_ENOUGH = 5;
 
 /** "Lisbo" is Lisbon, but "central" is not the Central African Republic. */
-const isAlmostWhole = ({ names, aliases, countries }: Entry, wanted: string) =>
+const isAlmostWhole = ({ name, aliases, country }: Entry, wanted: string) =>
   wanted.length >= LONG_ENOUGH &&
-  [...names, ...aliases, ...countries].some(
-    (name) => name.startsWith(wanted) && wanted.length * 3 >= name.length * 2,
+  [name, ...aliases, country].some(
+    (whole) => whole.startsWith(wanted) && wanted.length * 3 >= whole.length * 2,
   );
 
 /**
@@ -142,7 +140,7 @@ const isAlmostWhole = ({ names, aliases, countries }: Entry, wanted: string) =>
  *
  * ```ts
  * searchNamed('rio')[0].code; // 'rio-de-janeiro'
- * searchNamed('casa'); // []
+ * searchNamed('case'); // []
  * ```
  */
 export const searchNamed = (query: string, limit = 8): City[] =>

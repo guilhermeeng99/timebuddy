@@ -1,4 +1,4 @@
-/* The Painel tokens, from section 6 of docs/rewrite/plano.md.
+/* The Painel tokens, from section 6 of docs/rewrite/plan.md.
  *
  * Light is the default for everyone; dark is a choice the person makes, so it
  * hangs on `data-theme` and nothing here reads `prefers-color-scheme`.
@@ -8,6 +8,7 @@
   color-scheme: light;
 
   --brand: #cab4f2;
+  --on-brand: #24163f; /* in both themes: lilac is light in both */
   --canvas: #f1ebfc;
   --surface: #ffffff;
   --line: #dacff0; /* decorative rule, never the edge of a control */
@@ -34,6 +35,10 @@
   --on-band-edge: #24163f;
   --band-off: #8f78c4;
   --band-night: #7e6c9e;
+
+  /* A line held over the first place, about to be the person's own city. As much lilac as
+   * the dots on it can take. */
+  --lead: #eee7fb;
 }
 
 [data-theme='dark'] {
@@ -61,4 +66,50 @@
   --on-band-edge: #ffffff;
   --band-off: #7563a3;
   --band-night: #8a7aab;
+
+  --lead: #271e39;
+}
+
+/* What is mixed from the colours above, and so has no number of its own to measure. */
+:root {
+  /* Over the page, behind a panel. */
+  --veil: color-mix(in srgb, var(--ink) 45%, transparent);
+}
+
+[data-theme='dark'] {
+  --veil: color-mix(in srgb, var(--canvas) 72%, transparent);
+}
+
+/* Movement. A spring for what is pressed or appears, a calmer one for what travels, and a
+ * plain stop for what flies away. The springs are sampled from a damped one, not drawn by
+ * hand: 15% and 4% past the end before they rest. */
+:root {
+  --spring: linear(
+    0,
+    0.036 2.8%,
+    0.139 5.8%,
+    0.271 8.5%,
+    0.713 16.8%,
+    0.919 21.5%,
+    1.053 26%,
+    1.13 30.8%,
+    1.152 34.5%,
+    1.146 39%,
+    1.02 56%,
+    0.982 65.5%,
+    1
+  );
+  --glide: linear(
+    0,
+    0.024 3%,
+    0.107 6.8%,
+    0.572 20.8%,
+    0.754 27.3%,
+    0.877 33.3%,
+    0.964 39.8%,
+    1.017 47.3%,
+    1.037 56%,
+    1
+  );
+  --out: cubic-bezier(0.12, 0.8, 0.3, 1);
 }

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { useServices, useText } from './services';
+import { text } from '../text/app';
+import { useServices } from './services';
 import type { Panel } from './view';
 
 type Panels = typeof import('./panels');
@@ -15,7 +16,6 @@ const HEAD_START = 1500;
  */
 export function usePanels(panel: Panel | null, hasLeftovers: boolean): Panels | null {
   const { view } = useServices();
-  const { notLoaded } = useText().notice;
   const [panels, setPanels] = useState<Panels | null>(null);
   const [hasFailed, setFailed] = useState(false);
   // The leftovers wait on their own, and once is enough to hear that they cannot come.
@@ -29,11 +29,11 @@ export function usePanels(panel: Panel | null, hasLeftovers: boolean): Panels | 
       } catch {
         if (!isAwaited) return;
         setFailed(true);
-        view.setState({ panel: null, notice: { text: notLoaded } });
+        view.setState({ panel: null, notice: { text: text.notice.notLoaded } });
       }
     };
     const timer = setTimeout(load, isAwaited ? 0 : HEAD_START);
     return () => clearTimeout(timer);
-  }, [panels, panel, isAwaited, view, notLoaded]);
+  }, [panels, panel, isAwaited, view]);
   return panels;
 }

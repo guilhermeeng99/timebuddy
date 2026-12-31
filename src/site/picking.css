@@ -1,0 +1,90 @@
+/* The hour under a pointer: the line, the flag and the range of the keyboard. This is told to
+ * everybody. How they travel is in motion.css. */
+@layer components {
+  .hours {
+    position: relative;
+  }
+
+  /* Up and down, a finger scrolls the page. Sideways it goes along the hours. */
+  .track,
+  .dial {
+    touch-action: pan-y pinch-zoom;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  /* They stand at their own hour until somebody points at another one. */
+  .picked {
+    left: calc(var(--near, var(--at)) / var(--hours) * 100%);
+  }
+
+  /* As wide as its longest time, so it can stop at the edges and never widens the page. */
+  .flag {
+    --half: calc(var(--wide) / 2);
+    --wide: 6.25rem;
+    left: clamp(
+      var(--half) -
+      0.5rem,
+      var(--near, var(--at)) /
+      var(--hours) *
+      100%,
+      100% -
+      var(--half) +
+      0.5rem
+    );
+    width: var(--wide);
+    text-align: center;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+
+  .board .flag {
+    --wide: 5rem;
+    top: 50%;
+    bottom: auto;
+    translate: -50% -50%;
+    padding-inline: 0;
+    font-size: 0.9375rem;
+    /* Keeps it apart from the yellow under it, and from the numbers. */
+    box-shadow: 0 0 0 2px var(--surface);
+  }
+
+  .board .h24 {
+    --wide: 3.5rem;
+  }
+
+  /* The same yellow as the ruler under it. */
+  .works .flag {
+    background: var(--shared-hour);
+    color: var(--on-shared-hour);
+  }
+
+  .board:not(.stirred) .picked,
+  .board:not(.stirred) .flag {
+    opacity: 0;
+  }
+
+  .board:not([data-example]) .track {
+    cursor: ew-resize;
+  }
+
+  /* For the keyboard and for screen readers. The flag shows what it says. */
+  .range {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    appearance: none;
+    background: none;
+    pointer-events: none;
+  }
+
+  .range::-webkit-slider-thumb {
+    appearance: none;
+    opacity: 0;
+  }
+
+  .range::-moz-range-thumb {
+    opacity: 0;
+  }
+}

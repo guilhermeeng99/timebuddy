@@ -32,10 +32,10 @@
     border-color: CanvasText;
   }
 
-  /* The hour of now, open to show its number. On a phone it stays as small as the rest. */
+  /* The hour of now, or the one picked, open to show its number. On a phone it stays as small as the rest. */
   @container (min-width: 38.01rem) {
-    .track > .dot.off.marked,
-    .track > .dot.night.marked {
+    .track > .dot.off:is(.marked, .open),
+    .track > .dot.night:is(.marked, .open) {
       border-color: CanvasText;
       background: Canvas;
       color: CanvasText;
@@ -66,6 +66,11 @@
   .flag {
     background: Highlight;
     color: HighlightText;
+  }
+
+  .works .flag {
+    background: Mark;
+    color: MarkText;
   }
 
   .typed::after {

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { useServices, useText } from './services';
+import { text } from '../text/app';
+import { useServices } from './services';
 
 export type Reader = typeof import('../ask/answer');
 
@@ -13,7 +14,6 @@ const HEAD_START = 1500;
  */
 export function useReader() {
   const { view } = useServices();
-  const { notLoaded } = useText().notice;
   const [reader, setReader] = useState<Reader | null>(null);
 
   useEffect(() => {
@@ -29,7 +29,7 @@ export function useReader() {
       setReader(arrived);
       return arrived;
     } catch {
-      view.setState({ notice: { text: notLoaded } });
+      view.setState({ notice: { text: text.notice.notLoaded } });
       return null;
     }
   };

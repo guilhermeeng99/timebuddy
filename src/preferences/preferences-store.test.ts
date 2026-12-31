@@ -22,7 +22,7 @@ function twoTabs() {
 describe('the settings of the Flutter app', () => {
   /** What is saved under the new key once the app has opened on them. */
   const savedAfter = (themeMode: string, revision: number) => {
-    const old = JSON.stringify({ themeMode, revision, hourFormat: 'h12', locale: 'en' });
+    const old = JSON.stringify({ themeMode, revision, hourFormat: 'h12', locale: 'pt-BR' });
     // That app encoded its text once more, as shared_preferences does.
     const kept = new Map([[FLUTTER_KEYS.preferences as string, JSON.stringify(old)]]);
     createPreferencesStore(
@@ -37,7 +37,8 @@ describe('the settings of the Flutter app', () => {
   };
 
   it('are kept at once, or the dark ones would open light every time', () => {
-    expect(savedAfter('dark', 2)).toMatchObject({ version: 1, theme: 'dark', language: 'en' });
+    expect(savedAfter('dark', 2)).toMatchObject({ version: 1, theme: 'dark', clock: 'h12' });
+    expect(savedAfter('dark', 2)).not.toHaveProperty('language');
   });
 });
 

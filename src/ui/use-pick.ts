@@ -1,12 +1,13 @@
 import type { Suggestion } from '../ask/suggest';
 import { findCity, type SavedCity } from '../board/board';
+import { text } from '../text/app';
 import { dateLimits } from '../time/dates';
 import { zones } from '../time/zone-table';
 import type { Resolution } from '../time/zones';
 import { rowId } from './CityLabel';
 import { focusLater } from './focus-later';
 import { HANDLE_ID } from './Ruler';
-import { useBoard, useGridZone, useServices, useText, useToday } from './services';
+import { useBoard, useGridZone, useServices, useToday } from './services';
 import { useAddCity } from './use-add-city';
 import { useClockChangeNotice } from './use-clock-change-notice';
 
@@ -32,7 +33,6 @@ export function usePick(): (option: Suggestion) => void {
 
 function useShowMoment() {
   const { moment, view } = useServices();
-  const text = useText();
   const board = useBoard();
   const gridZone = useGridZone();
   const today = useToday();

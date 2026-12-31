@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { ask, box, clockOf, handle, LISBON, notice, openApp, row, SAO_PAULO } from './board';
 import { expect, test } from './open-page';
 
-test.use({ locale: 'pt-BR', timezoneId: 'America/Sao_Paulo' });
+test.use({ locale: 'en-GB', timezoneId: 'America/Sao_Paulo' });
 
 const READER = /answer-.*\.js$/;
 
@@ -22,34 +22,34 @@ async function holdReader(page: Page): Promise<() => void> {
 test('a request typed before its reader arrives is not lost', async ({ page }) => {
   const arrive = await holdReader(page);
   await openApp(page, { cities: [SAO_PAULO, LISBON] });
-  await ask(page, '15h em Lisboa');
-  await expect(box(page)).toHaveValue('15h em Lisboa');
-  await expect(page.getByText('Nada encontrado')).toBeHidden();
+  await ask(page, '15h in Lisbon');
+  await expect(box(page)).toHaveValue('15h in Lisbon');
+  await expect(page.getByText('Nothing found')).toBeHidden();
   arrive();
-  await expect(clockOf(page, 'Lisboa')).toHaveText('15:00');
+  await expect(clockOf(page, 'Lisbon')).toHaveText('15:00');
   await expect(box(page)).toHaveValue('');
 });
 
 test('an Enter that waits for the reader counts once', async ({ page }) => {
   const arrive = await holdReader(page);
   await openApp(page, { cities: [SAO_PAULO, LISBON] });
-  await ask(page, 'Tóquio');
+  await ask(page, 'Tokyo');
   await box(page).press('Enter');
   arrive();
-  await expect(row(page, 'Tóquio')).toBeVisible();
+  await expect(row(page, 'Tokyo')).toBeVisible();
   // A second time would say that the city is already there.
-  await expect(notice(page)).toContainText('Tóquio entrou no quadro.');
+  await expect(notice(page)).toContainText('Tokyo joined the board.');
 });
 
 test('changing the text takes back an Enter that waits', async ({ page }) => {
   const arrive = await holdReader(page);
   await openApp(page, { cities: [SAO_PAULO, LISBON] });
-  await ask(page, 'Tóquio');
+  await ask(page, 'Tokyo');
   await box(page).fill('Cairo');
   arrive();
-  await expect(page.getByRole('option')).toContainText(['Adicionar Cairo']);
+  await expect(page.getByRole('option')).toContainText(['Add Cairo']);
   await expect(box(page)).toHaveValue('Cairo');
-  await expect(row(page, 'Tóquio')).toBeHidden();
+  await expect(row(page, 'Tokyo')).toBeHidden();
 });
 
 test.describe('without the part that reads the box', () => {
@@ -62,12 +62,12 @@ test.describe('without the part that reads the box', () => {
     );
     await openApp(page, { cities: [SAO_PAULO, LISBON] });
     await box(page).focus();
-    await expect(notice(page)).toContainText('Não deu para abrir.');
+    await expect(notice(page)).toContainText('We could not open this.');
     isDown = false;
-    await box(page).pressSequentially('toq');
-    await expect(page.getByRole('option')).toContainText(['Adicionar Tóquio']);
+    await box(page).pressSequentially('tok');
+    await expect(page.getByRole('option')).toContainText(['Add Tokyo']);
     await box(page).press('Enter');
-    await expect(row(page, 'Tóquio')).toBeVisible();
+    await expect(row(page, 'Tokyo')).toBeVisible();
   });
 });
 

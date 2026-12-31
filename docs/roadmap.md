@@ -5,10 +5,12 @@
 * **August to December 2026.** The first TimeBuddy, in Flutter, for Android and the
   web. Its last version is the tag `flutter-final`.
 * **31 December 2026.** Rewritten for the web only, in React, with a new look. Why and
-  how: [rewrite/plano.md](rewrite/plano.md) (in Portuguese). It joined the grid, the
-  world clock and the converter into one screen, and added typing "3pm in Lisbon",
-  half-hour zones in the right place, shared links, copy as text, calendars and time
-  zone rules checked every day.
+  how: [rewrite/plan.md](rewrite/plan.md). It joined the grid, the world clock and the
+  converter into one screen, and added typing "3pm in Lisbon", half-hour zones in the
+  right place, shared links, copy as text, calendars and time zone rules checked every
+  day. The same day it became English only, lost the sentence at the top, and
+  gained cities that are dragged into place, a mark on the person's own city, and movement
+  in everything that is touched.
 
 ## Ideas, not promises
 
@@ -21,5 +23,6 @@
 ## Decided against
 
 * **A native app.** The site covers phones, and one thing done well beats two.
+* **A second language.** Portuguese was there for some hours. English alone is enough.
 * **A chat or booking tool.** TimeBuddy finds the hour. The calendar takes it from
   there.

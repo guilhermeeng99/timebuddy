@@ -1,11 +1,11 @@
 import { foldLetters } from '../cities/fold';
-import { MONTHS, PARTS_OF_DAY, WEEKDAYS } from './words';
+import { MONTHS, PARTS_OF_DAY } from './words';
 
 /** The text still to be read. Each reader takes its part out of it. */
 export interface Rest {
   text: string;
   impossible: string | null;
-  /** What was read so far, piece by piece: "8 de janeiro", "15h". */
+  /** What was read so far, piece by piece: "8 January", "3pm". */
   taken: string[];
 }
 
@@ -32,25 +32,12 @@ export function refuse(rest: Rest, typed: string): null {
 /** Any of these, as whole words. */
 export const anyOf = (words: string[]) => new RegExp(`(?<![a-z])(${words.join('|')})(?![a-z])`);
 
-/** Two words that mean something else with an accent, settled before the accents go. */
-function settleAccents(text: string): string {
-  // Alone it may still become Pará or Paramaribo.
-  if (text === 'para') return text;
-  return (
-    text
-      // "Lá" is "there", and not Los Angeles.
-      .replace(/(?<!\p{L})lá(?!\p{L})/gu, 'there')
-      // "Para" is "to", unless what comes before says that it is a place.
-      .replace(/(?<!\p{L}|(?<!\p{L})(?:no|do|em) )para(?!\p{L})/gu, 'pra')
-  );
-}
+/** The sign of "+2h", "-2h" and "now + 2h". In "- 15h London" it is only a dash. */
+const SIGN = /(?<=^ *|(?<![a-z])now *)([+-])(?<!^ *-(?= )) *(?=\d)/;
 
-/** The sign of "+2h", "-2h" and "agora + 2h". In "- 15h Lisboa" it is only a dash. */
-const SIGN = /(?<=^ *|(?<![a-z])(?:now|agora|agora mesmo) *)([+-])(?<!^ *-(?= )) *(?=\d)/;
-
-/** "15 : 30" is one time. "Dia 3: 10 am" and "Dec 31: 10pm" are a day and then a time. */
+/** "15 : 30" is one time. "Dec 31: 10 am" is a day and then a time. */
 const LOOSE_COLON = new RegExp(
-  String.raw`(?<![\d/]|(?<![a-z])(?:dia|${Object.keys(MONTHS).join('|')}) )` +
+  String.raw`(?<![\d/]|(?<![a-z])(?:${Object.keys(MONTHS).join('|')}) )` +
     String.raw`(\d{1,2}) ?: ?(\d{2})(?![\d:.h])`,
   'g',
 );
@@ -68,31 +55,24 @@ const dropMarks = (text: string): string =>
     // The one of "o'clock" and "St. John's" stays.
     .replace(/(?<![a-z])'|'(?![a-z])/g, ' ');
 
-/** "6ª feira" is a Friday, the sixth day from Sunday. */
-const weekdayAt = (position: string) => Object.keys(WEEKDAYS)[Number(position) - 1] ?? '';
-
-const TODAY_AT = new RegExp(`(?<![a-z])(?:this|n?es[ts]a) (?=(?:${PARTS_OF_DAY})(?![a-z]))`, 'g');
+const THIS_PART = new RegExp(`(?<![a-z])this (?=(?:${PARTS_OF_DAY})(?![a-z]))`, 'g');
 
 /** The different ways to write one thing, made into the one that the readers know. */
 const respell = (text: string): string =>
   text
-    .replace(/(?<=meio)-(?=dia)|(?<=meia)-(?=noite)/g, ' ')
-    .replace(/(segunda|terca|quarta|quinta|sexta)[- ]feira/g, '$1')
     // It would be the first of February.
-    .replace(/(?<![\w:./])(?:1\/2|½) ?(?:an )?(?:horas?|hours?|hrs?|h)(?![a-z])/g, 'meia hora')
-    .replace(/(?<![\w/])([2-6])[ao]?[- ]feira/g, (_, position) => weekdayAt(position))
-    .replace(/(?<![a-z])tonight(?![a-z])/g, 'hoje de noite')
-    .replace(TODAY_AT, 'hoje de ');
+    .replace(/(?<![\w:./])(?:1\/2|½) ?(?:an )?(?:hours?|hrs?|h)(?![a-z])/g, 'half an hour')
+    .replace(/(?<![a-z])tonight(?![a-z])/g, 'today at night')
+    .replace(THIS_PART, 'today in the ');
 
 /**
  * What was typed, without accents, capitals or the marks between the words.
  *
  * ```ts
- * plain('Amanhã, às 15 : 30 (Lisboa)'); // 'amanha as 15:30 lisboa'
+ * plain('Tomorrow, at 15 : 30 (São Paulo)'); // 'tomorrow at 15:30 sao paulo'
  * ```
  */
 export function plain(typed: string): string {
-  const settled = settleAccents(tidy(typed.normalize('NFC').toLowerCase()));
-  const folded = foldLetters(settled).replace(/[ºª]/g, 'o').replace(/[’‘]/g, "'");
+  const folded = tidy(foldLetters(typed)).replace(/[’‘]/g, "'");
   return tidy(respell(tidy(dropMarks(folded))));
 }

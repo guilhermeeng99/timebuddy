@@ -1,13 +1,6 @@
-import {
-  type City,
-  cityByCode,
-  cityName,
-  cityOfZone,
-  countryName,
-  matchSavedCity,
-} from '../cities/catalog';
-import type { Language } from '../i18n/language';
+import { type City, cityByCode, cityOfZone, countryName, matchSavedCity } from '../cities/catalog';
 import { asFields, asList, asText } from '../storage/storage';
+import { zones } from '../time/zone-table';
 
 /** One line of the board. */
 export interface SavedCity {
@@ -55,21 +48,18 @@ export function firstBoard(deviceZoneId: string | null): Board {
   return { home: city ? saveCity(city) : saveZone(zoneId), cities: [] };
 }
 
-/** The name on the line: the catalog's, in the person's language, or the saved one. */
-export function savedName(city: SavedCity, language: Language): string {
-  const known = cityByCode(city.key);
-  return known ? cityName(known, language) : city.label;
-}
+/** The name on the line: the catalog's, or the saved one. */
+export const savedName = ({ key, label }: SavedCity): string => cityByCode(key)?.name ?? label;
 
-export const savedCountry = (city: SavedCity, language: Language): string | null =>
-  countryName(cityByCode(city.key)?.country ?? city.country, language);
+export const savedCountry = ({ key, country }: SavedCity): string | null =>
+  countryName(cityByCode(key)?.country ?? country);
 
 /**
  * What tells where a line is, next to its name. The catalog answers with the country.
  * Any other line shows its zone, or a link could call New York's clock "London".
  */
-export const savedPlace = (city: SavedCity, language: Language): string | null =>
-  savedCountry(city, language) ?? (cityByCode(city.key) ? null : city.zoneId);
+export const savedPlace = (city: SavedCity): string | null =>
+  savedCountry(city) ?? (cityByCode(city.key) ? null : city.zoneId);
 
 export const allCities = ({ home, cities }: Board): SavedCity[] => [home, ...cities];
 
@@ -95,20 +85,37 @@ export const removeCity = (board: Board, key: string): Board => ({
   cities: board.cities.filter((city) => city.key !== key),
 });
 
-/** Moves a city to a position among the others, 0 being right below home. */
-export function moveCity(board: Board, key: string, index: number): Board {
-  const city = board.cities.find((item) => item.key === key);
-  if (!city) return board;
-  const others = board.cities.filter((item) => item !== city);
-  const target = Math.max(0, Math.min(index, others.length));
-  return { ...board, cities: others.toSpliced(target, 0, city) };
+/**
+ * Moves a line to a place on the whole board, 0 being the first. The first one is home, so
+ * what lands there becomes the person's own city, and what led the board goes down one.
+ *
+ * It returns the same board when nothing would change. That includes a line whose zone
+ * nobody knows coming first: the hours at the top would be in UTC and seem to be its own.
+ */
+export function arrange(board: Board, key: string, place: number): Board {
+  const moved = putBack(board, key, place);
+  return moved.home === board.home || zones.has(moved.home.zoneId) ? moved : board;
 }
 
-/** The old home takes the first place of the list, so no city leaves the board. */
-export function setHome(board: Board, key: string): Board {
-  const home = board.cities.find((city) => city.key === key);
-  if (!home) return board;
-  return { home, cities: [board.home, ...board.cities.filter((city) => city !== home)] };
+/**
+ * Takes back a change of home: the line that was moved returns to its place, and the old
+ * home leads again, whatever else moved in the meantime.
+ */
+export function undoHome(board: Board, oldHome: string, moved: string, place: number): Board {
+  if (!findCity(board, oldHome)) return board;
+  return putBack(putBack(board, moved, place), oldHome, 0);
+}
+
+/** The same as `arrange`, also for a line whose zone nobody knows: it may have been home before. */
+export function putBack(board: Board, key: string, place: number): Board {
+  const lines = allCities(board);
+  const line = lines.find((city) => city.key === key);
+  if (!line) return board;
+  const others = lines.filter((city) => city !== line);
+  const target = Math.max(0, Math.min(place, others.length));
+  const [home, ...cities] = others.toSpliced(target, 0, line);
+  if (!home || lines.indexOf(line) === target) return board;
+  return { home, cities };
 }
 
 /** Puts another city in the same place, for a zone the table does not know. */

@@ -1,9 +1,6 @@
 import { createContext, useContext, useSyncExternalStore } from 'react';
 import { type Board, savedName } from '../board/board';
 import type { BoardStore } from '../board/board-store';
-import { en, type Messages } from '../i18n/en';
-import { type Language, pickLanguage } from '../i18n/language';
-import { ptBR } from '../i18n/pt-BR';
 import type { Preferences } from '../preferences/preferences';
 import type { PreferencesStore } from '../preferences/preferences-store';
 import type { Account, AccountState } from '../sync/account';
@@ -48,21 +45,9 @@ export function useAccount(): AccountState {
   return useSyncExternalStore(account.subscribe, account.getState);
 }
 
-export const languageOf = ({ language }: Preferences): Language =>
-  language ?? pickLanguage(navigator.languages);
-
-export const useLanguage = (): Language => languageOf(usePreferences());
-
 /** For dates: somebody in London reads "30 Dec", and in Chicago "Dec 30". */
-export function useLocale(): string {
-  const language = useLanguage();
-  if (language !== 'en') return language;
-  return navigator.languages.find((tag) => tag.toLowerCase().startsWith('en')) ?? language;
-}
-
-export const messages: Record<Language, Messages> = { en, 'pt-BR': ptBR };
-
-export const useText = (): Messages => messages[useLanguage()];
+export const useLocale = (): string =>
+  navigator.languages.find((tag) => /^en(?:-|$)/i.test(tag)) ?? 'en';
 
 /** The person's own board, whatever is on the screen. */
 export function useOwnBoard() {
@@ -102,8 +87,7 @@ export function useGridZone(): string {
 /** Whose hours those are, for a sentence. Never the name of a home nobody can place. */
 export function useGridName(): string {
   const { home } = useBoard();
-  const language = useLanguage();
-  return zones.has(home.zoneId) ? savedName(home, language) : 'UTC';
+  return zones.has(home.zoneId) ? savedName(home) : 'UTC';
 }
 
 const dateIn = (zoneId: string, utcInstant: number) => toIsoDate(zones.localAt(zoneId, utcInstant));

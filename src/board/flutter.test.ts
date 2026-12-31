@@ -105,23 +105,22 @@ describe('the board of the Flutter app', () => {
 });
 
 describe('the settings of the Flutter app', () => {
-  const defaults = defaultPreferences('pt-BR');
+  const defaults = defaultPreferences('en-GB');
   const old = {
     themeMode: 'system',
     hourFormat: 'h12',
     workingHours: { start: 22, end: 6 },
     showSeconds: true,
-    locale: 'en',
+    locale: 'pt-BR',
     revision: 3,
   };
 
-  it('come along', () => {
+  it('come along, all but the language', () => {
     expect(importPreferences(old, defaults)).toEqual({
       theme: 'system',
       clock: 'h12',
       workingHours: { start: 22, end: 6 },
       showSeconds: true,
-      language: 'en',
     });
   });
 
@@ -137,16 +136,15 @@ describe('the settings of the Flutter app', () => {
     expect(importPreferences(strange, defaults)).toMatchObject({
       workingHours: { start: 9, end: 17 },
       clock: 'h24',
-      language: 'en',
     });
   });
 
   it('open from what the browser really has, and saved ones win from then on', () => {
     const storage = storageWith(realStorage);
-    const store = createPreferencesStore(storage, 'pt-BR');
+    const store = createPreferencesStore(storage, 'en-GB');
     expect(store.getState()).toEqual(defaults);
     store.change({ theme: 'dark' });
-    expect(createPreferencesStore(storage, 'pt-BR').getState().theme).toBe('dark');
+    expect(createPreferencesStore(storage, 'en-GB').getState().theme).toBe('dark');
     expect(storage.values[KEYS.preferences]).toBeDefined();
   });
 });

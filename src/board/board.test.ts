@@ -3,11 +3,11 @@ import { cityByCode } from '../cities/catalog';
 import {
   addCity,
   allCities,
+  arrange,
   type Board,
   CITY_LIMIT,
   findCity,
   firstBoard,
-  moveCity,
   readBoard,
   removeCity,
   renameCity,
@@ -18,7 +18,7 @@ import {
   savedName,
   savedPlace,
   saveZone,
-  setHome,
+  undoHome,
   whyNotAdd,
 } from './board';
 import { citiesOnlyIn, mergeBoards } from './merge';
@@ -47,9 +47,9 @@ describe('the first board', () => {
 
 describe('where a line says it is', () => {
   it('is the country, or the zone when only its label speaks for it', () => {
-    expect(savedPlace(city('lisbon'), 'pt-BR')).toBe('Portugal');
-    expect(savedPlace(city('utc'), 'pt-BR')).toBeNull();
-    expect(savedPlace(saveZone('America/New_York', 'London'), 'en')).toBe('America/New_York');
+    expect(savedPlace(city('lisbon'))).toBe('Portugal');
+    expect(savedPlace(city('utc'))).toBeNull();
+    expect(savedPlace(saveZone('America/New_York', 'London'))).toBe('America/New_York');
   });
 });
 
@@ -78,16 +78,51 @@ describe('changing the board', () => {
 
   it('moves a city, never past the ends', () => {
     const start = board('sao-paulo', 'lisbon', 'tokyo', 'london');
-    expect(keys(moveCity(start, 'london', 0))).toEqual(['sao-paulo', 'london', 'lisbon', 'tokyo']);
-    expect(keys(moveCity(start, 'lisbon', 99))).toEqual(['sao-paulo', 'tokyo', 'london', 'lisbon']);
+    expect(keys(arrange(start, 'london', 1))).toEqual(['sao-paulo', 'london', 'lisbon', 'tokyo']);
+    expect(keys(arrange(start, 'lisbon', 99))).toEqual(['sao-paulo', 'tokyo', 'london', 'lisbon']);
   });
 
-  it('keeps the old home on the board when another takes its place', () => {
-    expect(keys(setHome(board('sao-paulo', 'lisbon', 'tokyo'), 'tokyo'))).toEqual([
-      'tokyo',
-      'sao-paulo',
-      'lisbon',
-    ]);
+  it('makes home of what comes first, and keeps the old one on the board', () => {
+    const start = board('sao-paulo', 'lisbon', 'tokyo');
+    const led = arrange(start, 'tokyo', 0);
+    expect(led.home.key).toBe('tokyo');
+    expect(keys(led)).toEqual(['tokyo', 'sao-paulo', 'lisbon']);
+    // Dragged down, home leaves the lead to the line that was below it.
+    expect(keys(arrange(start, 'sao-paulo', 1))).toEqual(['lisbon', 'sao-paulo', 'tokyo']);
+    // And the same move the other way is the undo.
+    expect(arrange(led, 'tokyo', 2)).toEqual(start);
+  });
+
+  it('gives the same board back when a line stays where it is', () => {
+    const start = board('sao-paulo', 'lisbon', 'tokyo');
+    expect(arrange(start, 'lisbon', 1)).toBe(start);
+    expect(arrange(start, 'tokyo', 99)).toBe(start);
+    expect(arrange(start, 'london', 0)).toBe(start);
+  });
+
+  it('never lets a line lead whose zone nobody knows', () => {
+    const lost = saveZone('Mars/Olympus', 'Olympus');
+    const start = { home: city('sao-paulo'), cities: [lost, city('lisbon')] };
+    expect(arrange(start, lost.key, 0)).toBe(start);
+    expect(arrange(start, 'sao-paulo', 1)).toBe(start);
+    // But one that already leads does not stop the others from changing places.
+    const led = { home: lost, cities: [city('lisbon'), city('tokyo')] };
+    expect(keys(arrange(led, 'tokyo', 1))).toEqual([lost.key, 'tokyo', 'lisbon']);
+    const other = arrange(led, 'tokyo', 0);
+    expect(keys(other)).toEqual(['tokyo', lost.key, 'lisbon']);
+    // The undo of that has to bring it back.
+    expect(arrange(other, 'tokyo', 2)).toBe(other);
+    expect(undoHome(other, lost.key, 'tokyo', 2)).toEqual(led);
+  });
+
+  it('gives the lead back to the old home, whatever moved in the meantime', () => {
+    const start = board('sao-paulo', 'lisbon', 'mumbai', 'tokyo');
+    const moved = arrange(arrange(start, 'tokyo', 0), 'sao-paulo', 2);
+    expect(keys(moved)).toEqual(['tokyo', 'lisbon', 'sao-paulo', 'mumbai']);
+    expect(undoHome(moved, 'sao-paulo', 'tokyo', 3)).toEqual(start);
+    // Removed in the meantime, it is not there to lead.
+    const removed = removeCity(moved, 'sao-paulo');
+    expect(undoHome(removed, 'sao-paulo', 'tokyo', 3)).toBe(removed);
   });
 
   it('gives a line a nickname, and takes it back', () => {
@@ -106,14 +141,14 @@ describe('changing the board', () => {
 });
 
 describe('names on the line', () => {
-  it('come from the catalog, in the language of the screen', () => {
-    expect(savedName(city('london'), 'pt-BR')).toBe('Londres');
-    expect(savedCountry(city('london'), 'en')).toBe('United Kingdom');
+  it('come from the catalog, whatever was saved', () => {
+    expect(savedName({ ...city('kyiv'), label: 'Kiev' })).toBe('Kyiv');
+    expect(savedCountry(city('london'))).toBe('United Kingdom');
   });
 
   it('fall back to what was saved', () => {
-    expect(savedName(saveZone('Mars/Olympus', 'Olympus'), 'en')).toBe('Olympus');
-    expect(savedCountry(saveZone('Mars/Olympus', 'Olympus'), 'en')).toBeNull();
+    expect(savedName(saveZone('Mars/Olympus', 'Olympus'))).toBe('Olympus');
+    expect(savedCountry(saveZone('Mars/Olympus', 'Olympus'))).toBeNull();
   });
 });
 
@@ -169,12 +204,12 @@ describe('two boards that grew apart', () => {
   });
 
   it('keep a move made here and a city added there', () => {
-    const merged = mergeBoards(base, moveCity(base, 'tokyo', 0), addCity(base, city('london')));
+    const merged = mergeBoards(base, arrange(base, 'tokyo', 1), addCity(base, city('london')));
     expect(keys(merged)).toEqual(['sao-paulo', 'tokyo', 'lisbon', 'london']);
   });
 
   it('keep the home chosen here, and the old one on the board', () => {
-    const merged = mergeBoards(base, setHome(base, 'tokyo'), addCity(base, city('london')));
+    const merged = mergeBoards(base, arrange(base, 'tokyo', 0), addCity(base, city('london')));
     expect(keys(merged)).toEqual(['tokyo', 'sao-paulo', 'lisbon', 'london']);
   });
 
@@ -196,7 +231,7 @@ describe('two boards that grew apart', () => {
   });
 
   it('do not lose a home removed on the other side', () => {
-    const theirs = setHome(base, 'lisbon');
+    const theirs = arrange(base, 'lisbon', 0);
     expect(keys(mergeBoards(base, removeCity(base, 'lisbon'), theirs))?.[0]).toBe('lisbon');
   });
 

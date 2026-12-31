@@ -1,10 +1,9 @@
 import { ArrowDown, ArrowUp, House, Trash2 } from 'lucide-react';
-import { type ReactNode, useId, useState } from 'react';
+import { type ReactNode, useEffect, useId, useState } from 'react';
 import {
   addCity,
   type Board,
   findCity,
-  moveCity,
   removeCity,
   renameCity,
   replaceCity,
@@ -13,10 +12,11 @@ import {
   savedCountry,
   savedName,
   savedPlace,
-  setHome,
   whyNotAdd,
 } from '../board/board';
 import { searchCities } from '../cities/search';
+import { text } from '../text/app';
+import { panelText } from '../text/panels';
 import { formatClock, formatDay, formatDifference, formatOffset } from '../time/format';
 import { zones } from '../time/zone-table';
 import { DAY } from '../time/zones';
@@ -24,33 +24,39 @@ import { rowId } from './CityLabel';
 import { Button } from './controls';
 import { Dialog } from './Dialog';
 import { inputLook } from './fields';
-import { focusLater } from './focus-later';
-import { usePanelText } from './panel-text';
+import { focusIfLost, focusLater } from './focus-later';
 import {
   useBoard,
   useGridZone,
   useInstant,
-  useLanguage,
   useLocale,
   usePreferences,
   useServices,
   useToday,
   useView,
 } from './services';
+import { useArrange, useMakeHome } from './use-arrange';
 
 /** One city: what its clock does, and everything that can be done with its line. */
 export function CityPanel({ cityKey }: { cityKey: string }) {
   const { view } = useServices();
-  const language = useLanguage();
   const board = useBoard();
   const visitor = useView((state) => state.visitor);
   const isPreview = useView((state) => state.preview !== null);
   const saved = findCity(board, cityKey);
   const city = saved ?? (visitor?.key === cityKey ? visitor : null);
-  if (!city) return null;
   const close = () => view.setState({ panel: null });
+  const isGone = city === null;
+  const next = rowId(board.home.key);
+  // Another tab took it off the board. Left open, it would come back with the city.
+  useEffect(() => {
+    if (!isGone) return;
+    view.setState({ panel: null });
+    focusIfLost(next);
+  }, [isGone, next, view]);
+  if (!city) return null;
   return (
-    <Dialog title={savedName(city, language)} onClose={close}>
+    <Dialog title={savedName(city)} onClose={close}>
       {zones.has(city.zoneId) ? (
         <Facts city={city} home={board.home} />
       ) : (
@@ -71,8 +77,6 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
 }
 
 function Facts({ city, home }: { city: SavedCity; home: SavedCity }) {
-  const text = usePanelText();
-  const language = useLanguage();
   const locale = useLocale();
   const gridZone = useGridZone();
   const instant = useInstant();
@@ -85,18 +89,18 @@ function Facts({ city, home }: { city: SavedCity; home: SavedCity }) {
   return (
     <div>
       <p className="-mt-3 mb-2 text-ink-soft">
-        {[savedPlace(city, language), text.city.now(formatClock(local, clock), day)]
+        {[savedPlace(city), panelText.city.now(formatClock(local, clock), day)]
           .filter(Boolean)
           .join(' · ')}
       </p>
       <dl>
         {city.key !== home.key && zones.has(home.zoneId) && (
-          <Fact label={text.city.difference(savedName(home, language))}>
+          <Fact label={panelText.city.difference(savedName(home))}>
             {difference ?? text.board.sameHour}
           </Fact>
         )}
-        <Fact label={text.city.offset}>{formatOffset(offset)}</Fact>
-        <Fact label={text.city.nextChange}>
+        <Fact label={panelText.city.offset}>{formatOffset(offset)}</Fact>
+        <Fact label={panelText.city.nextChange}>
           <NextChange zoneId={city.zoneId} from={instant} />
         </Fact>
       </dl>
@@ -105,14 +109,13 @@ function Facts({ city, home }: { city: SavedCity; home: SavedCity }) {
 }
 
 function NextChange({ zoneId, from }: { zoneId: string; from: number }) {
-  const text = usePanelText();
   const locale = useLocale();
   const today = useToday();
   const change = zones.changesBetween(zoneId, from + 1, from + 366 * DAY)[0];
-  if (!change) return text.city.noChange;
+  if (!change) return panelText.city.noChange;
   const date = formatDay(zones.localAt(zoneId, change.at), locale, today, 'dayMonth');
   const moved = change.after - change.before;
-  return text.city.change(date, moved > 0, text.city.size(Math.abs(moved)));
+  return panelText.city.change(date, moved > 0, panelText.city.size(Math.abs(moved)));
 }
 
 interface ActionsProps {
@@ -122,35 +125,42 @@ interface ActionsProps {
 }
 
 function Actions({ board, city, onDone }: ActionsProps) {
-  const text = usePanelText();
-  const { board: store } = useServices();
+  const arrange = useArrange();
+  const heard = useView((state) => state.heard);
+  const [hasMoved, setHasMoved] = useState(false);
   const remove = useRemove();
+  const makeHome = useMakeHome();
   const index = board.cities.findIndex(({ key }) => key === city.key);
   const isHome = index < 0;
-  const move = (to: number) => store.change((current) => moveCity(current, city.key, to));
+  // Counted on the whole board, where the first place is home's.
+  const move = (to: number) => setHasMoved(arrange(city.key, to + 1));
   return (
     <div className="grid gap-4">
       <Nickname city={city} />
+      {/* The board cannot be heard while a panel is over it. */}
+      <p role="status" className="sr-only">
+        {hasMoved && heard}
+      </p>
       {!isHome && (
         <div className="grid grid-cols-2 gap-2.5">
           <MoveButton isLast={index === 0} onClick={() => move(index - 1)}>
             <ArrowUp size={18} aria-hidden />
-            {text.city.up}
+            {panelText.city.up}
           </MoveButton>
           <MoveButton isLast={index === board.cities.length - 1} onClick={() => move(index + 1)}>
             <ArrowDown size={18} aria-hidden />
-            {text.city.down}
+            {panelText.city.down}
           </MoveButton>
           {zones.has(city.zoneId) && (
             <Button
               className="col-span-2"
               onClick={() => {
-                store.change((current) => setHome(current, city.key));
                 onDone();
+                makeHome(city);
               }}
             >
               <House size={18} aria-hidden />
-              {text.city.makeHome}
+              {panelText.city.makeHome}
             </Button>
           )}
           <Button
@@ -161,7 +171,7 @@ function Actions({ board, city, onDone }: ActionsProps) {
             }}
           >
             <Trash2 size={18} aria-hidden />
-            {text.city.remove}
+            {panelText.city.remove}
           </Button>
         </div>
       )}
@@ -185,8 +195,6 @@ const MoveButton = ({ isLast, onClick, children }: MoveButtonProps) => (
 /** Takes the city off at once and offers it back, instead of asking first. */
 function useRemove() {
   const { board, view } = useServices();
-  const text = usePanelText();
-  const language = useLanguage();
   return (city: SavedCity, index: number) => {
     board.change((current) => removeCity(current, city.key));
     const { home, cities } = board.getState().board;
@@ -203,18 +211,17 @@ function useRemove() {
       if (preview) view.setState({ notice: { text: text.notice.savedShared(1) } });
       focusLater(rowId((preview?.board.home ?? city).key));
     };
-    offer(text.notice.removed(city.nickname ?? savedName(city, language)));
+    offer(text.notice.removed(city.nickname ?? savedName(city)));
   };
 }
 
 function Nickname({ city }: { city: SavedCity }) {
-  const text = usePanelText();
   const { board } = useServices();
   const id = useId();
   return (
     <div>
       <label htmlFor={id} className="mb-1.5 block font-semibold">
-        {text.city.nickname}
+        {panelText.city.nickname}
       </label>
       <input
         id={id}
@@ -229,7 +236,7 @@ function Nickname({ city }: { city: SavedCity }) {
         }
       />
       <p id={`${id}-hint`} className="mt-1.5 text-ink-soft text-sm">
-        {text.city.nicknameHint}
+        {panelText.city.nicknameHint}
       </p>
     </div>
   );
@@ -237,14 +244,12 @@ function Nickname({ city }: { city: SavedCity }) {
 
 /** The way out for a line whose zone we do not know (rule 5). */
 function Replace({ city, onDone }: { city: SavedCity; onDone: () => void }) {
-  const text = usePanelText();
-  const language = useLanguage();
   const { board } = useServices();
   const id = useId();
   const [query, setQuery] = useState(city.label);
   const [taken, setTaken] = useState<string | null>(null);
   const choose = (chosen: SavedCity) => {
-    if (findCity(board.getState().board, chosen.key)) return setTaken(savedName(chosen, language));
+    if (findCity(board.getState().board, chosen.key)) return setTaken(savedName(chosen));
     board.change((current) => replaceCity(current, city.key, chosen));
     onDone();
     // The line that opened this panel is another one now.
@@ -253,9 +258,9 @@ function Replace({ city, onDone }: { city: SavedCity; onDone: () => void }) {
   const results = searchCities(query, 5);
   return (
     <div className="grid gap-2.5">
-      <p>{text.city.replaceHint}</p>
+      <p>{panelText.city.replaceHint}</p>
       <label htmlFor={id} className="sr-only">
-        {text.city.replace}
+        {panelText.city.replace}
       </label>
       <input
         id={id}
@@ -277,15 +282,15 @@ function Replace({ city, onDone }: { city: SavedCity; onDone: () => void }) {
               className="min-h-11 w-full rounded-2xl px-3.5 text-left hover:bg-canvas"
               onClick={() => choose(saveCity(found))}
             >
-              <span className="font-semibold">{savedName(saveCity(found), language)}</span>{' '}
-              <span className="text-ink-soft">{savedCountry(saveCity(found), language)}</span>
+              <span className="font-semibold">{savedName(saveCity(found))}</span>{' '}
+              <span className="text-ink-soft">{savedCountry(saveCity(found))}</span>
             </button>
           </li>
         ))}
       </ul>
       <p role="status" className="text-ink-soft empty:hidden">
         {taken && text.notice.problem['already-there'](taken)}
-        {query.trim() && !results.length && text.city.nothing(query.trim())}
+        {query.trim() && !results.length && panelText.city.nothing(query.trim())}
       </p>
     </div>
   );

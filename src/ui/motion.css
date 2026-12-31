@@ -1,0 +1,184 @@
+/* What makes the page answer: what is pressed, what is under the pointer, what comes and
+ * what goes. The curves are in tokens.css, and theme.css turns all of it off for whoever
+ * asked for less motion. What only code can time is in motion.ts, and so is all that moves
+ * inside a line of the board: the browser plays a style again, from the start, in every line
+ * that changes places. */
+@layer components {
+  /* Gives way under the finger, and springs back. */
+  .press {
+    transition:
+      scale 0.4s var(--spring),
+      background-color 0.18s,
+      color 0.18s,
+      box-shadow 0.25s;
+  }
+
+  .press svg {
+    transition:
+      rotate 0.45s var(--spring),
+      scale 0.45s var(--spring),
+      translate 0.45s var(--spring);
+  }
+
+  @media (hover: hover) {
+    .press:hover {
+      scale: 1.045;
+    }
+
+    .press:hover svg {
+      rotate: -9deg;
+      scale: 1.16;
+    }
+
+    /* An arrow leans the way it goes. */
+    .press-left:hover svg {
+      rotate: none;
+      translate: -3px 0;
+    }
+
+    .press-right:hover svg {
+      rotate: none;
+      translate: 3px 0;
+    }
+  }
+
+  .press:active {
+    scale: 0.92;
+    transition-duration: 0.07s;
+  }
+
+  .press:disabled,
+  .press[aria-disabled='true'] {
+    scale: none;
+  }
+
+  .slide-next {
+    animation: slide-next 0.4s var(--spring);
+  }
+
+  .slide-previous {
+    animation: slide-previous 0.4s var(--spring);
+  }
+
+  .choice:has(:checked) {
+    animation: settle 0.45s var(--spring);
+  }
+
+  /* A wide button gives way less, or its far ends would travel too much. */
+  .press-soft {
+    transition:
+      scale 0.35s var(--spring),
+      background-color 0.18s;
+  }
+
+  .press-soft:active {
+    scale: 0.975;
+    transition-duration: 0.07s;
+  }
+
+  .pop {
+    animation: pop 0.45s var(--spring);
+  }
+
+  .rise {
+    animation: rise 0.5s var(--spring) backwards;
+  }
+
+  /* The copy of something that is gone: see leave() in motion.ts. */
+  .is-leaving,
+  .is-leaving * {
+    animation: none !important;
+  }
+
+  .burst {
+    position: fixed;
+    z-index: 60;
+    pointer-events: none;
+  }
+
+  .burst span {
+    position: absolute;
+    width: 11px;
+    height: 11px;
+    margin: -5.5px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+}
+
+@keyframes slide-next {
+  from {
+    opacity: 0;
+    translate: 28px 0;
+  }
+}
+
+@keyframes slide-previous {
+  from {
+    opacity: 0;
+    translate: -28px 0;
+  }
+}
+
+@keyframes settle {
+  from {
+    scale: 0.88;
+  }
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    scale: 0.6;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 26px;
+    scale: 0.96;
+  }
+}
+
+@keyframes rise-little {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+  }
+}
+
+@keyframes unroll {
+  from {
+    opacity: 0;
+    scale: 1 0.9;
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+/* A ring that leaves the red dot, once every few seconds. */
+@keyframes beat {
+  0% {
+    opacity: 0.55;
+    scale: 1;
+  }
+
+  45%,
+  100% {
+    opacity: 0;
+    scale: 2.7;
+  }
+}
+
+/* The other theme comes in as a circle that grows from where it was asked for: see
+ * theme-change.ts. The browser would only fade it. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}

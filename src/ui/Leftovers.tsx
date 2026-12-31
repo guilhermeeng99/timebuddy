@@ -1,14 +1,13 @@
 import { savedName } from '../board/board';
+import { text } from '../text/app';
+import { panelText } from '../text/panels';
 import { rowId } from './CityLabel';
 import { Button } from './controls';
 import { focusLater } from './focus-later';
-import { usePanelText } from './panel-text';
-import { useAccount, useBoard, useLanguage, useServices, useView } from './services';
+import { useAccount, useBoard, useServices, useView } from './services';
 
 /** Cities that were only on this browser when the person signed in. */
 export function Leftovers() {
-  const text = usePanelText();
-  const language = useLanguage();
   const { account, view } = useServices();
   const { home } = useBoard();
   const { leftovers } = useAccount();
@@ -36,12 +35,12 @@ export function Leftovers() {
   };
   return (
     <div className="grid gap-3 rounded-3xl border border-line bg-surface p-5">
-      <p>{text.account.leftovers(leftovers.map((city) => savedName(city, language)))}</p>
+      <p>{panelText.account.leftovers(leftovers.map((city) => savedName(city)))}</p>
       <div className="flex flex-wrap gap-2.5">
         <Button look="solid" onClick={add}>
-          {text.account.addLeftovers}
+          {panelText.account.addLeftovers}
         </Button>
-        <Button onClick={dismiss}>{text.account.dismissLeftovers}</Button>
+        <Button onClick={dismiss}>{panelText.account.dismissLeftovers}</Button>
       </div>
     </div>
   );

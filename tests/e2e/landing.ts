@@ -1,0 +1,39 @@
+import { expect, type Locator, type Page } from '@playwright/test';
+
+/** What the tests about the landing page share: a day, and the live board of that day. */
+
+// 12:37 in São Paulo, 15:37 in Lisbon, 18:37 in Nairobi and 21:07 in Mumbai.
+export const NOW = new Date('2026-12-30T15:37:20Z');
+
+/** Where a piece of a row is drawn, in hours since the row's midnight. */
+export const hourOf = (page: Page, row: number, dot: string) =>
+  page
+    .locator('#board li')
+    .nth(row)
+    .locator(dot)
+    .evaluate((element) => {
+      const track = element.parentElement?.getBoundingClientRect();
+      const { left, width } = element.getBoundingClientRect();
+      return track ? ((left + width / 2 - track.left) / track.width) * 24 : Number.NaN;
+    });
+
+export const clocksOf = (page: Page): Locator => page.locator('#board li time');
+export const NOW_CLOCKS = ['12:37', '15:37', '18:37', '21:07'];
+export const hourPicker = (page: Page): Locator =>
+  page.getByRole('slider', { name: 'Pick an hour' });
+
+/** At NOW and early in a minute: when it turns, the board is drawn again. */
+export async function openAtNow(page: Page): Promise<void> {
+  await page.clock.setFixedTime(NOW);
+  await page.goto('./');
+  await expect(clocksOf(page)).toHaveCount(4);
+}
+
+export const IN_SAO_PAULO = { timezoneId: 'America/Sao_Paulo', locale: 'en-GB' };
+
+/** A point of the live board: an hour of the day, over one of its rows. */
+export async function pointAt(page: Page, hour: number, row = 1): Promise<[x: number, y: number]> {
+  const box = await page.locator('#board li .track').nth(row).boundingBox();
+  if (!box) throw new Error('the board has no such row');
+  return [box.x + (hour / 24) * box.width, box.y + box.height / 2];
+}

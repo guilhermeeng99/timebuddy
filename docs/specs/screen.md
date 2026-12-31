@@ -17,8 +17,12 @@ Colours, sizes and contrast are in [design_system.md](design_system.md).
    aloud. Typed in the date field, it goes back to the date on the board. Typed in the
    box, the words are not said to be the problem.
 5. A date in another year shows its year. The small dates inside a row do not need to:
-   they are a day or two from the one at the top.
-6. "Back to now", `Esc` on the handle, or typing "now" returns to the present.
+   they are a day or two from the one at the top. Dates are written in the browser's own
+   English, "31 Dec" in London and "Dec 31" in Chicago. A browser in any other language
+   gets plain English, "Dec 31".
+6. "Back to now", `Esc` on the handle, or typing "now" returns to the present. The button
+   sits beside the box, and is there only while an hour is chosen. **Choosing an hour never
+   moves the board**, or it would slip from under the finger that is choosing.
 7. A notice about one moment ("01:30 happens twice in London on that day") goes away when
    the screen leaves that moment. Others, such as "Undo", stay their time.
 8. On a phone the hours are wider than the screen. It opens at the present and follows a
@@ -39,7 +43,9 @@ Colours, sizes and contrast are in [design_system.md](design_system.md).
 5. A thin line with the date marks midnight inside a row, exactly where the hour 00
    begins. Near the end of the day the date goes before the line, and the line stays.
 6. **Yellow on the ruler** marks where every city is at work or one hour from it. A
-   board with one city has no yellow: it would always agree with itself.
+   board with one city has no yellow: it would always agree with itself. A city whose zone
+   nobody knows is not counted, and its line asks to pick the city again. While the moment
+   is in the yellow, a screen reader hears "works for everyone" on the handle.
 7. The ruler and the dots follow the chosen format, like the clocks. In 12 hours the ruler
    says AM or PM under every number, and a dot has only its number, from 1 to 12: there is
    no room in it for letters large enough to read. Its row's clock and its size tell which
@@ -58,6 +64,47 @@ Colours, sizes and contrast are in [design_system.md](design_system.md).
 9. With the hour of the home city in UTC because nobody knows its zone, every sentence
    says UTC and never the name of that city.
 
+## Your city
+
+The first line is the city the person is in, and it has to be found at a glance.
+
+1. Its line has its own background, from one side of the board to the other, and a mark
+   that says "Your city". It is the only one without a country or a difference: the others
+   are measured from it.
+2. **The mark opens "Which city is yours?"**: the cities on the board, the one of this
+   device when no line has its time zone, and a search for any other. The search finds the
+   lines by their nicknames too. One click chooses and closes. The settings have a row for
+   it as well.
+3. With a mouse, a house appears on the line under the pointer and makes that city home in
+   one click. It is in the panel of the city for everybody else.
+4. The line travels to the top, dots fly from the mark when it gets there, and a notice
+   says "Lisbon is your city now", with Undo. The focus goes along with the line, and back
+   to the old one with Undo. Undo gives the old home the lead again even when its line was
+   moved in the meantime. A double click on the house counts as one.
+5. It is always about the person's own board, also while a shared one is on the screen.
+
+## Order
+
+1. **Every line has a grip**, and dragging it moves the line, with a mouse, a pen or a
+   finger. A mouse can also pull the line by its name. A finger or a pen can too, after
+   resting on it for a third of a second: before that, sliding over a name scrolls the page.
+   The mark of home and the house have their own click, so they lift nothing.
+2. The others make room as the line passes their middle. Over the first place the line gets
+   an outline and some lilac, because there it becomes the person's own city. One whose zone
+   we do not know cannot, so it gets neither, goes back, and a notice says why.
+3. When the pointer goes to the top or the bottom of the window, the page goes along. One
+   that lifts a line already there and stays scrolls nothing. Past the first or the last
+   place the line resists, and is never cut.
+4. `Esc`, or a call that arrives in the middle, puts it back where it was. So does a change
+   that comes from another tab or from the account. A second finger on the screen neither
+   leads the line nor drops it, and a press that ends beside the board is over.
+5. Letting go never opens the panel of the city, as a click on the same spot would.
+6. On the grip, the up and down arrows move the line one place, and the focus stays on it.
+   When the line goes out of the window, the page goes along with it. A screen reader hears
+   the new place: "Tokyo: line 4 of 5". A click on the grip opens the panel of the city,
+   which has buttons to move it and says the same.
+7. A board with one city has no grip, and neither has one that somebody else shared.
+
 ## Choosing
 
 | | How |
@@ -69,27 +116,14 @@ Colours, sizes and contrast are in [design_system.md](design_system.md).
 
 Moving the moment must not draw the dots again. A browser test watches for it.
 
-## The sentence at the top
-
-* The stretches of the day that work for everybody, in the home city's time.
-* When none does, the longest stretch with the most cities, and how many.
-* With a chosen moment, also whether that hour works and who is off. Below 1280 px this
-  takes the place of the first sentence.
-* Choosing an hour does not move the board. The room for the longest answer is kept from
-  the start: four lines below 390 px, three below 768 px, two from there on. To fit in
-  it, the sentence names two cities below 1024 px, and counts the others, and cuts a
-  name longer than 16 letters. Wider screens name up to four, of 20 letters. The whole
-  name is on the line of the city and in its panel.
-* A city whose zone nobody knows is not part of "everyone", and is named: "Not counting
-  Olympus." Of more than one, the first is named and the others counted. Below 1024 px a
-  line more is kept for this from the start.
-* Two things can still move it: a nickname all in wide letters, such as "WWWW", and two
-  unknown zones when the first has a name of 16 letters.
+As the moment enters another hour, the dot of that hour gives a small jump in every line. When
+the hour starts to work for everyone, its number turns yellow and dots fly from it. While it
+goes on working, nothing else flies.
 
 ## The box
 
-It reads a city, a time, a date, or any mix, in Portuguese and in English whatever the
-language of the screen. Code: `src/ask/`.
+It reads a city, a time, a date, or any mix, in English. Numbers may be written as in other
+countries too: `15h`, `15h30`, `15:30`, `3pm`, `24h`, `3/4`, `+2h`. Code: `src/ask/`.
 
 1. A city alone is offered to be added, or shown if it is already there. The short names
    of a zone count as its best known city: "3pm EST", "3pm ET", "3pm Central". One that
@@ -99,27 +133,28 @@ language of the screen. Code: `src/ask/`.
    screen; with a date, the date is that city's. "Tomorrow" is too: at 22:00 in São
    Paulo it is already the 31st in Tokyo, and tomorrow there is the 1st.
 3. A time without a city belongs to the home city. A date without a time means noon.
-4. `3/4` follows the order of the person's region, unless only the other makes sense.
-   A date without a year is the next one to come, and so is "the 15th" (`dia 15`).
-   **What is said twice has to agree.** "Sexta, 8/1" is one day, and in "Fri 1/8" the
-   weekday tells which number is the month. "Hoje, sexta" on a Wednesday and "friday the
-   13th" before a Wednesday 13 get no answer. In "amanhã, quinta" the weekday may also
+4. `3/4` follows the order of the browser's language and region, whichever it is, unless
+   only the other makes sense: in Brazil it is 3 April.
+   A date without a year is the next one to come, and so is "the 15th".
+   **What is said twice has to agree.** "Friday, 8/1" is one day, and in "Fri 1/8" the
+   weekday tells which number is the month. "Today, Friday" on a Wednesday and "friday the
+   13th" before a Wednesday 13 get no answer. In "tomorrow, Thursday" the weekday may also
    tell that tomorrow is the one here, and not the one of the city.
 5. "Wednesday" said on a Wednesday is today, and "next Wednesday" is not.
 6. Digits are what they say: `24h` is the midnight that ends the date, and `0h`, `00:00`
    and `12am` the one that starts it. **The words are the end of the day**: "midnight",
-   "meia-noite" and "12 da noite" are 24:00 of the date. Without a date they end the day
+   "12 midnight" and "12 at night" are 24:00 of the date. Without a date they end the day
    that it is in that city, or the one chosen on the screen, so "midnight in New York" and
-   "today at midnight in New York" are the same, and still to come. "31/12 meia-noite" is
-   the New Year. "Meia-noite e meia" is half an hour after that.
-   In "da noite", 5 to 11 are the evening, and 0 to 4 stay as typed. "1am tonight" gets no
+   "today at midnight in New York" are the same, and still to come. "31/12 midnight" is
+   the New Year. "12:30 at night" is half an hour after that.
+   With "at night", 5 to 11 are the evening, and 0 to 4 stay as typed. "1am tonight" gets no
    answer: it is said of tomorrow, and written as today.
-7. "In 2 hours", "em 1h30", "daqui a meia hora" and "+2h" count from now, and "há 2 horas",
-   "2 hours ago" and "-2h" back from it. The dash of "-15h Lisboa" is the one of a list.
+7. "In 2 hours", "in 1h30", "in half an hour" and "+2h" count from now, and "2 hours ago"
+   and "-2h" back from it. The dash of "-15h Lisbon" is the one of a list.
 8. A time or date that does not exist ("25h", "15am", "31/2") is said to not exist. It
    is never rounded to one that does.
-9. The name of a city is never read as a date, whatever it has inside: Santo Domingo,
-   Rio de Janeiro, Chiang Mai. A test runs every name in the catalog.
+9. The name of a city is never read as a date, whatever it has inside: Jan Mayen,
+   Montreal, Marrakesh. A test runs every name in the catalog.
 10. A time the clock jumps over moves forward and says so. One that happens twice takes
     the first and offers the second.
 11. "What time is it in Lisbon now" leaves the chosen moment.
@@ -130,25 +165,23 @@ language of the screen. Code: `src/ask/`.
 13. `/` jumps to the box. Enter takes the first suggestion, and arrows walk the list.
 14. A country typed in full goes after a city of exactly that name and before the names
     that only begin like it: "India" is Delhi, and not Indianapolis. What people call it
-    counts too (`UK`, `EUA`, `Holanda`), but only as a whole word.
+    counts too (`UK`, `USA`, `Holland`), but only as a whole word.
 15. A city may come with its own country, state or alias: "Paris, France", "São Paulo -
-    SP", "Belém do Pará". With any other place after it there is no answer: "Paris, Texas"
-    is not in France.
+    SP", "Lisbon in Portugal". With any other place after it there is no answer: "Paris,
+    Texas" is not in France.
 16. **A sentence it does not understand gets no answer.** The hour of a city that nobody
     named is worse than "nothing found". So next to a time or a date a city needs its
     whole name, alias or country, or one still being typed: five letters and two thirds
-    of it. "15h Lisbo" is Lisbon, but "15 min" is not Minneapolis and "15h Diego" is not
-    San Diego. After "em", "no", "na" or "in" a place comes next, so there three letters are
-    enough: "15h em lon" is already London. A city alone is guessed from its first
-    letters too, because the list converts nothing. "15h em casa" is the home city.
-17. Two words need more than their letters. "Para" is Pará only with its accent or after
-    "no", "do" or "em". "Reunião" is a meeting before it is an island, so the home city
-    goes first and Réunion second, unless it comes after "na", "em" or "in".
-18. Nicknames count as names, with or without their accents and marks, and go before
-    everything else: the whole nickname is taken out before the rest is read, so "Dom
-    Pedro" is not a Sunday. It is not taken out of a date or an hour: "June 5" and "3 pm"
+    of it. "3pm Lisbo" is Lisbon, but "15 min" is not Minneapolis and "3pm Diego" is not
+    San Diego. After "in" a place comes next, so there three letters are enough: "3pm in
+    lon" is already London. A city alone is guessed from its first letters too, because the
+    list converts nothing. "3pm at home" is the home city. "Reunion 3pm" is a gathering
+    before it is an island, so the home city goes first and Réunion second.
+17. Nicknames count as names, with or without their accents and marks, and go before
+    everything else: the whole nickname is taken out before the rest is read, so "Monday
+    team" is not a Monday. It is not taken out of a date or an hour: "June 5" and "3 pm"
     are what they say, even with a line called June or PM.
-19. The marks around the words change nothing: "Lisboa: 15h.", "15h (Lisboa)".
+18. The marks around the words change nothing: "Lisbon: 3pm.", "3pm (Lisbon)".
 
 ## Working with everything
 
@@ -167,6 +200,11 @@ language of the screen. Code: `src/ask/`.
 * Alt, Ctrl or Cmd with an arrow on the handle is left to the browser.
 * On a phone, a notice whose text does not fit beside its button gives the text the whole
   width, with the button and the X together in the row below.
+* The code that drags the lines comes a moment after the board. The arrows on the grip and
+  the buttons in the panel of the city do the same without it.
+* When another tab or the account removes the city of the open panel, the panel closes and
+  the focus goes to the line of the person's own city. It does not open again if the city
+  comes back.
 * The settings, the panel of a city and sharing load after the board, on their own. When
   they cannot, the board stays, the person hears what to do, and each panel they open
   tries again.

@@ -5,12 +5,20 @@ Code: `src/board/`, `src/cities/`. Accounts and sync are in [sync.md](sync.md).
 
 ## Rules
 
-1. **Home is a line of the board**, always the first. Its clock is the ruler at the
-   top. Besides it there are up to 20 cities, in the person's order.
+1. **Home is the first line of the board**, always: the city the person is in. Its clock is
+   the ruler at the top, and every difference is counted from it. Besides it there are up
+   to 20 cities, in the person's order.
 2. **A city appears once.** Two cities that share a time zone are two lines: somebody
    who talks to Porto and to Lisbon wants both names.
-3. **Making another city home loses nothing.** The old home becomes the first of the
-   others.
+3. **Any line can go to any place**, and whichever arrives first becomes home. The others
+   keep their order, so nothing is lost: the old home is the line right below. Home itself
+   can go down, and then the next line leads. A change of home can be undone from the
+   notice, which puts that line back where it was.
+   * A line whose zone we do not know never becomes home, not even because the one above it
+     left: the ruler would go to UTC by surprise. One that is home already may be replaced,
+     and undo brings it back.
+   * A city that is not on the board can become home too. It joins the board for that, if
+     there is room for one more, and undo takes it off again.
 4. **A line whose zone we do not know stays**, says so, and offers to pick the city
    again. It is never dropped and never shown with another city's clock (rule 5 of
    [CLAUDE.md](../../CLAUDE.md)). When it is the home city, the ruler falls back to
@@ -38,16 +46,19 @@ Code: `src/board/`, `src/cities/`. Accounts and sync are in [sync.md](sync.md).
 
 * **A code never changes and is never reused.** Boards and shared links hold them.
 * Each city keeps its own zone, not the one it currently agrees with.
-* `pt` and `aliases` exist where the Portuguese or another common name differs.
-  Search ignores case and accents and looks for the beginning of any word. Next to a
+* `name` is in English. `aliases` has what else people type: airport codes, old names, and
+  the name a place has in its own language when that is another word, such as "Lisboa" or
+  "Roma".
+* Search ignores case and accents and looks for the beginning of any word. Next to a
   time it needs most of the name: rule 16 of the box, in [screen.md](screen.md).
-* What people call a country is in `src/cities/country-aliases.ts`, and only the whole
-  word finds it: "UK", "Holanda".
+* What people call a country is in `src/cities/country-aliases.ts`, also when it is the
+  country's own name for itself, and only the whole word finds it: "UK", "Holland",
+  "Brasil".
 * The capital of every Brazilian state is there. A few countries have their largest city
   and not the capital: Turkey has Istanbul, Kazakhstan has Almaty.
 * `weight` decides between equal matches: "san" offers San Francisco first.
-* Names on the board come from the catalog, in the person's language. A saved label
-  is used only for a line the catalog does not know.
+* Names on the board come from the catalog. A saved label is used only for a line the
+  catalog does not know.
 
 ## What the Flutter app left
 

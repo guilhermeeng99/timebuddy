@@ -1,15 +1,18 @@
 import { readFileSync } from 'node:fs';
+import type { Page } from '@playwright/test';
 import {
   ask,
   box,
+  cityButton,
   clockOf,
   focused,
   handle,
   LISBON,
-  line,
+  LONDON,
   MUMBAI,
   NOWHERE,
   openApp,
+  order,
   row,
   SAO_PAULO,
   TOKYO,
@@ -21,25 +24,40 @@ const flutterStorage: Record<string, string> = JSON.parse(
   readFileSync(new URL('../../src/board/fixtures/flutter-storage.json', import.meta.url), 'utf8'),
 );
 
-test.use({ locale: 'pt-BR', timezoneId: 'America/Sao_Paulo' });
+test.use({ locale: 'en-GB', timezoneId: 'America/Sao_Paulo' });
+
+/** The "AM" or "PM" beside the clock of a line. */
+const halfOf = (page: Page, name: string) =>
+  row(page, name)
+    .locator('.board-label')
+    .getByText(/^[AP]M$/);
+
+/** Where the yellow begins and ends on the ruler, in hours of the home city. */
+async function sharedHours(page: Page): Promise<number[]> {
+  const ruler = await page.locator('.board-ruler-track').boundingBox();
+  const yellow = await page.locator('.board-shared').boundingBox();
+  if (!ruler || !yellow) throw new Error('no yellow on the ruler');
+  const hourAt = (x: number) => Math.round(((x - ruler.x) / ruler.width) * 240) / 10;
+  return [hourAt(yellow.x), hourAt(yellow.x + yellow.width)];
+}
 
 test.describe('the first visit', () => {
   test('opens on the city of the device, ready to compare', async ({ page }) => {
     await openApp(page);
-    await expect(page.locator('html')).toHaveAttribute('lang', 'pt-BR');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
     await expect(clockOf(page, 'São Paulo')).toHaveText('10:20');
-    await page.getByRole('button', { name: 'Lisboa' }).click();
-    await expect(clockOf(page, 'Lisboa')).toHaveText('13:20');
+    await page.getByRole('button', { name: 'Lisbon', exact: true }).click();
+    await expect(clockOf(page, 'Lisbon')).toHaveText('13:20');
     await page.reload();
-    await expect(clockOf(page, 'Lisboa')).toHaveText('13:20');
+    await expect(clockOf(page, 'Lisbon')).toHaveText('13:20');
   });
 
-  test.describe('in English', () => {
+  test.describe('in the United States', () => {
     test.use({ locale: 'en-US' });
-    test('speaks English and shows AM and PM', async ({ page }) => {
+    test('shows AM and PM', async ({ page }) => {
       await openApp(page);
-      await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-      await expect(clockOf(page, 'São Paulo')).toHaveText('10:20AM');
+      await expect(clockOf(page, 'São Paulo')).toHaveText('10:20');
+      await expect(halfOf(page, 'São Paulo')).toHaveText('AM');
     });
 
     test('counts the hours like the clocks, on the ruler and in the dots', async ({ page }) => {
@@ -69,7 +87,7 @@ test.describe('the hours', () => {
     await expect(clockOf(page, 'Mumbai')).toHaveText('18:50');
     const [home, away] = await Promise.all(
       ['São Paulo', 'Mumbai'].map((name) =>
-        row(page, name).locator('.board-hour', { hasText: '12:00, expediente' }).boundingBox(),
+        row(page, name).locator('.board-hour', { hasText: '12:00, working hours' }).boundingBox(),
       ),
     );
     if (!home || !away) throw new Error('an hour is missing');
@@ -78,23 +96,23 @@ test.describe('the hours', () => {
   });
 
   test('skip the one the clock jumped over', async ({ page }) => {
-    const london = line('london', 'Europe/London', 'London');
-    await openApp(page, { cities: [london, LISBON], now: '2027-03-28T12:00:00Z' });
-    await expect(row(page, 'Londres').locator('.board-hour:not([aria-hidden])')).toHaveCount(23);
-    await expect(row(page, 'Londres')).toContainText('o relógio mudou hoje');
+    await openApp(page, { cities: [LONDON, LISBON], now: '2027-03-28T12:00:00Z' });
+    await expect(row(page, 'London').locator('.board-hour:not([aria-hidden])')).toHaveCount(23);
+    await expect(row(page, 'London')).toContainText('clock changed today');
   });
 
-  test('say when everybody can talk', async ({ page }) => {
+  test('are yellow where everybody can talk, and the handle says so', async ({ page }) => {
     await openApp(page, { cities: [SAO_PAULO, LISBON] });
-    await expect(page.getByText('Dá para falar com todos das 08:00 às 15:00')).toBeVisible();
     await expect(page.locator('.board-shared')).toHaveCount(1);
+    expect(await sharedHours(page)).toEqual([8, 15]);
+    await expect(handle(page)).toHaveAttribute('aria-valuetext', 'now, 10:20, works for everyone');
   });
 
   test('turn to the next day at midnight', async ({ page }) => {
     await openApp(page, { cities: [SAO_PAULO, LISBON], now: '2026-12-31T02:59:30Z' });
-    await expect(page.getByText('Qua, 30 de dez')).toBeVisible();
+    await expect(page.getByText('Wed 30 Dec')).toBeVisible();
     await page.clock.runFor(60_000);
-    await expect(page.getByText('Qui, 31 de dez')).toBeVisible();
+    await expect(page.getByText('Thu 31 Dec')).toBeVisible();
     await expect(clockOf(page, 'São Paulo')).toHaveText('00:00');
   });
 });
@@ -105,13 +123,13 @@ test.describe('choosing a moment', () => {
     await handle(page).focus();
     await page.keyboard.press('ArrowRight');
     await expect(handle(page)).toHaveAttribute('aria-valuetext', '10:30');
-    await expect(clockOf(page, 'Tóquio')).toHaveText('22:30');
+    await expect(clockOf(page, 'Tokyo')).toHaveText('22:30');
     await page.keyboard.press('End');
     await page.keyboard.press('ArrowRight');
     await expect(handle(page)).toHaveAttribute('aria-valuetext', '00:00');
-    await expect(page.getByText('Qui, 31 de dez')).toBeVisible();
+    await expect(page.getByText('Thu 31 Dec')).toBeVisible();
     await page.keyboard.press('Escape');
-    await expect(handle(page)).toHaveAttribute('aria-valuetext', 'agora, 10:20');
+    await expect(handle(page)).toHaveAttribute('aria-valuetext', 'now, 10:20');
   });
 
   test('stops the seconds, and "now" has them back', async ({ page }) => {
@@ -120,22 +138,22 @@ test.describe('choosing a moment', () => {
       cities: [SAO_PAULO, LISBON],
       storage: { 'timebuddy.preferences': preferences },
     });
-    await expect(clockOf(page, 'Lisboa')).toHaveText(/^13:20:\d\d$/);
+    await expect(clockOf(page, 'Lisbon')).toHaveText(/^13:20:\d\d$/);
     await handle(page).press('ArrowRight');
-    await expect(clockOf(page, 'Lisboa')).toHaveText('13:30');
+    await expect(clockOf(page, 'Lisbon')).toHaveText('13:30');
     await handle(page).press('Escape');
-    await expect(clockOf(page, 'Lisboa')).toHaveText(/^13:20:\d\d$/);
+    await expect(clockOf(page, 'Lisbon')).toHaveText(/^13:20:\d\d$/);
   });
 
   test('works with a touch or a click on a small dot, which shows its hour', async ({ page }) => {
     await openApp(page, { cities: [SAO_PAULO, TOKYO] });
-    const hour = row(page, 'São Paulo').locator('.board-hour', { hasText: '07:00, fora' });
+    const hour = row(page, 'São Paulo').locator('.board-hour', { hasText: '07:00, off hours' });
     const isPhone = test.info().project.name === 'phone';
     await (isPhone ? hour.tap() : hour.click());
     await expect(clockOf(page, 'São Paulo')).toHaveText('07:30');
     await expect(row(page, 'São Paulo').locator('.board-dot-open')).toHaveText('07');
-    await expect(page.getByText('Às 07:30 em São Paulo, fora do expediente:')).toBeVisible();
-    await page.getByRole('button', { name: 'Voltar para agora' }).click();
+    await expect(handle(page)).toHaveAttribute('aria-valuetext', '07:30');
+    await page.getByRole('button', { name: 'Back to now' }).click();
     await expect(clockOf(page, 'São Paulo')).toHaveText('10:20');
   });
 
@@ -154,12 +172,12 @@ test.describe('choosing a moment', () => {
 
   test('goes to another day and keeps the hour', async ({ page }) => {
     await openApp(page, { cities: [SAO_PAULO, LISBON] });
-    await page.getByRole('button', { name: 'Próximo dia' }).click();
-    await expect(page.getByText('Qui, 31 de dez')).toBeVisible();
-    await expect(clockOf(page, 'Lisboa')).toHaveText('13:20');
+    await page.getByRole('button', { name: 'Next day' }).click();
+    await expect(page.getByText('Thu 31 Dec')).toBeVisible();
+    await expect(clockOf(page, 'Lisbon')).toHaveText('13:20');
     // Lisbon is four hours ahead in the summer, and three in the winter.
-    await page.getByLabel('Escolher uma data').fill('2027-07-01');
-    await expect(clockOf(page, 'Lisboa')).toHaveText('14:20');
+    await page.getByLabel('Pick a date').fill('2027-07-01');
+    await expect(clockOf(page, 'Lisbon')).toHaveText('14:20');
   });
 });
 
@@ -168,14 +186,14 @@ test.describe('the box', () => {
     await openApp(page, { cities: [SAO_PAULO, LISBON] });
     await page.keyboard.press('/');
     await expect(box(page)).toBeFocused();
-    await ask(page, 'amanhã 9h em Tóquio');
-    await expect(clockOf(page, 'Tóquio')).toHaveText('09:00');
+    await ask(page, 'tomorrow 9h in Tokyo');
+    await expect(clockOf(page, 'Tokyo')).toHaveText('09:00');
     await expect(clockOf(page, 'São Paulo')).toHaveText('21:00');
     await expect(handle(page)).toBeFocused();
-    await page.getByRole('button', { name: 'Adicionar', exact: true }).click();
-    await expect(page.getByText('Tóquio entrou no quadro.')).toBeVisible();
+    await page.getByRole('button', { name: 'Add', exact: true }).click();
+    await expect(page.getByText('Tokyo joined the board.')).toBeVisible();
     await page.reload();
-    await expect(clockOf(page, 'Tóquio')).toHaveText('22:20');
+    await expect(clockOf(page, 'Tokyo')).toHaveText('22:20');
   });
 
   test('adds a city with the arrows and Enter', async ({ page }) => {
@@ -185,76 +203,77 @@ test.describe('the box', () => {
     await box(page).press('ArrowDown');
     const second = page.getByRole('option').nth(1);
     await expect(second).toHaveAttribute('aria-selected', 'true');
-    const name = (await second.locator('span').first().innerText()).replace('Adicionar ', '');
+    const name = (await second.locator('span').first().innerText()).replace('Add ', '');
     await box(page).press('Enter');
     await expect(row(page, name)).toBeVisible();
   });
 
   test('explains what it cannot answer', async ({ page }) => {
     await openApp(page, { cities: [SAO_PAULO] });
-    await box(page).fill('25h em Lisboa');
-    await expect(page.getByText('“25h” não existe.')).toBeVisible();
+    await box(page).fill('25h in Lisbon');
+    await expect(page.getByText('“25h” does not exist.')).toBeVisible();
     await box(page).fill('xyzzy');
-    await expect(page.getByText('Nada encontrado para “xyzzy”.')).toBeVisible();
+    await expect(page.getByText('Nothing found for “xyzzy”.')).toBeVisible();
     // Beyond the zone table, which is no fault of the words.
-    await box(page).fill('15h em Lisboa 5/1/2050');
-    await expect(page.getByText('O quadro vai até dez anos para cada lado.')).toBeVisible();
+    await box(page).fill('15h in Lisbon 5/1/2050');
+    await expect(page.getByText('The board goes ten years to each side.')).toBeVisible();
   });
 
   test('says when the clock jumped over the time', async ({ page }) => {
     await openApp(page, { cities: [SAO_PAULO, LISBON] });
-    await ask(page, '28/03/2027 1h30 em Lisboa');
-    await expect(clockOf(page, 'Lisboa')).toHaveText('02:30');
-    await expect(page.getByText('o relógio de Lisboa pula a 01:30')).toBeVisible();
+    await ask(page, '28/03/2027 1h30 in Lisbon');
+    await expect(clockOf(page, 'Lisbon')).toHaveText('02:30');
+    await expect(page.getByText('The clock in Lisbon jumps over 01:30')).toBeVisible();
   });
 });
 
 test.describe('the line of a city', () => {
   test('can be renamed, moved, made home and removed with a way back', async ({ page }) => {
     await openApp(page, { cities: [SAO_PAULO, LISBON, TOKYO] });
-    const names = page.locator('.board-row button');
     const act = async (city: string, action: string) => {
-      await page.getByRole('button', { name: `${city}: detalhes` }).click();
-      await page.getByRole('button', { name: action }).click();
+      await cityButton(page, city).click();
+      await page.getByRole('dialog').getByRole('button', { name: action }).click();
     };
-    await page.getByRole('button', { name: 'Tóquio: detalhes' }).click();
-    await page.getByLabel('Apelido da linha').fill('Ken');
-    await page.getByRole('button', { name: 'Subir' }).click();
-    await page.getByRole('button', { name: 'Fechar' }).click();
-    await expect(names).toHaveText(['São Paulo', 'Ken', 'Lisboa']);
-    await act('Lisboa', 'Usar como minha cidade');
-    await expect(names).toHaveText(['Lisboa', 'São Paulo', 'Ken']);
-    await act('São Paulo', 'Remover do quadro');
-    await expect(names).toHaveText(['Lisboa', 'Ken']);
-    await page.getByRole('button', { name: 'Desfazer' }).click();
-    await expect(names).toHaveText(['Lisboa', 'São Paulo', 'Ken']);
+    await cityButton(page, 'Tokyo').click();
+    await page.getByLabel('Name for this line').fill('Ken');
+    await page.getByRole('button', { name: 'Move up' }).click();
+    await page.getByRole('button', { name: 'Close' }).click();
+    await expect.poll(() => order(page)).toEqual(['São Paulo', 'Ken', 'Lisbon']);
+    await act('Lisbon', 'Make it my city');
+    await expect.poll(() => order(page)).toEqual(['Lisbon', 'São Paulo', 'Ken']);
+    await act('São Paulo', 'Remove from the board');
+    await expect.poll(() => order(page)).toEqual(['Lisbon', 'Ken']);
+    await page.getByRole('button', { name: 'Undo' }).click();
+    await expect.poll(() => order(page)).toEqual(['Lisbon', 'São Paulo', 'Ken']);
   });
 
   test('is kept and explained when nobody knows its zone', async ({ page }) => {
     await openApp(page, { cities: [SAO_PAULO, NOWHERE] });
-    await expect(row(page, 'Olympus')).toContainText('Este fuso não está na nossa tabela');
-    await page.getByRole('button', { name: 'Olympus: detalhes' }).click();
-    await page.getByLabel('Escolher a cidade de novo').fill('atenas');
-    await page.getByRole('button', { name: 'Atenas' }).click();
-    await expect(clockOf(page, 'Atenas')).toHaveText('15:20');
+    await expect(row(page, 'Olympus')).toContainText('This time zone is not in our table');
+    await cityButton(page, 'Olympus').click();
+    await page.getByLabel('Choose the city again').fill('athens');
+    await page.getByRole('dialog').getByRole('button', { name: 'Athens' }).click();
+    await expect(clockOf(page, 'Athens')).toHaveText('15:20');
   });
 });
 
 test.describe('settings', () => {
   test('change the screen at once and stay after a reload', async ({ page }) => {
     await openApp(page, { cities: [SAO_PAULO, LISBON] });
-    await page.getByRole('button', { name: 'Ajustes' }).click();
-    await page.getByText('Escuro', { exact: true }).click();
+    await page.getByRole('button', { name: 'Settings' }).click();
+    await page.getByText('Dark', { exact: true }).click();
     await page.getByText('3:00 PM').click();
-    await page.getByText('English').click();
     await page.getByRole('dialog').getByLabel('From').selectOption('6');
     await page.keyboard.press('Escape');
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-    await expect(clockOf(page, 'Lisbon')).toHaveText('1:20PM');
-    await expect(page.getByText('Everyone can talk from 5:00 AM to 12:00 PM')).toBeVisible();
+    const expectChanged = async () => {
+      await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+      await expect(clockOf(page, 'Lisbon')).toHaveText('1:20');
+      await expect(halfOf(page, 'Lisbon')).toHaveText('PM');
+      await expect.poll(() => sharedHours(page)).toEqual([5, 12]);
+    };
+    await expectChanged();
     await page.reload();
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    await expectChanged();
   });
 
   test('paint dark from the first frame', async ({ page }) => {
@@ -280,11 +299,7 @@ test.describe('settings', () => {
 test.describe('somebody who comes from the old app', () => {
   test('finds the same cities, and the old data untouched', async ({ page }) => {
     await openApp(page, { storage: flutterStorage });
-    await expect(page.locator('.board-row button')).toHaveText([
-      'São Paulo',
-      'Vladivostok',
-      'Londres',
-    ]);
+    await expect.poll(() => order(page)).toEqual(['São Paulo', 'Vladivostok', 'London']);
     const stored = await page.evaluate(() => ({ ...localStorage }));
     expect(stored).toMatchObject(flutterStorage);
   });
@@ -300,7 +315,7 @@ test.describe('somebody who comes from the old app', () => {
 
   test('has the old settings address opened', async ({ page }) => {
     await openApp(page, { hash: '#/settings' });
-    await expect(page.getByRole('dialog', { name: 'Ajustes' })).toBeVisible();
+    await expect(page.getByRole('dialog', { name: 'Settings' })).toBeVisible();
   });
 });
 
@@ -310,22 +325,17 @@ test.describe('sharing', () => {
       cities: [SAO_PAULO, LISBON],
       hash: '#c=london.lisbon.tokyo&t=2027-07-01T09:00Z',
     });
-    await expect(page.getByText('Alguém compartilhou estas cidades')).toBeVisible();
-    await expect(clockOf(page, 'Londres')).toHaveText('10:00');
-    await page.getByRole('button', { name: 'Adicionar ao meu quadro' }).click();
-    await expect(page.locator('.board-row button')).toHaveText([
-      'São Paulo',
-      'Lisboa',
-      'Londres',
-      'Tóquio',
-    ]);
+    await expect(page.getByText('Somebody shared these cities with you')).toBeVisible();
+    await expect(clockOf(page, 'London')).toHaveText('10:00');
+    await page.getByRole('button', { name: 'Add to my board' }).click();
+    await expect.poll(() => order(page)).toEqual(['São Paulo', 'Lisbon', 'London', 'Tokyo']);
     expect(new URL(page.url()).hash).toBe('');
   });
 
   test('takes the person to a city they compare with a shared board', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 700 });
     await openApp(page, { hash: '#c=london.new-york.lisbon.sydney&t=2027-01-05T14:00Z' });
-    await expect(page.getByRole('region', { name: 'Cidades compartilhadas' })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Shared cities' })).toBeVisible();
     await ask(page, 'Dubai');
     await expect.poll(() => focused(page)).toBe('city-dubai');
     // The hours too, which are under the name.
@@ -339,20 +349,20 @@ test.describe('sharing', () => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     await openApp(page, { cities: [SAO_PAULO, LISBON] });
     await ask(page, '4/3/2027 12h30');
-    await page.getByRole('button', { name: 'Compartilhar' }).click();
+    await page.getByRole('button', { name: 'Share' }).click();
     const copied = () => page.evaluate(() => navigator.clipboard.readText());
-    await page.getByRole('button', { name: 'Copiar link' }).click();
+    await page.getByRole('button', { name: 'Copy link' }).click();
     await expect.poll(copied).toMatch(/\/app\/#c=sao-paulo\.lisbon&t=2027-03-04T15:30Z$/);
-    await page.getByRole('button', { name: 'Copiar horários' }).click();
+    await page.getByRole('button', { name: 'Copy times' }).click();
     await expect
       .poll(copied)
-      .toBe('São Paulo: 12:30 (qui, 4 de mar de 2027)\nLisboa: 15:30 (qui, 4 de mar de 2027)');
-    await expect(page.getByRole('link', { name: 'Google Agenda' })).toHaveAttribute(
+      .toBe('São Paulo: 12:30 (Thu, 4 Mar 2027)\nLisbon: 15:30 (Thu, 4 Mar 2027)');
+    await expect(page.getByRole('link', { name: 'Google Calendar' })).toHaveAttribute(
       'href',
       /dates=20270304T153000Z%2F20270304T160000Z/,
     );
     const download = page.waitForEvent('download');
-    await page.getByRole('button', { name: 'Arquivo .ics' }).click();
+    await page.getByRole('button', { name: '.ics file' }).click();
     expect((await download).suggestedFilename()).toBe('timebuddy.ics');
   });
 });
@@ -367,13 +377,13 @@ for (const theme of ['light', 'dark']) {
     });
     await handle(page).press('PageUp');
     await expectAccessible(page);
-    await box(page).fill('15h em par');
+    await box(page).fill('15h in par');
+    await expect(page.getByRole('option').first()).toBeVisible();
     await expectAccessible(page);
     await box(page).fill('');
-    for (const panel of ['Lisboa: detalhes', 'Compartilhar', 'Ajustes']) {
+    for (const panel of ['Lisbon: details', 'Your city: São Paulo', 'Share', 'Settings']) {
       await page.getByRole('button', { name: panel }).click();
       await page.getByRole('dialog').waitFor();
-      await page.waitForTimeout(250); // the panel fades in, and half a colour fails
       await expectAccessible(page);
       await page.keyboard.press('Escape');
     }
@@ -416,6 +426,8 @@ test('keeps the page still at 320 px, where only the hours scroll', async ({ pag
 });
 
 test('moving the hour does not draw the dots again', async ({ page }) => {
+  // The dots jump as the hour comes to them, and that has to leave them as they are too.
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   await openApp(page, { cities: [SAO_PAULO, LISBON, MUMBAI, TOKYO] });
   await handle(page).press('ArrowRight');
   const changed = await page.evaluate(async () => {

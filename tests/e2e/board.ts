@@ -14,7 +14,7 @@ export const NOWHERE = line('Mars/Olympus|Olympus', 'Mars/Olympus', 'Olympus');
 /** Twenty more besides the home city: no room for another. */
 export const FULL_BOARD = [
   SAO_PAULO,
-  ...Array.from({ length: 20 }, (_, i) => line(`zone-${i}`, 'Asia/Tokyo', `Filial ${i}`)),
+  ...Array.from({ length: 20 }, (_, i) => line(`zone-${i}`, 'Asia/Tokyo', `Branch ${i}`)),
 ];
 
 /** A Wednesday, 10:20 in São Paulo. */
@@ -45,8 +45,17 @@ export async function openApp(
   await expect(page.locator('.board')).toBeVisible();
 }
 
+/** The button with the name of a line, which opens the panel of the city. Finds it by the city, also
+ * under a nickname. */
+export const cityButton = (page: Page, name: string) =>
+  page.getByRole('button', { name: `${name}: details and options` });
+/** What the line is lifted by. */
+export const grip = (page: Page, name: string) =>
+  page.getByRole('button', { name: `Move ${name}: ` });
 export const row = (page: Page, name: string) =>
-  page.locator('.board-row').filter({ has: page.getByRole('button', { name }) });
+  page.locator('.board-row').filter({ has: cityButton(page, name) });
+/** The names on the lines, from the home city down. */
+export const order = (page: Page) => page.locator('[data-line] [id^="city-"]').allTextContents();
 export const clockOf = (page: Page, name: string) =>
   row(page, name).locator('.tabular-nums').first();
 export const handle = (page: Page) => page.getByRole('slider');

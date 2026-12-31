@@ -30,7 +30,6 @@ export function pack(written: readonly City[]): PackedCities {
     code: join(({ code, name }) => (code === usualCode(name) ? '' : code)),
     zoneId: join(packZone),
     name: join(({ name }) => name),
-    pt: join(({ pt }) => pt),
     country: join(({ country }) => country),
     weight: join(({ weight }) => weight),
     aliases: join(({ aliases }) => aliases?.join()),
@@ -42,7 +41,6 @@ export function unpack(packed: PackedCities): City[] {
   const split = (field: keyof City) => packed[field].split('|');
   const codes = split('code');
   const zoneIds = split('zoneId');
-  const pts = split('pt');
   const countries = split('country');
   const weights = split('weight');
   const aliases = split('aliases');
@@ -52,7 +50,6 @@ export function unpack(packed: PackedCities): City[] {
       zoneId: unpackZone(zoneIds[i] ?? '', name),
       name,
     };
-    if (pts[i]) city.pt = pts[i];
     if (countries[i]) city.country = countries[i];
     if (weights[i]) city.weight = Number(weights[i]);
     if (aliases[i]) city.aliases = aliases[i].split(',');

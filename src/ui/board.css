@@ -4,16 +4,23 @@
 @layer components {
   .board-card {
     --casing: var(--canvas);
+    /* The line of the person's own city stands out from the others. */
+    --home: var(--surface);
     --label: 0px;
     --row: 60px;
     /* Where the ruler begins: below the date on a phone, beside it on a wide screen. */
     --ruler: 44px;
+    /* What the board leaves free above and below its lines, inside itself. */
+    --above: 0px;
+    --below: 14px;
     container-type: inline-size;
     margin-inline: -16px;
+    margin-bottom: calc(-1 * var(--below));
   }
 
   .board-scroll {
-    overflow-x: auto;
+    /* A line dragged past the last one must not make the card scroll. */
+    overflow: auto hidden;
     overscroll-behavior-x: contain;
     scrollbar-width: thin;
     scrollbar-color: var(--control) transparent;
@@ -24,6 +31,11 @@
     position: relative;
     width: calc(24 * var(--hour));
     margin-inline: 16px;
+    /* A line on its way out hangs below the others, and a focus would scroll down to it. The
+     * margins stay in sight: a dragged line goes a little past the end, and rings are drawn
+     * around things. */
+    padding-block: var(--above) var(--below);
+    overflow-y: clip;
     user-select: none;
     -webkit-user-select: none;
   }
@@ -130,8 +142,9 @@
     line-height: 1;
     font-weight: 660;
     transition:
-      width 0.12s,
-      height 0.12s;
+      width 0.32s var(--spring),
+      height 0.32s var(--spring),
+      scale 0.4s var(--spring);
   }
 
   /* On a small laptop the hours get narrower than the disc, and it gives way. */
@@ -184,6 +197,21 @@
       color: var(--ink);
       box-shadow: inset 0 0 0 1.6px var(--band-night);
     }
+
+    /* The dots swell under the pointer, and the ones beside it a little. */
+    .board-hour:hover .board-dot {
+      scale: 1.18;
+    }
+
+    /* Not the open one: it comes last in the list, whatever its hour. */
+    .board-hour:hover + .board-hour:not([aria-hidden]) .board-dot,
+    .board-hour:has(+ .board-hour:not([aria-hidden]):hover) .board-dot {
+      scale: 1.08;
+    }
+
+    .board-hours:active .board-hour:hover .board-dot {
+      scale: 0.94;
+    }
   }
 
   /* A disc cut by the edge of the day would cut its number too. */
@@ -223,7 +251,7 @@
 
   .board-hands {
     position: absolute;
-    inset: 0 0 0 var(--label);
+    inset: var(--above) 0 var(--below) var(--label);
     z-index: 1;
     pointer-events: none;
   }
@@ -232,6 +260,9 @@
     position: absolute;
     bottom: 0;
     transform: translateX(-50%);
+    transition:
+      left 0.45s var(--glide),
+      opacity 0.2s;
   }
 
   .board-hand-now {
@@ -248,6 +279,10 @@
     box-shadow: 0 0 0 1.5px var(--casing);
   }
 
+  .board-hand-idle {
+    opacity: 0;
+  }
+
   .board-handle {
     position: absolute;
     top: 0;
@@ -258,6 +293,16 @@
     height: 44px;
     transform: translateX(-50%);
     border-radius: 22px;
+    cursor: grab;
+    transition: left 0.45s var(--glide);
+  }
+
+  .board-handle span {
+    position: relative;
+    transition:
+      scale 0.35s var(--spring),
+      background-color 0.2s,
+      color 0.2s;
   }
 
   /* At the foot of the ruler, so it does not cover the number of the hour. */
@@ -268,6 +313,15 @@
     border-radius: 50%;
     background: var(--now);
     box-shadow: 0 0 0 2.5px var(--casing);
+  }
+
+  .board-handle-now span::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: var(--now);
+    animation: beat 3.2s ease-out infinite;
   }
 
   .board-handle-chosen {
@@ -287,17 +341,42 @@
     font-variant-numeric: tabular-nums;
   }
 
+  /* The hour works for everyone. It stands on the yellow of the ruler, so what is yellow
+   * here is the number: a yellow handle could not be told from the ruler. */
+  .board-handle-good span {
+    background: var(--on-shared-hour);
+    color: var(--shared-hour);
+  }
+
   .board-ruler-halves .board-handle-chosen span {
     translate: 0 -4.5px;
+  }
+
+  /* While it is dragged it keeps up with the pointer, and swells to be seen beside it. */
+  .is-choosing .board-hand,
+  .is-choosing .board-handle {
+    cursor: grabbing;
+    transition-duration: 0s;
+  }
+
+  .board-handle:hover span {
+    scale: 1.1;
+  }
+
+  .is-choosing .board-handle span {
+    scale: 1.18;
   }
 
   /* Room for the label beside the hours. */
   @media (min-width: 720px) {
     .board-card {
       --casing: var(--surface);
-      --label: 310px;
+      --home: var(--canvas);
+      --label: 344px;
       --ruler: 0px;
+      --above: 14px;
       margin-inline: 0;
+      margin-bottom: 0;
       border-radius: 24px;
       border: 1px solid var(--line);
       background: var(--surface);
@@ -305,7 +384,6 @@
 
     .board-scroll {
       border-radius: 24px;
-      padding-block: 14px;
     }
 
     .board {
@@ -328,7 +406,7 @@
       align-content: center;
       width: var(--label);
       padding-inline: 20px;
-      background: var(--surface);
+      background: var(--casing);
     }
 
     /* In the place of the hours: beside the name, however far they scroll. */
@@ -354,43 +432,5 @@
   .board-legend .board-dot-edge {
     width: 15px;
     height: 15px;
-  }
-
-  .dialog {
-    width: 100%;
-    /* 480 px and the border. */
-    max-width: 482px;
-    max-height: min(92dvh, 860px);
-    margin: auto auto 0;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    /* Only seen in forced colours, which have no background to tell it from the page. */
-    border: 1px solid transparent;
-    border-radius: 26px 26px 0 0;
-    background: var(--surface);
-    color: var(--ink);
-    transition:
-      transform 0.18s ease-out,
-      opacity 0.18s ease-out;
-
-    @starting-style {
-      transform: translateY(24px);
-      opacity: 0;
-    }
-
-    &::backdrop {
-      background: color-mix(in srgb, var(--ink) 45%, transparent);
-    }
-  }
-
-  [data-theme='dark'] .dialog::backdrop {
-    background: color-mix(in srgb, var(--canvas) 72%, transparent);
-  }
-
-  @media (min-width: 560px) {
-    .dialog {
-      margin: auto;
-      border-radius: 26px;
-    }
   }
 }

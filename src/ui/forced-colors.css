@@ -52,6 +52,21 @@
     color: HighlightText;
   }
 
+  .home-mark {
+    border: 1px solid ButtonText;
+  }
+
+  /* Without its shadow, nothing would say that this line is in the air. */
+  .is-sorting .board-row.is-lifted::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    border: 2px solid Highlight;
+    border-radius: inherit;
+    pointer-events: none;
+  }
+
   /* The browser changes the colour of text, and not the one an icon was given. */
   svg.text-ink-soft {
     color: CanvasText;

@@ -3,19 +3,19 @@ import { type KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
 import type { Asked } from '../ask/read';
 import type { Answers, Suggestion } from '../ask/suggest';
 import { savedCountry, savedName } from '../board/board';
+import { text } from '../text/app';
 import { formatClock, formatDay, readsMonthFirst } from '../time/format';
 import { zones } from '../time/zone-table';
 import { IconButton } from './controls';
+import { play } from './motion';
 import {
   useBoard,
   useGridName,
   useGridZone,
-  useLanguage,
   useLocale,
   useNow,
   usePreferences,
   useShownDate,
-  useText,
   useToday,
   useView,
 } from './services';
@@ -25,14 +25,23 @@ import { type Reader, useReader } from './use-reader';
 const keyOf = (option: Suggestion) => (option.kind === 'now' ? 'now' : option.city.key);
 const optionId = (listId: string, index: number) => `${listId}-${index}`;
 
+/** Shakes its head at an Enter that has nothing to choose. */
+const refuse = (frame: HTMLElement | null) =>
+  frame &&
+  play(
+    frame,
+    [0, -9, 8, -5, 3, 0].map((by) => ({ translate: `${by}px 0` })),
+    { duration: 380, curve: 'out' },
+  );
+
 /**
  * One box for everything: a city to add, or a time to convert. It follows the ARIA
  * combobox pattern: the focus stays in the text and the arrows walk the list.
  */
 export function AskBox() {
-  const text = useText();
   const listId = useId();
   const input = useRef<HTMLInputElement>(null);
+  const frame = useRef<HTMLDivElement>(null);
   const [typed, setTyped] = useState('');
   const [isOpen, setOpen] = useState(false);
   const [active, setActive] = useState(0);
@@ -78,7 +87,8 @@ export function AskBox() {
     if (event.key === 'Enter') {
       // The rest of this key press would open the line that the focus moves on to.
       event.preventDefault();
-      if (reader) choose(options[active]);
+      if (reader && typed.trim() && !options.length) refuse(frame.current);
+      else if (reader) choose(options[active]);
       else void chooseOnArrival();
     }
     if (event.key === 'Escape') {
@@ -89,7 +99,10 @@ export function AskBox() {
 
   return (
     <div className="relative min-w-0 flex-1">
-      <div className="flex h-12 items-center gap-2.5 rounded-full border-[1.5px] border-control bg-surface pr-1 pl-4 text-ink focus-within:border-action focus-within:ring-2 focus-within:ring-action">
+      <div
+        ref={frame}
+        className="ask-frame flex h-12 items-center gap-2.5 rounded-full border-[1.5px] border-control bg-surface pr-1 pl-4 text-ink focus-within:border-action"
+      >
         <Search size={20} className="shrink-0 text-ink-soft" aria-hidden />
         <input
           ref={input}
@@ -123,7 +136,7 @@ export function AskBox() {
         {typed && (
           <IconButton
             label={text.ask.clear}
-            className="size-10"
+            className="pop size-10"
             onClick={() => {
               write('');
               input.current?.focus();
@@ -134,7 +147,7 @@ export function AskBox() {
         )}
       </div>
       <div
-        className={`absolute inset-x-0 top-full z-20 mt-2 overflow-hidden rounded-3xl border border-line bg-surface p-1.5 text-ink shadow-xl shadow-ink/15 ${isShown ? '' : 'hidden'}`}
+        className={`ask-list absolute inset-x-0 top-full z-20 mt-2 overflow-hidden rounded-3xl border border-line bg-surface p-1.5 text-ink shadow-xl shadow-ink/15 ${isShown ? '' : 'hidden'}`}
       >
         <OptionList
           id={listId}
@@ -164,7 +177,6 @@ interface OptionListProps {
 }
 
 function OptionList({ id, options, active, onPoint, onPick }: OptionListProps) {
-  const text = useText();
   return (
     <div role="listbox" id={id} aria-label={text.ask.options}>
       {options.map((option, index) => (
@@ -175,6 +187,7 @@ function OptionList({ id, options, active, onPoint, onPick }: OptionListProps) {
           role="option"
           tabIndex={-1}
           aria-selected={index === active}
+          style={{ '--i': index }}
           className="ask-option cursor-pointer rounded-2xl px-3.5 py-2.5 aria-selected:bg-canvas"
           onPointerMove={() => onPoint(index)}
           // Before the click, or the input would lose the focus and close the list.
@@ -190,21 +203,20 @@ function OptionList({ id, options, active, onPoint, onPick }: OptionListProps) {
 
 /** Gives the function that answers what was typed, for the reader that is there by then. */
 function useAnswer(typed: string) {
-  const locale = useLocale();
   const board = useBoard();
   const gridZone = useGridZone();
   const day = useShownDate();
   const now = useNow();
   return (reader: Reader | null): { asked: Asked | null } & Answers => {
     if (!reader || !typed.trim()) return { asked: null, options: [], isOutOfReach: false };
-    const asked = reader.readRequest(typed, { monthFirst: readsMonthFirst(locale) });
+    // By the browser's own language, and not by the one of the dates on the screen: for
+    // somebody in Brazil 3/4 is 3 April.
+    const asked = reader.readRequest(typed, { monthFirst: readsMonthFirst(navigator.language) });
     return { asked, ...reader.suggest(asked, { zones, board, gridZone, day, now }) };
   };
 }
 
 function OptionText({ option }: { option: Suggestion }) {
-  const text = useText();
-  const language = useLanguage();
   const locale = useLocale();
   const gridZone = useGridZone();
   const gridName = useGridName();
@@ -213,11 +225,11 @@ function OptionText({ option }: { option: Suggestion }) {
   const isPreview = useView((view) => view.preview !== null);
   if (option.kind === 'now') return <OptionLines title={text.ask.now} />;
   const { city } = option;
-  const name = savedName(city, language);
+  const name = savedName(city);
   if (option.kind === 'add') {
     // Somebody else's board does not change, so there it only comes along.
     const title = isPreview ? text.ask.compare(name) : text.ask.add(name);
-    return <OptionLines title={title} detail={savedCountry(city, language)} />;
+    return <OptionLines title={title} detail={savedCountry(city)} />;
   }
   if (option.kind === 'show') {
     const detail = isPreview ? text.ask.onScreen : text.ask.alreadyThere;

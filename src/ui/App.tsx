@@ -2,41 +2,31 @@ import { Settings2, Share2 } from 'lucide-react';
 import { useEffect } from 'react';
 import { saveCity, savedName } from '../board/board';
 import { cityByCode } from '../cities/catalog';
+import { text } from '../text/app';
 import { zones } from '../time/zone-table';
 import { AskBox } from './AskBox';
+import { BackToNow } from './BackToNow';
 import { Board } from './Board';
 import { Button } from './controls';
 import icon from './icon.svg';
 import { Legend } from './Legend';
 import { CONTENT_ID, NoticeBar, PreviewBanner, UnsavedWarning } from './Notices';
-import { Summary } from './Summary';
-import {
-  useAccount,
-  useBoard,
-  useLanguage,
-  usePreferences,
-  useServices,
-  useText,
-  useView,
-} from './services';
+import { useAccount, useBoard, usePreferences, useServices, useView } from './services';
 import { useAddCity } from './use-add-city';
 import { usePanels } from './use-panels';
 
 const WIDTH = 'mx-auto max-w-[1400px] px-4 sm:px-8';
 
 export function App() {
-  useDocument();
+  usePageTheme();
   const hasLeftovers = useAccount().leftovers.length > 0;
   const panel = useView((view) => view.panel);
   const panels = usePanels(panel, hasLeftovers);
   return (
     <>
-      <header className="bg-bar pt-4 pb-3 text-on-bar sm:pt-5">
+      <header className="bg-bar py-4 text-on-bar sm:py-5">
         <div className={WIDTH}>
           <TopBar />
-          <div className="mt-3">
-            <Summary />
-          </div>
         </div>
       </header>
       <main
@@ -53,6 +43,7 @@ export function App() {
         <Legend />
       </main>
       {panels && panel?.kind === 'city' && <panels.CityPanel cityKey={panel.key} />}
+      {panels && panel?.kind === 'home' && <panels.HomePanel />}
       {panels && panel?.kind === 'settings' && <panels.SettingsPanel />}
       {panels && panel?.kind === 'share' && <panels.SharePanel />}
       <NoticeBar />
@@ -61,7 +52,6 @@ export function App() {
 }
 
 function TopBar() {
-  const text = useText();
   const { view } = useServices();
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
@@ -69,8 +59,9 @@ function TopBar() {
         <img src={icon} alt="" width="38" height="38" />
         TimeBuddy
       </h1>
-      <div className="order-last flex w-full lg:order-none lg:mx-auto lg:w-auto lg:max-w-xl lg:flex-1">
+      <div className="order-last flex w-full items-center gap-2 lg:order-none lg:mx-auto lg:w-auto lg:max-w-xl lg:flex-1">
         <AskBox />
+        <BackToNow />
       </div>
       <div className="ml-auto flex gap-2 lg:ml-0">
         <Button look="bar" onClick={() => view.setState({ panel: { kind: 'share' } })}>
@@ -86,13 +77,9 @@ function TopBar() {
   );
 }
 
-/** The language and the theme belong to the whole page, not to a component. */
-function useDocument(): void {
-  const language = useLanguage();
+/** The theme belongs to the whole page, not to a component. */
+function usePageTheme(): void {
   const { theme } = usePreferences();
-  useEffect(() => {
-    document.documentElement.lang = language;
-  }, [language]);
   useEffect(() => {
     const system = matchMedia('(prefers-color-scheme: dark)');
     const apply = () => {
@@ -110,7 +97,6 @@ function useDocument(): void {
 }
 
 function UnknownHome() {
-  const text = useText();
   const { home } = useBoard();
   if (zones.has(home.zoneId)) return null;
   return (
@@ -131,8 +117,6 @@ const SUGGESTED = [
 
 /** Until there is a second city there is nothing to compare, so this offers some. */
 function FirstCities() {
-  const text = useText();
-  const language = useLanguage();
   const board = useBoard();
   const addCity = useAddCity();
   const isPreview = useView((view) => view.preview !== null);
@@ -148,7 +132,7 @@ function FirstCities() {
       <div className="flex flex-wrap gap-2.5">
         {offered.map(saveCity).map((city) => (
           <Button key={city.key} onClick={() => addCity(city, true)}>
-            {savedName(city, language)}
+            {savedName(city)}
           </Button>
         ))}
       </div>

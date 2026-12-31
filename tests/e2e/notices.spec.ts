@@ -1,11 +1,12 @@
 import type { Page } from '@playwright/test';
 import {
   ask,
+  cityButton,
   clockOf,
+  FULL_BOARD,
   focused,
   LISBON,
   LONDON,
-  line,
   MUMBAI,
   NEW_YORK,
   notice,
@@ -16,9 +17,9 @@ import {
 } from './board';
 import { expect, test } from './open-page';
 
-test.use({ locale: 'pt-BR', timezoneId: 'America/Sao_Paulo' });
+test.use({ locale: 'en-GB', timezoneId: 'America/Sao_Paulo' });
 
-const closeButton = (page: Page) => notice(page).getByRole('button', { name: 'Fechar' });
+const closeButton = (page: Page) => notice(page).getByRole('button', { name: 'Close' });
 
 /** The edges of the notice, of its text and of its buttons, the X being the last. */
 const partsOf = (page: Page) =>
@@ -40,10 +41,10 @@ const partsOf = (page: Page) =>
 test.describe('a notice', () => {
   test('goes away by itself even after one was closed by hand', async ({ page }) => {
     await openApp(page, { cities: [SAO_PAULO] });
-    await ask(page, 'Lisboa');
+    await ask(page, 'Lisbon');
     await closeButton(page).click();
-    await ask(page, 'Tóquio');
-    await expect(notice(page)).toContainText('Tóquio entrou no quadro.');
+    await ask(page, 'Tokyo');
+    await expect(notice(page)).toContainText('Tokyo joined the board.');
     await page.mouse.move(5, 5);
     await page.clock.runFor(9000);
     await expect(notice(page)).toBeEmpty();
@@ -52,8 +53,8 @@ test.describe('a notice', () => {
   test('about the limit goes away when the screen leaves that hour', async ({ page }) => {
     await openApp(page, { cities: [SAO_PAULO, LISBON] });
     await ask(page, '15/1/2037 12h');
-    await expect(notice(page)).toContainText('O quadro vai até dez anos para cada lado.');
-    await page.getByRole('button', { name: 'Próximo dia' }).click();
+    await expect(notice(page)).toContainText('The board goes ten years to each side.');
+    await page.getByRole('button', { name: 'Next day' }).click();
     await expect(notice(page)).toBeEmpty();
   });
 
@@ -62,7 +63,7 @@ test.describe('a notice', () => {
       await page.setViewportSize({ width, height: 640 });
       await openApp(page, { cities: [LONDON, LISBON], now: '2026-10-24T10:00:00Z' });
       await ask(page, '25/10 1h30');
-      await expect(notice(page)).toContainText('01:30 acontece duas vezes');
+      await expect(notice(page)).toContainText('01:30 happens twice');
       const { bar, words, buttons } = await partsOf(page);
       const [second, close] = buttons;
       if (!second || !close) throw new Error('no buttons');
@@ -77,9 +78,9 @@ test.describe('a notice', () => {
   test('keeps to one row when its text fits beside the button', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 640 });
     await openApp(page, { cities: [SAO_PAULO, LISBON, TOKYO] });
-    await page.getByRole('button', { name: 'Lisboa: detalhes' }).click();
-    await page.getByRole('button', { name: 'Remover do quadro' }).click();
-    await expect(notice(page)).toContainText('Lisboa saiu do quadro.');
+    await cityButton(page, 'Lisbon').click();
+    await page.getByRole('button', { name: 'Remove from the board' }).click();
+    await expect(notice(page)).toContainText('Lisbon left the board.');
     const { bar } = await partsOf(page);
     expect(bar.height).toBeLessThan(60);
     // With room to spare: the same letters are a hair wider on another system.
@@ -91,12 +92,9 @@ test.describe('a notice', () => {
 
   test('with nothing but an X keeps it beside a long text', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 });
-    const others = Array.from({ length: 20 }, (_, i) =>
-      line(`z-${i}`, 'Asia/Tokyo', `Filial ${i}`),
-    );
-    await openApp(page, { cities: [SAO_PAULO, ...others] });
-    await ask(page, 'Lisboa');
-    await expect(notice(page)).toContainText('já tem 20 cidades além da sua');
+    await openApp(page, { cities: FULL_BOARD });
+    await ask(page, 'Lisbon');
+    await expect(notice(page)).toContainText('already has 20 cities besides yours');
     const { words, buttons } = await partsOf(page);
     expect(buttons.at(-1)?.top).toBeLessThan(words.bottom);
   });

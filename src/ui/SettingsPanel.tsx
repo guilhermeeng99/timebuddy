@@ -1,18 +1,21 @@
+import { House } from 'lucide-react';
 import { useEffect, useId } from 'react';
+import { savedName } from '../board/board';
 import type { Preferences } from '../preferences/preferences';
+import { panelText } from '../text/panels';
 import { areWorkingHoursValid, type WorkingHours, workingHoursLength } from '../time/band';
 import { isTableOld } from '../time/browser';
 import { fromIsoDate } from '../time/dates';
 import { formatClock, formatDate } from '../time/format';
 import { zones } from '../time/zone-table';
 import { AccountSection } from './AccountSection';
+import { Button } from './controls';
 import { Dialog } from './Dialog';
 import { Choice, Section, Select } from './fields';
-import { usePanelText } from './panel-text';
-import { useLocale, useNow, usePreferences, useServices } from './services';
+import { useLocale, useNow, useOwnBoard, usePreferences, useServices } from './services';
+import { reveal } from './theme-change';
 
 export function SettingsPanel() {
-  const text = usePanelText();
   const { view, account, preferences } = useServices();
   const current = usePreferences();
   const change = (changes: Partial<Preferences>) => preferences.change(changes);
@@ -30,30 +33,24 @@ export function SettingsPanel() {
   };
 
   return (
-    <Dialog title={text.settings.title} onClose={close}>
+    <Dialog title={panelText.settings.title} onClose={close}>
+      <HomeField onChange={() => view.setState({ panel: { kind: 'home' } })} />
       <Choice
         name="theme"
-        label={text.settings.theme}
+        label={panelText.settings.theme}
         value={current.theme}
-        options={text.settings.themes}
-        onChange={(theme) => change({ theme })}
-      />
-      <Choice
-        name="language"
-        label={text.settings.language}
-        value={current.language ?? 'system'}
-        options={text.settings.languages}
-        onChange={(language) => change({ language: language === 'system' ? null : language })}
+        options={panelText.settings.themes}
+        onChange={(theme, from) => reveal(from, () => change({ theme }))}
       />
       <Choice
         name="clock"
-        label={text.settings.clock}
+        label={panelText.settings.clock}
         value={current.clock}
-        options={text.settings.clocks}
+        options={panelText.settings.clocks}
         onChange={(clock) => change({ clock })}
       />
       <label className="flex min-h-11 cursor-pointer items-center justify-between gap-4 font-semibold">
-        {text.settings.seconds}
+        {panelText.settings.seconds}
         <input
           type="checkbox"
           className="size-6 accent-action"
@@ -65,6 +62,23 @@ export function SettingsPanel() {
       <AccountSection />
       <About />
     </Dialog>
+  );
+}
+
+/** Somebody who looks for their city here is taken to where it is chosen. */
+function HomeField({ onChange }: { onChange: () => void }) {
+  const { home } = useOwnBoard().board;
+  return (
+    <div className="flex items-center justify-between gap-4">
+      <p className="min-w-0">
+        <span className="block font-semibold">{panelText.settings.home}</span>
+        <span className="block truncate text-ink-soft">{savedName(home)}</span>
+      </p>
+      <Button onClick={onChange}>
+        <House size={18} aria-hidden />
+        {panelText.settings.changeHome}
+      </Button>
+    </div>
   );
 }
 
@@ -82,7 +96,6 @@ interface WorkingHoursProps {
 }
 
 function WorkingHoursFields({ value, onChange }: WorkingHoursProps) {
-  const text = usePanelText();
   const hintId = useId();
   /** Moves the end together with the start, so the day keeps its length. */
   const moveStart = (start: number) => {
@@ -91,23 +104,23 @@ function WorkingHoursFields({ value, onChange }: WorkingHoursProps) {
   };
   return (
     <fieldset aria-describedby={hintId}>
-      <legend className="mb-1.5 font-semibold">{text.settings.working}</legend>
+      <legend className="mb-1.5 font-semibold">{panelText.settings.working}</legend>
       <div className="grid gap-2.5 min-[400px]:grid-cols-2">
         <HourField
-          label={text.settings.from}
+          label={panelText.settings.from}
           value={value.start}
           hours={STARTS}
           onChange={moveStart}
         />
         <HourField
-          label={text.settings.until}
+          label={panelText.settings.until}
           value={value.end}
           hours={endsAfter(value.start)}
           onChange={(end) => onChange({ workingHours: { ...value, end } })}
         />
       </div>
       <p id={hintId} className="mt-1.5 text-ink-soft text-sm">
-        {text.settings.workingHint}
+        {panelText.settings.workingHint}
       </p>
     </fieldset>
   );
@@ -141,15 +154,14 @@ function HourField({ label, value, hours, onChange }: HourFieldProps) {
 }
 
 function About() {
-  const text = usePanelText();
   const locale = useLocale();
   const now = useNow();
   const checked = fromIsoDate(zones.checked);
   return (
-    <Section title={text.settings.about}>
+    <Section title={panelText.settings.about}>
       <p className="text-ink-soft">
-        {checked && text.settings.zones(zones.release, formatDate(checked, locale, 'full'))}{' '}
-        {isTableOld(zones, now) && text.settings.zonesOld}
+        {checked && panelText.settings.zones(zones.release, formatDate(checked, locale, 'full'))}{' '}
+        {isTableOld(zones, now) && panelText.settings.zonesOld}
       </p>
     </Section>
   );

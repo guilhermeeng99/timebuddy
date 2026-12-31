@@ -6,6 +6,8 @@
 @import './board.css';
 @import './drawings.css';
 @import './sections.css';
+@import './picking.css';
+@import './motion.css';
 @import './forced-colors.css';
 @source inline('sr-only');
 
@@ -114,7 +116,6 @@
     align-items: center;
     gap: 0 1.5rem;
     font-size: 1rem;
-    font-weight: 600;
   }
 
   /* Tall enough for a finger. */
@@ -124,22 +125,17 @@
     min-height: 2.75rem;
   }
 
-  .link.offered {
-    text-decoration-line: underline;
-  }
-
   .button {
     display: inline-flex;
     align-items: center;
     min-height: 3.5rem;
     /* With a very large font the text takes two lines, or it would widen the page. */
     padding-block: 0.5rem;
-    padding-inline: 1.75rem;
+    padding-inline: min(1.75rem, 8vw);
     border-radius: 99px;
     background: var(--ink);
     color: var(--surface);
     font-weight: 650;
-    transition: background-color 0.15s;
   }
 
   .button:hover {
@@ -205,12 +201,8 @@
     background: var(--brand);
   }
 
-  .foot .links {
-    font-weight: 400;
-  }
-
   @media (max-width: 30rem) {
-    /* The same button stands right below, and the language matters more here. */
+    /* The same button stands right below. */
     .top .button {
       display: none;
     }

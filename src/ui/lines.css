@@ -1,0 +1,187 @@
+/* The lines of the board as things that can be moved: the one of home, what lifts them, and
+ * how they make room for the one in the air. Where the hours go is in board.css. */
+@layer components {
+  .board-row {
+    position: relative;
+  }
+
+  .board-row-home {
+    --casing: var(--home);
+  }
+
+  /* Under the hands, which the lines themselves are over. */
+  .board-row-home::before {
+    content: '';
+    position: absolute;
+    /* The margins of the board, so the stripe goes from one side to the other. */
+    inset: 0 -16px;
+    z-index: 0;
+    background: var(--home);
+  }
+
+  @media (min-width: 720px) {
+    .board-row-home::before {
+      inset: 0 -20px 0 0;
+    }
+
+    .board-row .board-label {
+      padding-left: 14px;
+    }
+  }
+
+  /* What a line is lifted by. As tall as the label, and wide enough for a finger: the hit
+   * area runs over the edge of the page beside it. */
+  .board-grip {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    align-self: stretch;
+    width: 24px;
+    min-height: 44px;
+    margin-left: -6px;
+    border-radius: 10px;
+    color: var(--control);
+    cursor: grab;
+    touch-action: none;
+  }
+
+  .board-grip::before {
+    content: '';
+    position: absolute;
+    inset: 0 -6px 0 -12px;
+  }
+
+  .board-grip svg {
+    transition:
+      scale 0.35s var(--spring),
+      color 0.2s;
+  }
+
+  .board-grip:focus-visible {
+    color: var(--ink);
+  }
+
+  .board-row:hover .board-grip {
+    color: var(--ink);
+  }
+
+  .board-grip:hover svg {
+    scale: 1.25;
+  }
+
+  .home-mark {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 24px;
+    margin-top: 2px;
+    padding-inline: 8px 6px;
+    border-radius: 12px;
+    background: var(--brand);
+    color: var(--on-brand);
+    font-size: 13px;
+    font-weight: 640;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  /* Taller for a finger than for the eye. Above it, the name opens something else. */
+  .home-mark::before {
+    content: '';
+    position: absolute;
+    inset: -8px;
+  }
+
+  .make-home {
+    position: relative;
+    z-index: 1;
+    display: none;
+    place-items: center;
+    flex-shrink: 0;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    color: var(--ink-soft);
+  }
+
+  /* With a mouse it waits for its line. A finger has no way to point without pressing. */
+  @media (hover: hover) and (min-width: 720px) {
+    .make-home {
+      display: grid;
+      opacity: 0;
+      scale: 0.6;
+      transition:
+        opacity 0.15s,
+        scale 0.4s var(--spring),
+        background-color 0.18s,
+        color 0.18s;
+    }
+
+    .make-home:hover {
+      background: var(--brand);
+      color: var(--on-brand);
+    }
+
+    .make-home:focus-visible {
+      opacity: 1;
+      scale: 1;
+    }
+
+    .board-row:hover .make-home {
+      opacity: 1;
+      scale: 1;
+    }
+
+    .board-row .make-home:active {
+      scale: 0.85;
+    }
+  }
+
+  /* While one line is in the air, the others make room for it. */
+  .is-sorting .board-row {
+    z-index: 2;
+    transition: translate 0.36s var(--glide);
+  }
+
+  .is-sorting,
+  .is-sorting * {
+    cursor: grabbing;
+  }
+
+  .is-sorting .board-row.is-lifted {
+    z-index: 5;
+    border-radius: 18px;
+    background: var(--casing);
+    box-shadow: 0 16px 36px color-mix(in srgb, var(--ink) 26%, transparent);
+    scale: 1.015;
+    transition:
+      scale 0.35s var(--spring),
+      box-shadow 0.25s,
+      background-color 0.25s;
+  }
+
+  /* In the air it has a background of its own, and the stripe would be wider than the card. */
+  .is-sorting .board-row-home.is-lifted::before {
+    right: 0;
+  }
+
+  /* On the first place it would become the person's city, and it already looks the part. */
+  .is-sorting .board-row.is-leading {
+    --casing: var(--lead);
+  }
+
+  /* Over the label too, which would cover an outline of the line itself. */
+  .is-sorting .board-row.is-leading::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    border: 2.5px solid var(--action);
+    border-radius: inherit;
+    pointer-events: none;
+  }
+}

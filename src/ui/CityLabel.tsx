@@ -1,19 +1,20 @@
 import { TriangleAlert } from 'lucide-react';
 import { type SavedCity, savedName, savedPlace } from '../board/board';
+import { text } from '../text/app';
 import { daysBetween } from '../time/dates';
 import { formatClock, formatDate, formatDay, formatDifference } from '../time/format';
 import { zones } from '../time/zone-table';
 import { type CalendarDate, DAY } from '../time/zones';
+import { Digits } from './Digits';
+import { Grip, HomeMark, MakeHome } from './LineControls';
 import {
   useChosen,
   useGridZone,
   useInstant,
-  useLanguage,
   useLocale,
   usePreferences,
   useServices,
   useShownDate,
-  useText,
   useToday,
   useView,
 } from './services';
@@ -25,18 +26,21 @@ interface CityLabelProps {
   city: SavedCity;
   isHome: boolean;
   isDoubtful: boolean;
+  /** Which line of the board it is, or null for one that cannot change places. */
+  place: number | null;
 }
 
 /** Everything about a city except its hours: name, place, clock and warnings. */
-export function CityLabel({ city, isHome, isDoubtful }: CityLabelProps) {
-  const text = useText();
-  const language = useLanguage();
+export function CityLabel({ city, isHome, isDoubtful, place }: CityLabelProps) {
   const { view } = useServices();
-  const name = savedName(city, language);
+  const isPreview = useView((state) => state.preview !== null);
+  const name = savedName(city);
   const isKnown = zones.has(city.zoneId);
+  const isOwn = isHome && !isPreview;
   return (
-    <div className="board-label grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 py-1.5">
-      <div className="board-label-text">
+    <div className="board-label flex items-center gap-x-2 py-1.5">
+      {place !== null && <Grip city={city} name={name} place={place} />}
+      <div className="board-label-text mr-auto min-w-0">
         <button
           type="button"
           id={rowId(city.key)}
@@ -48,10 +52,15 @@ export function CityLabel({ city, isHome, isDoubtful }: CityLabelProps) {
         >
           {city.nickname ?? name}
         </button>
-        <Place city={city} name={name} isHome={isHome} isKnown={isKnown} />
+        {/* Nobody needs to be told the country they live in. */}
+        {(!isOwn || city.nickname) && (
+          <Place city={city} name={name} isHome={isHome} isKnown={isKnown} />
+        )}
+        {isOwn && <HomeMark name={name} />}
         {isKnown && <ClockChangeWarning zoneId={city.zoneId} />}
         {isDoubtful && <Warning>{text.board.doubtful}</Warning>}
       </div>
+      {place !== null && !isHome && isKnown && <MakeHome city={city} name={name} />}
       {isKnown && <RowClock zoneId={city.zoneId} />}
     </div>
   );
@@ -77,17 +86,16 @@ interface PlaceProps {
 
 /** "Portugal, +3h". The difference belongs to the moment on the screen (rule 2). */
 function Place({ city, name, isHome, isKnown }: PlaceProps) {
-  const text = useText();
-  const language = useLanguage();
   const homeZone = useGridZone();
   const instant = useInstant();
-  const place = savedPlace(city, language);
+  const place = savedPlace(city);
   const difference = () =>
     formatDifference(zones.offsetAt(city.zoneId, instant) - zones.offsetAt(homeZone, instant)) ??
     text.board.sameHour;
-  const isPreview = useView((view) => view.preview !== null);
-  const role = isHome ? (isPreview ? null : text.board.home) : isKnown ? difference() : null;
-  const parts = [city.nickname ? name : place === name ? null : place, role];
+  const parts = [
+    city.nickname ? name : place === name ? null : place,
+    !isHome && isKnown && difference(),
+  ];
   return (
     <p className="truncate text-[13.5px] text-ink-soft leading-snug">
       {parts.filter(Boolean).join(', ')}
@@ -102,11 +110,11 @@ function RowClock({ zoneId }: { zoneId: string }) {
   const local = zones.localAt(zoneId, instant);
   const days = daysBetween(zones.localAt(homeZone, instant), local);
   const isLive = useChosen() === null;
-  const [time, half] = formatClock(local, clock, showSeconds && isLive).split(' ');
+  const [time = '', half] = formatClock(local, clock, showSeconds && isLive).split(' ');
   return (
-    <div className="board-label-text text-right">
-      <p className="font-semibold text-[27px] tabular-nums leading-none tracking-tight">
-        {time}
+    <div className="board-label-text shrink-0 text-right">
+      <p className="font-semibold text-[27px] leading-none tracking-tight">
+        <Digits time={time} />
         {half && <span className="ml-1 text-[13px] tracking-normal">{half}</span>}
       </p>
       {days !== 0 && (
@@ -120,7 +128,6 @@ function RowClock({ zoneId }: { zoneId: string }) {
 
 /** Kiritimati is 25 hours ahead of Pago Pago, so for an hour a day it is two dates away. */
 function OtherDay({ date, days }: { date: CalendarDate; days: number }) {
-  const text = useText();
   const locale = useLocale();
   if (Math.abs(days) > 1) return formatDate(date, locale, 'dayMonth');
   return days < 0 ? text.day.delta.yesterday : text.day.delta.tomorrow;
@@ -132,7 +139,6 @@ function OtherDay({ date, days }: { date: CalendarDate; days: number }) {
  * date it names the day, and that is the city's own, as in its panel and in its row.
  */
 function ClockChangeWarning({ zoneId }: { zoneId: string }) {
-  const { board: text } = useText();
   const locale = useLocale();
   const today = useToday();
   const shown = useShownDate();
@@ -146,8 +152,14 @@ function ClockChangeWarning({ zoneId }: { zoneId: string }) {
   const date = zones.localAt(calendar, change.at);
   const days = daysBetween(shown, date);
   if (isToday) {
-    return <Warning>{change.at <= instant ? text.clockChanged : text.clockChange(days)}</Warning>;
+    return (
+      <Warning>
+        {change.at <= instant ? text.board.clockChanged : text.board.clockChange(days)}
+      </Warning>
+    );
   }
   const day = formatDay(date, locale, today, 'dayMonth');
-  return <Warning>{days === 0 ? text.clockChangeThatDay : text.clockChangeOn(day)}</Warning>;
+  return (
+    <Warning>{days === 0 ? text.board.clockChangeThatDay : text.board.clockChangeOn(day)}</Warning>
+  );
 }

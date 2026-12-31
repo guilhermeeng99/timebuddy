@@ -79,7 +79,7 @@
     font-weight: 700;
   }
 
-  .who span {
+  .who > span {
     grid-column: 1;
     color: var(--ink-soft);
     font-size: 0.875rem;
@@ -96,6 +96,22 @@
   .who small {
     font-size: 0.5em;
     letter-spacing: 0;
+  }
+
+  /* A very large font on a phone: no room for a name and its clock side by side. */
+  @media (max-width: 14em) {
+    .who {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .who time {
+      grid-area: auto;
+      justify-self: start;
+    }
+
+    .tick.close {
+      visibility: hidden;
+    }
   }
 
   /* --- The track -------------------------------------------------------------- */
@@ -231,9 +247,10 @@
   }
 
   @container (min-width: 38.01rem) {
-    /* The hour each city is in shows its number, whatever the size of its dot. */
-    .track > .dot.off.marked,
-    .track > .dot.night.marked {
+    /* The hour each city is in shows its number, whatever the size of its dot. So does the
+     * one under the pointer. */
+    .track > .dot.off:is(.marked, .open),
+    .track > .dot.night:is(.marked, .open) {
       --size: calc(var(--hour) * 0.74);
       border: 1.6px solid var(--control);
       background: var(--surface);
@@ -288,21 +305,6 @@
       border-radius: 50%;
       background: var(--now);
       translate: -50% -50%;
-    }
-  }
-
-  /* --- The one movement: the board's dots grow once, as the day goes by -------- */
-
-  @media (prefers-reduced-motion: no-preference) {
-    .swelling .dot {
-      animation: swell 0.5s cubic-bezier(0.2, 0.8, 0.3, 1) calc(var(--at) * 14ms) backwards;
-    }
-  }
-
-  @keyframes swell {
-    from {
-      scale: 0.24;
-      color: transparent;
     }
   }
 }

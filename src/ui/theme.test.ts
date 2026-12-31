@@ -14,6 +14,8 @@ const PAIRS: readonly [token: string, on: string, minimum: number][] = [
   ['ink-soft', 'canvas', TEXT],
   ['ink-soft', 'surface', TEXT],
   ['on-bar', 'bar', TEXT],
+  // The mark of the person's own city.
+  ['on-brand', 'brand', TEXT],
   // The notice at the foot of the screen, and the handle on the ruler.
   ['canvas', 'ink', TEXT],
   ['action', 'canvas', TEXT],
@@ -31,6 +33,13 @@ const PAIRS: readonly [token: string, on: string, minimum: number][] = [
   ['band-off', 'surface', SHAPE],
   ['band-night', 'canvas', SHAPE],
   ['band-night', 'surface', SHAPE],
+  // The line in the air over the first place. Its outline is what tells it from the others.
+  ['ink-soft', 'lead', TEXT],
+  ['action', 'lead', SHAPE],
+  ['control', 'lead', SHAPE],
+  ['now', 'lead', SHAPE],
+  ['band-off', 'lead', SHAPE],
+  ['band-night', 'lead', SHAPE],
 ];
 
 /**

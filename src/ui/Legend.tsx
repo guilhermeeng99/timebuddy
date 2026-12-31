@@ -1,11 +1,10 @@
+import { text } from '../text/app';
 import type { HourBand } from '../time/band';
-import { useText } from './services';
 
 const BANDS: HourBand[] = ['work', 'edge', 'off', 'night'];
 
 /** What the size of a dot means. Screen readers hear it on each hour instead. */
 export function Legend() {
-  const text = useText();
   return (
     <ul
       aria-hidden

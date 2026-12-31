@@ -1,11 +1,14 @@
-import type { KeyboardEvent } from 'react';
+import { type KeyboardEvent, useEffect, useRef } from 'react';
+import { text } from '../text/app';
 import { dateLimits } from '../time/dates';
 import { formatClock, formatHour, halfOfDay } from '../time/format';
 import { localHours, type Span } from '../time/hours';
 import { zones } from '../time/zone-table';
 import { HOUR, MINUTE } from '../time/zones';
+import { burst } from './burst';
 import { place, placed } from './HourDots';
 import { STEP } from './moment';
+import { play, tick } from './motion';
 import {
   useChosen,
   useGridName,
@@ -16,7 +19,6 @@ import {
   usePreferences,
   useServices,
   useShownDay,
-  useText,
   useToday,
 } from './services';
 
@@ -37,7 +39,7 @@ export function RulerTrack() {
           <SharedSpan key={span.from} span={span} day={day} />
         ))}
       </div>
-      <Handle day={day} />
+      <Handle day={day} shared={shared} />
     </div>
   );
 }
@@ -78,8 +80,7 @@ const KEYS: Record<string, number> = {
 };
 
 /** The chosen moment. While nobody chose one it is the red dot, sitting on now. */
-function Handle({ day }: { day: Span }) {
-  const text = useText();
+function Handle({ day, shared }: { day: Span; shared: Span[] }) {
   const gridName = useGridName();
   const { clock } = usePreferences();
   const { moment } = useServices();
@@ -93,6 +94,12 @@ function Handle({ day }: { day: Span }) {
   // touches its line even at midnight. The column of the names would cut it at the start,
   // and at the end it would make the board scroll.
   const [before, after] = chosen === null ? ['9px', '3px'] : ['29px', '29px'];
+  // What the red dot and the yellow say to who sees them.
+  const isShared = shared.some(({ from, until }) => from <= instant && instant < until);
+  const said = [chosen === null && text.board.now, time, isShared && text.board.shared];
+  const isGood = chosen !== null && isShared;
+  const looks = isGood ? 'board-handle-chosen board-handle-good' : 'board-handle-chosen';
+  const handle = useCheer(isGood);
 
   const move = (event: KeyboardEvent) => {
     // Alt or Cmd with an arrow is the browser's way back, and no hour.
@@ -109,6 +116,7 @@ function Handle({ day }: { day: Span }) {
 
   return (
     <div
+      ref={handle}
       role="slider"
       id={HANDLE_ID}
       tabIndex={0}
@@ -116,14 +124,37 @@ function Handle({ day }: { day: Span }) {
       aria-valuemin={0}
       aria-valuemax={(day.until - day.from) / MINUTE}
       aria-valuenow={Math.round((instant - day.from) / MINUTE)}
-      aria-valuetext={chosen === null ? `${text.board.now}, ${time}` : time}
-      className={`board-handle ${chosen === null ? 'board-handle-now' : 'board-handle-chosen'}`}
+      aria-valuetext={said.filter(Boolean).join(', ')}
+      className={`board-handle ${chosen === null ? 'board-handle-now' : looks}`}
       style={{ left: `clamp(${before}, ${at}, calc(100% - ${after}))` }}
       onKeyDown={move}
     >
       <span>{chosen !== null && time}</span>
     </div>
   );
+}
+
+/** By then a handle on its way is close enough to where it goes. */
+const ALMOST_THERE = 240;
+
+/** Yellow flies out as the handle comes into an hour that works for everyone. */
+function useCheer(isGood: boolean) {
+  const handle = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!isGood) return;
+    const cheer = () => {
+      const pill = handle.current?.firstElementChild;
+      if (!pill) return;
+      play(pill, [{}, { scale: 1.3, offset: 0.3 }, {}], { curve: 'out' });
+      burst(pill, '--shared-hour');
+      tick(18);
+    };
+    // A click sends it from afar, and under a finger it is already there.
+    const isOnItsWay = (handle.current?.getAnimations().length ?? 0) > 0;
+    const timer = setTimeout(cheer, isOnItsWay ? ALMOST_THERE : 0);
+    return () => clearTimeout(timer);
+  }, [isGood]);
+  return handle;
 }
 
 /** Arrows land on the quarter hours and cross midnight into the next day. */
@@ -141,13 +172,16 @@ export function Hands() {
   const day = useShownDay();
   const now = useNow();
   const chosen = useChosen();
+  const instant = useInstant();
   const isToday = now >= day.from && now < day.until;
   return (
     <div className="board-hands" aria-hidden>
       {isToday && <div className="board-hand board-hand-now" style={{ left: place(now, day) }} />}
-      {chosen !== null && (
-        <div className="board-hand board-hand-chosen" style={{ left: place(chosen, day) }} />
-      )}
+      {/* Waits unseen on the present, so it sets out from there and does not just appear. */}
+      <div
+        className={`board-hand board-hand-chosen ${chosen === null ? 'board-hand-idle' : ''}`}
+        style={{ left: place(instant, day) }}
+      />
     </div>
   );
 }

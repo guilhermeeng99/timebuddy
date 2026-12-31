@@ -11,7 +11,7 @@ import type { Remote } from '../../src/sync/remote';
 function openApp() {
   const storage = openStorage();
   const board = createBoardStore(storage, 'America/Sao_Paulo');
-  const preferences = createPreferencesStore(storage, 'pt-BR');
+  const preferences = createPreferencesStore(storage, 'en-GB');
   let remote: Remote | null = null;
   const account = createAccount({
     storage,

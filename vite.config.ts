@@ -5,7 +5,7 @@ import react from '@vitejs/plugin-react';
 import { type Plugin, runnerImport } from 'vite';
 import { defineConfig } from 'vitest/config';
 
-/** Writes the landing page into its HTML files, so it reads without JavaScript. */
+/** Writes the landing page into its HTML file, so it reads without JavaScript. */
 const landingPage: Plugin = {
   name: 'timebuddy:landing-page',
   transformIndexHtml: {
@@ -14,7 +14,7 @@ const landingPage: Plugin = {
     // Loaded on each request, not at the top: a change shows up on reload, and a
     // mistake in the page does not stop the tests and the app from starting.
     async handler(html) {
-      if (!html.includes('<!--body:')) return html;
+      if (!html.includes('<!--body-->')) return html;
       const page = await runnerImport<typeof import('./src/site/page')>('./src/site/page.ts');
       return page.module.fillPage(html);
     },
@@ -50,7 +50,7 @@ export default defineConfig({
   appType: 'mpa',
   plugins: [packedCities, landingPage, react({ compiler: true }), tailwindcss()],
   build: {
-    rolldownOptions: { input: ['index.html', 'pt/index.html', 'app/index.html'] },
+    rolldownOptions: { input: ['index.html', 'app/index.html'] },
   },
   test: {
     include: ['{src,scripts}/**/*.test.ts'],
