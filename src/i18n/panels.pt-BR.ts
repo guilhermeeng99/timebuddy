@@ -96,7 +96,7 @@ export const panelsPtBR: PanelMessages = {
     now: 'Você não escolheu uma hora, então vale o momento atual.',
     link: 'Link',
     linkHint: 'Abre com suas cidades e a hora que você escolheu. Os apelidos ficam de fora.',
-    linkHintNow: 'Abre com suas cidades, na hora de quem abrir.',
+    linkHintNow: 'Abre com suas cidades, mostrando que horas são quando a pessoa abrir.',
     copyLink: 'Copiar link',
     text: 'Texto',
     copyText: 'Copiar horários',

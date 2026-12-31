@@ -13,13 +13,18 @@ Colours, sizes and contrast are in [design_system.md](design_system.md).
    date. It does not add 24 hours. When a clock change takes that time away, the screen
    says so and the next date has it back, as long as nothing else was chosen and home is
    still the same city.
-4. The board travels ten years to each side of today. A date beyond that, typed in the
-   date field, is refused aloud, and the field goes back to the date on the board.
+4. The board travels ten years to each side of today. A date beyond that is refused
+   aloud. Typed in the date field, it goes back to the date on the board. Typed in the
+   box, the words are not said to be the problem.
 5. A date in another year shows its year. The small dates inside a row do not need to:
    they are a day or two from the one at the top.
 6. "Back to now", `Esc` on the handle, or typing "now" returns to the present.
 7. A notice about one moment ("01:30 happens twice in London on that day") goes away when
    the screen leaves that moment. Others, such as "Undo", stay their time.
+8. On a phone the hours are wider than the screen. It opens at the present and follows a
+   moment chosen out of sight. The present alone brings it back when the day turns, or
+   when somebody returns after an hour or more. Sooner than that, the hours are where they
+   were left.
 
 ## The board
 
@@ -116,7 +121,9 @@ language of the screen. Code: `src/ask/`.
     the first and offers the second.
 11. "What time is it in Lisbon now" leaves the chosen moment.
 12. A city that was asked about and is not on the board gets a temporary line, with a
-    button to keep it. It does not count for the yellow.
+    button to keep it. It does not count for the yellow. When it joins the board by
+    another way, such as another tab, the temporary line goes away. On a shared board, a
+    city that is only compared takes the focus and the screen to its line.
 13. `/` jumps to the box. Enter takes the first suggestion, and arrows walk the list.
 14. A country typed in full goes after a city of exactly that name and before the names
     that only begin like it: "India" is Delhi, and not Indianapolis. What people call it
@@ -152,6 +159,9 @@ language of the screen. Code: `src/ask/`.
 * The X of a notice gives the focus to the handle when it was pressed on a keyboard. After
   a mouse or a finger it stays on the page and nothing scrolls: there the arrows and Page
   Down are for reading on, and not for choosing an hour.
+* With the browser's own font size at 200%, the date is whole and nothing but the hours
+  scrolls sideways on a 390 px screen.
+* Alt, Ctrl or Cmd with an arrow on the handle is left to the browser.
 * On a phone, a notice whose text does not fit beside its button gives the text the whole
   width, with the button and the X together in the row below.
 * The settings, the panel of a city and sharing load after the board, on their own. When

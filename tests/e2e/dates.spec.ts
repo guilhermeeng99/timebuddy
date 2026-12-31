@@ -120,6 +120,9 @@ test.describe('a clock change', () => {
     await page.getByRole('button', { name: 'Remover do quadro' }).click();
     await page.getByRole('button', { name: 'Próximo dia' }).click();
     await expect(page.getByRole('button', { name: 'Desfazer' })).toBeVisible();
+    await ask(page, '15h em Tóquio');
+    await expect(clockOf(page, 'Tóquio')).toHaveText('15:00');
+    await expect(page.getByRole('button', { name: 'Desfazer' })).toBeVisible();
   });
 });
 

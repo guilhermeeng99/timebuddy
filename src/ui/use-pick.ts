@@ -22,7 +22,10 @@ export function usePick(): (option: Suggestion) => void {
     if (option.now) moment.choose(null);
     if (option.kind === 'show') return focusLater(rowId(option.city.key));
     // Somebody else's board is not theirs to change, but they may still compare.
-    if (view.getState().preview) return view.setState({ visitor: option.city });
+    if (view.getState().preview) {
+      view.setState({ visitor: option.city });
+      return focusLater(rowId(option.city.key));
+    }
     addCity(option.city);
   };
 }
@@ -43,9 +46,11 @@ function useShowMoment() {
       return view.setState({ notice: { text: text.day.limit, about: moment.chosen() } });
     }
     moment.choose(resolved.utcInstant);
+    const said = describe(city, resolved);
     view.setState({
-      notice: describe(city, resolved),
       visitor: findCity(board, city.key) ? null : city,
+      // With nothing to say, the "Undo" of a moment ago stays.
+      ...(said && { notice: said }),
     });
     // On the handle, the arrows go on from there, and a phone puts its keyboard away.
     focusLater(HANDLE_ID);

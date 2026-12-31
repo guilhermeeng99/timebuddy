@@ -98,7 +98,7 @@ export const panelsEn = {
     now: 'You have not picked an hour, so this uses the present.',
     link: 'Link',
     linkHint: 'It opens with your cities and the hour you picked. Line names stay out.',
-    linkHintNow: 'It opens with your cities, at the time of whoever opens it.',
+    linkHintNow: 'It opens with your cities, showing what time it is when somebody opens it.',
     copyLink: 'Copy link',
     text: 'Text',
     copyText: 'Copy times',

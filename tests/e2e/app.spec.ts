@@ -3,6 +3,7 @@ import {
   ask,
   box,
   clockOf,
+  focused,
   handle,
   LISBON,
   line,
@@ -94,6 +95,19 @@ test.describe('choosing a moment', () => {
     await expect(handle(page)).toHaveAttribute('aria-valuetext', 'agora, 10:20');
   });
 
+  test('stops the seconds, and "now" has them back', async ({ page }) => {
+    const preferences = JSON.stringify({ version: 1, clock: 'h24', showSeconds: true });
+    await openApp(page, {
+      cities: [SAO_PAULO, LISBON],
+      storage: { 'timebuddy.preferences': preferences },
+    });
+    await expect(clockOf(page, 'Lisboa')).toHaveText(/^13:20:\d\d$/);
+    await handle(page).press('ArrowRight');
+    await expect(clockOf(page, 'Lisboa')).toHaveText('13:30');
+    await handle(page).press('Escape');
+    await expect(clockOf(page, 'Lisboa')).toHaveText(/^13:20:\d\d$/);
+  });
+
   test('works with a touch or a click on a small dot, which shows its hour', async ({ page }) => {
     await openApp(page, { cities: [SAO_PAULO, TOKYO] });
     const hour = row(page, 'São Paulo').locator('.board-hour', { hasText: '07:00, fora' });
@@ -163,6 +177,9 @@ test.describe('the box', () => {
     await expect(page.getByText('“25h” não existe.')).toBeVisible();
     await box(page).fill('xyzzy');
     await expect(page.getByText('Nada encontrado para “xyzzy”.')).toBeVisible();
+    // Beyond the zone table, which is no fault of the words.
+    await box(page).fill('15h em Lisboa 5/1/2050');
+    await expect(page.getByText('O quadro vai até dez anos para cada lado.')).toBeVisible();
   });
 
   test('says when the clock jumped over the time', async ({ page }) => {
@@ -253,6 +270,15 @@ test.describe('somebody who comes from the old app', () => {
     expect(stored).toMatchObject(flutterStorage);
   });
 
+  test('who installed it still has the same app', async ({ page, request }) => {
+    // With no `id`, the address of the app is what tells it from others, as it always was.
+    const manifest = await (await request.get('app/manifest.json')).json();
+    expect(manifest).toMatchObject({ start_url: './', name: 'TimeBuddy' });
+    expect(manifest).not.toHaveProperty('id');
+    await openApp(page);
+    await expect(page.locator('link[rel=manifest]')).toHaveAttribute('href', /manifest.*\.json$/);
+  });
+
   test('has the old settings address opened', async ({ page }) => {
     await openApp(page, { hash: '#/settings' });
     await expect(page.getByRole('dialog', { name: 'Ajustes' })).toBeVisible();
@@ -275,6 +301,18 @@ test.describe('sharing', () => {
       'Tóquio',
     ]);
     expect(new URL(page.url()).hash).toBe('');
+  });
+
+  test('takes the person to a city they compare with a shared board', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 700 });
+    await openApp(page, { hash: '#c=london.new-york.lisbon.sydney&t=2027-01-05T14:00Z' });
+    await expect(page.getByRole('region', { name: 'Cidades compartilhadas' })).toBeVisible();
+    await ask(page, 'Dubai');
+    await expect.poll(() => focused(page)).toBe('city-dubai');
+    // The hours too, which are under the name.
+    const end = () =>
+      row(page, 'Dubai').evaluate((node) => Math.round(node.getBoundingClientRect().bottom));
+    await expect.poll(end).toBeLessThanOrEqual(700);
   });
 
   test('gives a link, the times as text and a calendar', async ({ page, context }) => {

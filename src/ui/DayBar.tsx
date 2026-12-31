@@ -26,11 +26,12 @@ export function DayBar() {
   // Said to be disabled, and not made so: the browser would take the focus away.
   const isFirst = daysBetween(first, date) <= 0;
   const isLast = daysBetween(date, last) <= 0;
+  // Widths in px, as the column is: with a larger font, rem would take the room of the date.
   return (
     <fieldset className="flex h-11 min-w-0 items-center" aria-label={text.day.label}>
       <IconButton
         label={text.day.previous}
-        className="-ml-3"
+        className="-ml-[12px] w-[44px]"
         aria-disabled={isFirst}
         onClick={() => isFirst || show(addDays(date, -1))}
       >
@@ -39,6 +40,7 @@ export function DayBar() {
       <DatePicker date={date} first={first} last={last} onPick={show} />
       <IconButton
         label={text.day.next}
+        className="w-[44px]"
         aria-disabled={isLast}
         onClick={() => isLast || show(addDays(date, 1))}
       >
@@ -108,7 +110,7 @@ function DatePicker({ date, first, last, onPick }: DatePickerProps) {
   };
 
   return (
-    <div className="relative flex min-h-11 min-w-0 flex-1 items-center justify-center gap-2 rounded-full px-2 font-semibold text-[15px] has-focus-visible:outline-3 has-focus-visible:outline-action has-focus-visible:-outline-offset-3">
+    <div className="relative flex min-h-11 min-w-0 flex-1 items-center justify-center gap-[8px] rounded-full px-[8px] font-semibold text-[15px] has-focus-visible:outline-3 has-focus-visible:outline-action has-focus-visible:-outline-offset-3">
       {date.year === today.year && (
         <CalendarDays size={18} className="shrink-0 text-ink-soft" aria-hidden />
       )}

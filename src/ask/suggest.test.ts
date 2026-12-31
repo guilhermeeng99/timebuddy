@@ -21,7 +21,8 @@ describe('suggestions', () => {
     const gridZone = zones.has(own.home.zoneId) ? own.home.zoneId : 'UTC';
     const day = shown ?? zones.localAt(gridZone, at);
     const asked = readRequest(text, { monthFirst: false });
-    return suggest(asked, { zones, board: own, gridZone, day, now: at }).map((item) =>
+    const { options } = suggest(asked, { zones, board: own, gridZone, day, now: at });
+    return options.map((item) =>
       item.kind === 'moment'
         ? `${item.city.key} ${new Date(item.moment.utcInstant).toISOString().slice(0, 16)}`
         : item.kind === 'now'
@@ -36,6 +37,18 @@ describe('suggestions', () => {
     // 3 in the morning of the 31st in Tokyo is still the 30th here.
     expect(answers('3h em Tóquio')).toEqual(['tokyo 2026-12-30T18:00']);
     expect(answers('10h')).toEqual(['sao-paulo 2026-12-30T13:00']);
+  });
+
+  it('says when a date is beyond the zone table, and not when the words are at fault', () => {
+    const isOutOfReach = (text: string) => {
+      const asked = readRequest(text, { monthFirst: false });
+      const day = zones.localAt('America/Sao_Paulo', now);
+      const context = { zones, board, gridZone: 'America/Sao_Paulo', day, now };
+      return suggest(asked, context).isOutOfReach;
+    };
+    expect(isOutOfReach('15h em Lisboa 5/1/2060')).toBe(true);
+    expect(isOutOfReach('15h em Lisboa 5/1/2027')).toBe(false);
+    expect(isOutOfReach('15h em Xyzzy 5/1/2060')).toBe(false);
   });
 
   it('takes the date as the one of the city that was named', () => {

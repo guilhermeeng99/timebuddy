@@ -401,7 +401,7 @@
   {"code": "samara", "zoneId": "Europe/Samara", "name": "Samara", "country": "RU"},
   {"code": "samarkand", "zoneId": "Asia/Samarkand", "name": "Samarkand", "pt": "Samarcanda", "country": "UZ"},
   {"code": "san-diego", "zoneId": "America/Los_Angeles", "name": "San Diego", "country": "US", "weight": 76, "aliases": ["SAN", "California"]},
-  {"code": "san-francisco", "zoneId": "America/Los_Angeles", "name": "San Francisco", "country": "US", "weight": 94, "aliases": ["SF", "Bay Area", "SFO", "California", "San Fran"]},
+  {"code": "san-francisco", "zoneId": "America/Los_Angeles", "name": "San Francisco", "country": "US", "weight": 94, "aliases": ["SF", "Bay Area", "SFO", "California", "San Fran", "São Francisco"]},
   {"code": "san-jose", "zoneId": "America/Costa_Rica", "name": "San José", "country": "CR", "weight": 64, "aliases": ["Costa Rica"]},
   {"code": "san-juan-ar", "zoneId": "America/Argentina/San_Juan", "name": "San Juan", "country": "AR"},
   {"code": "san-juan-pr", "zoneId": "America/Puerto_Rico", "name": "San Juan", "country": "PR", "weight": 66, "aliases": ["Puerto Rico"]},

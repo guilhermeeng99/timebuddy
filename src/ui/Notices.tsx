@@ -1,5 +1,5 @@
 import { X } from 'lucide-react';
-import { type MouseEvent, useEffect, useState } from 'react';
+import { type MouseEvent, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { addCity, allCities, type Board, findCity, savedName } from '../board/board';
 import { rowId } from './CityLabel';
 import { Button, IconButton } from './controls';
@@ -22,6 +22,7 @@ export function NoticeBar() {
   // pointer, which then never leaves it, and the next one would stay for good.
   const [held, setHeld] = useState<Notice | null>(null);
   const isHeld = held === notice;
+  const box = useRef<HTMLDivElement>(null);
   const close = () => view.setState({ notice: null });
   const closeByHand = ({ currentTarget, detail }: MouseEvent) => {
     close();
@@ -32,6 +33,11 @@ export function NoticeBar() {
     if (detail === 0) focusLater(HANDLE_ID);
     else focusLater(CONTENT_ID, false);
   };
+
+  // "Undo" may answer with another notice under the same button, which keeps the focus.
+  useLayoutEffect(() => {
+    if (notice && box.current?.contains(document.activeElement)) setHeld(notice);
+  }, [notice]);
 
   // It waits while somebody is reading it or has the focus on its button.
   useEffect(() => {
@@ -57,6 +63,7 @@ export function NoticeBar() {
       {notice && (
         // biome-ignore lint/a11y/noStaticElementInteractions: it only holds the timer while somebody reads
         <div
+          ref={box}
           // The border is only seen in forced colours, which have no background to show.
           // On a phone, a text that does not fit beside its button takes the whole width.
           className={`pointer-events-auto flex max-w-xl items-center rounded-3xl border border-transparent bg-ink py-1.5 pr-1.5 pl-5 text-canvas shadow-ink/25 shadow-lg ${notice.action ? 'gap-x-4 max-[480px]:flex-wrap' : 'gap-x-2'}`}
@@ -65,7 +72,7 @@ export function NoticeBar() {
           onFocus={() => setHeld(notice)}
           onBlur={() => setHeld(null)}
         >
-          <p className="flex-auto py-2">{notice.text}</p>
+          <p className="wrap-anywhere min-w-0 flex-auto py-2">{notice.text}</p>
           {/* Together, or the X alone would fall to a row of its own. */}
           <div className="flex shrink-0 grow items-center">
             {notice.action && (

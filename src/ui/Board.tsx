@@ -1,11 +1,13 @@
 import { useEffect, useRef } from 'react';
-import { allCities, type SavedCity, savedName } from '../board/board';
+import { allCities, findCity, type SavedCity, savedName } from '../board/board';
 import { doubtfulZones } from '../time/browser';
 import { zones } from '../time/zone-table';
-import { CityLabel } from './CityLabel';
+import { HOUR } from '../time/zones';
+import { CityLabel, rowId } from './CityLabel';
 import { Button } from './controls';
 import { DayBar } from './DayBar';
 import { followPointer } from './drag';
+import { focusIfLost } from './focus-later';
 import { HourDots } from './HourDots';
 import { STEP } from './moment';
 import { Hands, RulerTrack } from './Ruler';
@@ -30,12 +32,17 @@ export function Board() {
   const day = useShownDay();
   const boardRef = useRef<HTMLDivElement>(null);
   const scrollerRef = useRef<HTMLDivElement>(null);
+  const isPreview = useView((view) => view.preview !== null);
   usePointer(boardRef, scrollerRef, day);
-  useMomentInSight(boardRef, scrollerRef);
+  useMomentInSight(boardRef, scrollerRef, day.from);
+  useVisitorUntilAdded();
   const doubtful = useDoubtfulZones(allCities(board));
 
   return (
-    <section aria-label={text.board.label} className="board-card">
+    <section
+      aria-label={isPreview ? text.board.sharedLabel : text.board.label}
+      className="board-card"
+    >
       <div ref={scrollerRef} className="board-scroll">
         <div ref={boardRef} className="board">
           <Hands />
@@ -107,6 +114,22 @@ function Visitor({ city }: { city: SavedCity }) {
   );
 }
 
+/** It may join the board from the button here, from another tab or from the account. */
+function useVisitorUntilAdded() {
+  const { board, view } = useServices();
+  useEffect(
+    () =>
+      board.subscribe((state) => {
+        const { visitor, preview } = view.getState();
+        if (!visitor || preview || !findCity(state.board, visitor.key)) return;
+        view.setState({ visitor: null });
+        // Its button may have had the focus.
+        focusIfLost(rowId(visitor.key));
+      }),
+    [board, view],
+  );
+}
+
 function useDoubtfulZones(cities: SavedCity[]): Set<string> {
   const { start } = zones.dayBounds(useGridZone(), useToday());
   return doubtfulZones(
@@ -130,23 +153,48 @@ function usePointer(boardRef: Ref, scrollerRef: Ref, { from, until }: ShownDay) 
   }, [boardRef, scrollerRef, from, until, moment]);
 }
 
-/** On a narrow screen, opens at the present and follows a moment chosen out of sight. */
-function useMomentInSight(boardRef: Ref, scrollerRef: Ref) {
+/** Away for less than this, people find the hours where they left them. */
+const LONG_AWAY = HOUR;
+
+/**
+ * On a narrow screen, opens at the present and follows a moment chosen out of sight. The
+ * present itself moves too far to stay in sight when the day turns, or after a while in
+ * the background.
+ */
+function useMomentInSight(boardRef: Ref, scrollerRef: Ref, dayStart: number) {
   const { moment } = useServices();
   useEffect(() => {
     const scroller = scrollerRef.current;
     const board = boardRef.current;
     if (!scroller || !board) return;
+    // React has not moved the handle yet.
+    const follow = () => requestAnimationFrame(() => bringMomentIntoSight(scroller, board, false));
     bringMomentIntoSight(scroller, board, true);
     let chosen = moment.chosen();
-    return moment.subscribe(() => {
+    const stop = moment.subscribe(() => {
       // The minute turning is no reason to take somebody away from what they look at.
       if (chosen === moment.chosen()) return;
       chosen = moment.chosen();
-      // React has not moved the handle yet.
-      requestAnimationFrame(() => bringMomentIntoSight(scroller, board, false));
+      follow();
     });
+    let leftAt = moment.instant();
+    const comeOrGo = () => {
+      if (document.hidden) leftAt = moment.instant();
+      else if (chosen === null && moment.instant() - leftAt >= LONG_AWAY) follow();
+    };
+    document.addEventListener('visibilitychange', comeOrGo);
+    return () => {
+      stop();
+      document.removeEventListener('visibilitychange', comeOrGo);
+    };
   }, [boardRef, scrollerRef, moment]);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new day is the reason to look again
+  useEffect(() => {
+    const scroller = scrollerRef.current;
+    const board = boardRef.current;
+    if (scroller && board && moment.chosen() === null) bringMomentIntoSight(scroller, board, false);
+  }, [boardRef, scrollerRef, moment, dayStart]);
 }
 
 function bringMomentIntoSight(scroller: HTMLElement, board: HTMLElement, always: boolean): void {

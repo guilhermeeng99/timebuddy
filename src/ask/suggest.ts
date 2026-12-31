@@ -18,6 +18,15 @@ export type Suggestion =
   | { kind: 'show'; city: SavedCity; now: boolean }
   | { kind: 'now' };
 
+export interface Answers {
+  options: Suggestion[];
+  /** Nothing to offer, but only because the zone table does not go to that date. */
+  isOutOfReach: boolean;
+}
+
+/** A moment that was understood and that the table cannot answer for. */
+type OutOfReach = { kind: 'out-of-reach' };
+
 interface Context {
   zones: Zones;
   board: Board;
@@ -32,7 +41,13 @@ interface Context {
 const MOST = 6;
 
 /** Turns what was typed into things the person may have meant, best first. */
-export function suggest(asked: Asked, context: Context): Suggestion[] {
+export function suggest(asked: Asked, context: Context): Answers {
+  const found = findAnswers(asked, context);
+  const options = found.filter((item) => item.kind !== 'out-of-reach').slice(0, MOST);
+  return { options, isOutOfReach: !options.length && found.length > 0 };
+}
+
+function findAnswers(asked: Asked, context: Context): (Suggestion | OutOfReach)[] {
   const { board } = context;
   // Nicknames on the board first: "Ana" is a person here before it is a place.
   const named = allCities(board).flatMap((city) => {
@@ -43,10 +58,14 @@ export function suggest(asked: Asked, context: Context): Suggestion[] {
     !named.some((item) => 'city' in item && item.city.key === key);
   if (asked.now && !asked.place && !isMoment(asked)) return [...named, { kind: 'now' }];
   const others = findCities(asked, board).filter(isNew);
-  return [...named, ...answer(asked, others, context)].slice(0, MOST);
+  return [...named, ...answer(asked, others, context)];
 }
 
-function answer(reading: Reading, cities: SavedCity[], context: Context): Suggestion[] {
+function answer(
+  reading: Reading,
+  cities: SavedCity[],
+  context: Context,
+): (Suggestion | OutOfReach)[] {
   if (reading.impossible) return [];
   if (isMoment(reading)) return cities.flatMap((city) => momentIn(city, reading, context));
   return cities.map((city) => ({
@@ -90,14 +109,14 @@ function homeFirst(found: City[], place: string, { home }: Board): City[] {
 
 const NOON: AskedTime = { hour: 12, minute: 0 };
 
-function momentIn(city: SavedCity, asked: Reading, context: Context): Suggestion[] {
+function momentIn(city: SavedCity, asked: Reading, context: Context): (Suggestion | OutOfReach)[] {
   if (!context.zones.has(city.zoneId)) return [];
   try {
     const moment = momentAt(city.zoneId, asked, context);
     return moment ? [{ kind: 'moment', city, moment }] : [];
   } catch {
     // Outside the zone table, so there is no honest answer to offer.
-    return [];
+    return [{ kind: 'out-of-reach' }];
   }
 }
 

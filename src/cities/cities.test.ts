@@ -78,6 +78,11 @@ describe('search', () => {
     expect(codes('nova iorque')[0]).toBe('new-york');
   });
 
+  it('finds San Francisco by the name Brazilians give it', () => {
+    expect(codes('são francisco')[0]).toBe('san-francisco');
+    expect(codes('sao francisco')[0]).toBe('san-francisco');
+  });
+
   it('puts the best known city first', () => {
     expect(codes('san').slice(0, 2)).toEqual(['san-francisco', 'santiago']);
     expect(codes('par')[0]).toBe('paris');

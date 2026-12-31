@@ -66,6 +66,7 @@ export const ptBR: Messages = {
 
   board: {
     label: 'Suas cidades',
+    sharedLabel: 'Cidades compartilhadas',
     hoursOf: (city) => `Horas ${ofCity(city)}`,
     ruler: (city) => `Hora para comparar, ${inCity(city)}`,
     home: 'sua cidade',

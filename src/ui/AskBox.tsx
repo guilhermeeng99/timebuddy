@@ -1,7 +1,7 @@
 import { Search, X } from 'lucide-react';
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
 import type { Asked } from '../ask/read';
-import type { Suggestion } from '../ask/suggest';
+import type { Answers, Suggestion } from '../ask/suggest';
 import { savedCountry, savedName } from '../board/board';
 import { formatClock, formatDay, readsMonthFirst } from '../time/format';
 import { zones } from '../time/zone-table';
@@ -38,7 +38,7 @@ export function AskBox() {
   const [active, setActive] = useState(0);
   const { reader, load } = useReader();
   const answer = useAnswer(typed);
-  const { asked, options } = answer(reader);
+  const { asked, options, isOutOfReach } = answer(reader);
   const pick = usePick();
   /** The text that an Enter is waiting with, until its reader arrives. */
   const entered = useRef('');
@@ -88,7 +88,7 @@ export function AskBox() {
   };
 
   return (
-    <div className="relative flex-1">
+    <div className="relative min-w-0 flex-1">
       <div className="flex h-12 items-center gap-2.5 rounded-full border-[1.5px] border-control bg-surface pr-1 pl-4 text-ink focus-within:border-action focus-within:ring-2 focus-within:ring-action">
         <Search size={20} className="shrink-0 text-ink-soft" aria-hidden />
         <input
@@ -145,7 +145,10 @@ export function AskBox() {
         />
         <p role="status" className="px-3.5 py-2.5 text-[15px] text-ink-soft empty:hidden">
           {isShown && asked?.impossible && text.ask.impossible(asked.impossible)}
-          {isShown && !asked?.impossible && !options.length && text.ask.nothing(typed.trim())}
+          {isShown &&
+            !asked?.impossible &&
+            !options.length &&
+            (isOutOfReach ? text.day.limit : text.ask.nothing(typed.trim()))}
         </p>
       </div>
     </div>
@@ -192,10 +195,10 @@ function useAnswer(typed: string) {
   const gridZone = useGridZone();
   const day = useShownDate();
   const now = useNow();
-  return (reader: Reader | null): { asked: Asked | null; options: Suggestion[] } => {
-    if (!reader || !typed.trim()) return { asked: null, options: [] };
+  return (reader: Reader | null): { asked: Asked | null } & Answers => {
+    if (!reader || !typed.trim()) return { asked: null, options: [], isOutOfReach: false };
     const asked = reader.readRequest(typed, { monthFirst: readsMonthFirst(locale) });
-    return { asked, options: reader.suggest(asked, { zones, board, gridZone, day, now }) };
+    return { asked, ...reader.suggest(asked, { zones, board, gridZone, day, now }) };
   };
 }
 

@@ -4,6 +4,7 @@ import { Button } from './controls';
 import { Section } from './fields';
 import { focusIfLost, focusLater } from './focus-later';
 import { Leftovers } from './Leftovers';
+import { CONTENT_ID } from './Notices';
 import { usePanelText } from './panel-text';
 import { Question } from './Question';
 import { useAccount, useLanguage, useServices } from './services';
@@ -89,7 +90,12 @@ function useTellIfClosed() {
   const { view } = useServices();
   return (said: string) => {
     if (view.getState().panel?.kind === 'settings') return;
-    const run = () => view.setState({ panel: { kind: 'settings' } });
+    const run = () => {
+      // The button leaves with its notice, and closing the settings gives the focus back to
+      // whatever had it.
+      document.getElementById(CONTENT_ID)?.focus({ preventScroll: true });
+      view.setState({ panel: { kind: 'settings' } });
+    };
     view.setState({ notice: { text: said, action: { label: text.settings.title, run } } });
   };
 }

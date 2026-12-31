@@ -17,10 +17,8 @@ export function useAddCity(): (city: SavedCity, isLeaving?: boolean) => void {
     if (!problem) board.change((current) => addCity(current, city));
     const isThere = problem !== 'full';
     if (isLeaving && isThere) focusLater(rowId(city.key));
-    const isVisitor = view.getState().visitor?.key === city.key;
     view.setState({
       notice: { text: problem ? text.notice.problem[problem](name) : text.notice.added(name) },
-      ...(isVisitor && isThere ? { visitor: null } : {}),
     });
   };
 }

@@ -3,6 +3,7 @@ import {
   ask,
   box,
   clockOf,
+  FULL_BOARD,
   handle,
   LISBON,
   LONDON,
@@ -20,12 +21,6 @@ import { expect, expectNoSidewaysScroll, isLost, test } from './open-page';
 test.use({ locale: 'pt-BR', timezoneId: 'America/Sao_Paulo' });
 
 const names = (page: Page) => page.locator('.board-row button');
-
-/** Twenty more besides the home city: no room for another. */
-const FULL = [
-  SAO_PAULO,
-  ...Array.from({ length: 20 }, (_, i) => line(`zone-${i}`, 'Asia/Tokyo', `Filial ${i}`)),
-];
 
 test.describe('a browser that does not save', () => {
   test('keeps the cities on the screen and says so while it lasts', async ({ page }) => {
@@ -68,7 +63,7 @@ test.describe('a browser that does not save', () => {
 
 test.describe('a full board', () => {
   test('gives a removed city back only when there is room', async ({ page }) => {
-    await openApp(page, { cities: FULL });
+    await openApp(page, { cities: FULL_BOARD });
     await page.getByRole('button', { name: 'Filial 3: detalhes' }).click();
     await page.getByRole('button', { name: 'Remover do quadro' }).click();
     await ask(page, 'Dubai');
@@ -79,7 +74,7 @@ test.describe('a full board', () => {
   });
 
   test('keeps a shared board in sight when it does not all fit', async ({ page }) => {
-    await openApp(page, { cities: FULL.slice(0, 20), hash: '#c=london.lisbon.dubai' });
+    await openApp(page, { cities: FULL_BOARD.slice(0, 20), hash: '#c=london.lisbon.dubai' });
     await page.getByRole('button', { name: 'Adicionar ao meu quadro' }).click();
     await expect(
       page.getByText('Uma cidade entrou no seu quadro. Não couberam Lisboa e Dubai'),
@@ -89,11 +84,25 @@ test.describe('a full board', () => {
 
   test('keeps what was left behind at sign-in until it fits', async ({ page }) => {
     const leftovers = JSON.stringify([LISBON]);
-    await openApp(page, { cities: FULL, storage: { 'timebuddy.leftovers': leftovers } });
+    await openApp(page, { cities: FULL_BOARD, storage: { 'timebuddy.leftovers': leftovers } });
     await page.getByRole('button', { name: 'Adicionar ao quadro' }).click();
     await expect(page.getByText('já tem 20 cidades além da sua')).toBeVisible();
     await expect(page.getByText('Lisboa estava só neste navegador.')).toBeVisible();
   });
+});
+
+test('an "Undo" that finds no room stays while the focus is on it', async ({ page, context }) => {
+  await openApp(page, { cities: FULL_BOARD });
+  await page.getByRole('button', { name: 'Filial 3: detalhes' }).click();
+  await page.getByRole('button', { name: 'Remover do quadro' }).click();
+  const other = await context.newPage();
+  await openApp(other, { cities: FULL_BOARD.filter(({ key }) => key !== 'zone-3') });
+  await ask(other, 'Dubai');
+  await expect(names(page)).toHaveCount(21);
+  await page.getByRole('button', { name: 'Desfazer' }).press('Enter');
+  await expect(notice(page)).toContainText('já tem 20 cidades além da sua');
+  await page.clock.runFor(9000);
+  await expect(page.getByRole('button', { name: 'Desfazer' })).toBeFocused();
 });
 
 test.describe('a link', () => {

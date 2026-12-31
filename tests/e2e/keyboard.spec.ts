@@ -99,17 +99,50 @@ test.describe('the keyboard', () => {
     await expect(clockOf(page, 'Tóquio')).toHaveText('22:20');
   });
 
-  test('goes on to the line of a city that another tab added first', async ({ page, context }) => {
+  test('goes on to the line of a city that another tab added', async ({ page, context }) => {
     await openApp(page, { cities: [SAO_PAULO, LISBON] });
     await ask(page, '15h em Dubai');
+    await page.getByRole('button', { name: 'Adicionar', exact: true }).focus();
     const other = await context.newPage();
     await openApp(other, { cities: [SAO_PAULO, LISBON] });
     await ask(other, 'Dubai');
-    await expect(row(page, 'Dubai')).toHaveCount(2);
-    await page.getByRole('button', { name: 'Adicionar', exact: true }).press('Enter');
+    // Once, on the board, and not a second time as somebody passing by.
+    await expect(page.getByRole('button', { name: 'Adicionar', exact: true })).toBeHidden();
     await expect(row(page, 'Dubai')).toHaveCount(1);
-    await expect(notice(page)).toContainText('Dubai já está no seu quadro.');
     await expect.poll(() => focused(page)).toBe('city-dubai');
+  });
+
+  test('goes on to the board on the screen after an "Undo" that it hides', async ({ page }) => {
+    await openApp(page, { cities: [SAO_PAULO, LISBON, TOKYO] });
+    await page.getByRole('button', { name: 'Tóquio: detalhes' }).click();
+    await page.getByRole('button', { name: 'Remover do quadro' }).click();
+    await page.evaluate(() => {
+      location.hash = '#c=london.dubai';
+    });
+    await expect(row(page, 'Londres')).toBeVisible();
+    await page.getByRole('button', { name: 'Desfazer' }).press('Enter');
+    await expect(notice(page)).toContainText('Uma cidade entrou no seu quadro.');
+    await expect.poll(() => focused(page)).toBe('city-london');
+  });
+
+  test('leaves the arrows with Alt, Ctrl or Cmd to the browser', async ({ page }) => {
+    await openApp(page, { cities: [SAO_PAULO, LISBON] });
+    await handle(page).focus();
+    for (const key of ['Alt', 'Control', 'Meta']) {
+      const isTaken = await handle(page).evaluate((node, modifier) => {
+        const event = new KeyboardEvent('keydown', {
+          key: 'ArrowLeft',
+          bubbles: true,
+          cancelable: true,
+          altKey: modifier === 'Alt',
+          ctrlKey: modifier === 'Control',
+          metaKey: modifier === 'Meta',
+        });
+        return !node.dispatchEvent(event);
+      }, key);
+      expect(isTaken).toBe(false);
+    }
+    await expect(clockOf(page, 'Lisboa')).toHaveText('13:20');
   });
 
   test('is on its new place before the next key arrives', async ({ page }) => {

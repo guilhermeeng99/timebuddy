@@ -93,6 +93,8 @@ function Handle({ day }: { day: Span }) {
   const [before, after] = chosen === null ? ['9px', '3px'] : ['29px', '29px'];
 
   const move = (event: KeyboardEvent) => {
+    // Alt or Cmd with an arrow is the browser's way back, and no hour.
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
     if (event.key === 'Escape') return moment.choose(null);
     const target = targetOf(event.key, instant, day);
     if (target === null) return;

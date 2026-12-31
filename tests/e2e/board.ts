@@ -11,6 +11,12 @@ export const NEW_YORK = line('new-york', 'America/New_York', 'New York');
 export const SYDNEY = line('sydney', 'Australia/Sydney', 'Sydney');
 export const NOWHERE = line('Mars/Olympus|Olympus', 'Mars/Olympus', 'Olympus');
 
+/** Twenty more besides the home city: no room for another. */
+export const FULL_BOARD = [
+  SAO_PAULO,
+  ...Array.from({ length: 20 }, (_, i) => line(`zone-${i}`, 'Asia/Tokyo', `Filial ${i}`)),
+];
+
 /** A Wednesday, 10:20 in São Paulo. */
 const NOW = '2026-12-30T13:20:00Z';
 

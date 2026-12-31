@@ -34,6 +34,7 @@
     font-size: clamp(2.75rem, 6.5vw, 5.625rem);
     line-height: 0.98;
     letter-spacing: -0.04em;
+    overflow-wrap: anywhere;
   }
 
   h2 {
@@ -131,12 +132,13 @@
     display: inline-flex;
     align-items: center;
     min-height: 3.5rem;
+    /* With a very large font the text takes two lines, or it would widen the page. */
+    padding-block: 0.5rem;
     padding-inline: 1.75rem;
     border-radius: 99px;
     background: var(--ink);
     color: var(--surface);
     font-weight: 650;
-    white-space: nowrap;
     transition: background-color 0.15s;
   }
 

@@ -64,6 +64,7 @@ export const en = {
 
   board: {
     label: 'Your cities',
+    sharedLabel: 'Shared cities',
     hoursOf: (city: string) => `Hours of ${city}`,
     ruler: (city: string) => `Hour to compare, in ${city}`,
     home: 'your city',

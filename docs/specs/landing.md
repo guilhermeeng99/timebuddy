@@ -26,7 +26,7 @@ The page at the root of the site, in English at `/` and in Brazilian Portuguese 
 7. It follows the rules of the app's board: size tells the band, yellow is on the ruler
    only, numbers in the dots go from 0 to 23, and the clocks are in 12 or 24 hours like
    the app's first use on that browser. Working hours are 9 to 17.
-8. It never scrolls sideways. On a narrow screen the whole day stays and the dots shrink
+8. It never scrolls sideways, also with the browser's own font size at 200%. On a narrow screen the whole day stays and the dots shrink
    with it. Below about 600 px of hours they lose their numbers, as the icon does.
 9. A screen reader gets the sentence, each city with its time, and when it is at work.
    The dots are hidden from it.

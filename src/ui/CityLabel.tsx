@@ -5,6 +5,7 @@ import { formatClock, formatDate, formatDay, formatDifference } from '../time/fo
 import { zones } from '../time/zone-table';
 import { type CalendarDate, DAY } from '../time/zones';
 import {
+  useChosen,
   useGridZone,
   useInstant,
   useLanguage,
@@ -41,7 +42,8 @@ export function CityLabel({ city, isHome, isDoubtful }: CityLabelProps) {
           id={rowId(city.key)}
           aria-label={text.board.open(city.nickname ? `${city.nickname}, ${name}` : name)}
           // The whole label opens it, not only the letters of the name.
-          className="block max-w-full truncate text-left font-semibold text-[17px] leading-tight after:absolute after:inset-0 after:content-[''] hover:underline"
+          // The margin is for the hours under it, when a phone scrolls to this line.
+          className="block max-w-full scroll-mb-[88px] truncate text-left font-semibold text-[17px] leading-tight after:absolute after:inset-0 after:content-[''] hover:underline"
           onClick={() => view.setState({ panel: { kind: 'city', key: city.key } })}
         >
           {city.nickname ?? name}
@@ -97,10 +99,9 @@ function RowClock({ zoneId }: { zoneId: string }) {
   const homeZone = useGridZone();
   const instant = useInstant();
   const { clock, showSeconds } = usePreferences();
-  const { moment } = useServices();
   const local = zones.localAt(zoneId, instant);
   const days = daysBetween(zones.localAt(homeZone, instant), local);
-  const isLive = moment.chosen() === null;
+  const isLive = useChosen() === null;
   const [time, half] = formatClock(local, clock, showSeconds && isLive).split(' ');
   return (
     <div className="board-label-text text-right">

@@ -16,14 +16,18 @@ export function Leftovers() {
   const [first] = leftovers;
   if (!first) return null;
   // Both answers take this box away, with the button that had the focus.
+  const say = (said: string) => {
+    // The settings have this box too, and would cover the notice. Closing them also takes
+    // back a question about signing out, or it would be there the next time.
+    if (view.getState().panel) account.stay();
+    view.setState({ panel: null, notice: { text: said } });
+  };
   const add = () => {
     account.addLeftovers();
-    if (account.getState().leftovers.length) {
-      return view.setState({ notice: { text: text.notice.problem.full() } });
-    }
+    if (account.getState().leftovers.length) return say(text.notice.problem.full());
     if (!isPreview) return focusLater(rowId(first.key));
     // Somebody else's board is on the screen, so the new lines are not there to be seen.
-    view.setState({ notice: { text: text.notice.savedShared(leftovers.length) } });
+    say(text.notice.savedShared(leftovers.length));
     focusLater(rowId(home.key));
   };
   const dismiss = () => {

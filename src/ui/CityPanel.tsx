@@ -198,7 +198,10 @@ function useRemove() {
       const isFull = whyNotAdd(board.getState().board, city.key) === 'full';
       if (isFull) return offer(text.notice.problem.full());
       board.change((current) => addCity(current, city, index));
-      focusLater(rowId(city.key));
+      const { preview } = view.getState();
+      // Under a shared board the line is not there to be seen, so words say it is back.
+      if (preview) view.setState({ notice: { text: text.notice.savedShared(1) } });
+      focusLater(rowId((preview?.board.home ?? city).key));
     };
     offer(text.notice.removed(city.nickname ?? savedName(city, language)));
   };
