@@ -58,7 +58,7 @@ export function NoticeBar() {
   return (
     <div
       role="status"
-      className="pointer-events-none fixed inset-x-0 bottom-0 z-30 flex justify-center p-4"
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-30 flex justify-center p-4 max-[480px]:p-3"
     >
       {notice && (
         // biome-ignore lint/a11y/noStaticElementInteractions: it only holds the timer while somebody reads

@@ -80,7 +80,13 @@ test.describe('a notice', () => {
     await page.getByRole('button', { name: 'Lisboa: detalhes' }).click();
     await page.getByRole('button', { name: 'Remover do quadro' }).click();
     await expect(notice(page)).toContainText('Lisboa saiu do quadro.');
-    expect((await partsOf(page)).bar.height).toBeLessThan(60);
+    const { bar } = await partsOf(page);
+    expect(bar.height).toBeLessThan(60);
+    // With room to spare: the same letters are a hair wider on another system.
+    const margin = await notice(page).evaluate((node) =>
+      parseFloat(getComputedStyle(node).padding),
+    );
+    expect(360 - 2 * margin - bar.width).toBeGreaterThan(4);
   });
 
   test('with nothing but an X keeps it beside a long text', async ({ page }) => {
