@@ -19,6 +19,18 @@ export function findPlace(text: string): string {
 /** For a text with nothing else in it, where "de" is no small word but almost Denver. */
 export const findStart = (text: string): string => findPlace(text) || (isWord(text) ? text : '');
 
+const BEFORE_A_PLACE = /(?<![a-z])(?:em|in|no|na|nos|nas) $/;
+
+/**
+ * Whether the word before it says that a place comes next, as in "15h em lon". Then a few
+ * letters are a name still being typed, and not some other word.
+ */
+export function isBeingNamed(text: string): boolean {
+  const place = findPlace(text);
+  const before = text.slice(0, text.length - place.length);
+  return text.endsWith(place) && BEFORE_A_PLACE.test(before);
+}
+
 const SURE = new RegExp(`(?<![a-z])(?:na|em|in) (?:${MEETING})(?![a-z])`);
 
 /** Whether the island in this text may well be a meeting. */

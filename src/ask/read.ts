@@ -1,6 +1,6 @@
 import { readAhead } from './ahead';
 import { type AskedDate, readDate, readShortWeekday } from './date';
-import { findPlace, findStart, mayBeMeeting } from './place';
+import { findPlace, findStart, isBeingNamed, mayBeMeeting } from './place';
 import { anyOf, plain, type Rest, take, toRead } from './text';
 import { type AskedTime, readTime } from './time';
 import { NOW } from './words';
@@ -16,6 +16,8 @@ export interface Reading {
   place: string;
   /** The place may as well be a meeting: "reunião 15h". */
   isDoubtful: boolean;
+  /** It is a place for sure, maybe not whole yet: "15h em lon". */
+  isNamed: boolean;
   /** A time or a date that does not exist, as typed: "25h", "31/2". */
   impossible: string | null;
 }
@@ -97,6 +99,7 @@ function readAll(rest: Rest, { monthFirst }: Context): Reading {
     now,
     place: findPlace(rest.text),
     isDoubtful: mayBeMeeting(rest.text),
+    isNamed: isBeingNamed(rest.text),
     impossible: rest.impossible,
   };
 }

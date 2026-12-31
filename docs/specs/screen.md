@@ -106,9 +106,10 @@ language of the screen. Code: `src/ask/`.
 16. **A sentence it does not understand gets no answer.** The hour of a city that nobody
     named is worse than "nothing found". So next to a time or a date a city needs its
     whole name, alias or country, or one still being typed: five letters and two thirds
-    of it. "15h em Lisbo" is Lisbon, but "15 min" is not Minneapolis, "15h em casa" is not
-    Casablanca and "15h Diego" is not San Diego. A city alone is guessed from its first
-    letters, because the list converts nothing.
+    of it. "15h Lisbo" is Lisbon, but "15 min" is not Minneapolis and "15h Diego" is not
+    San Diego. After "em", "no", "na" or "in" a place comes next, so there three letters are
+    enough: "15h em lon" is already London. A city alone is guessed from its first
+    letters too, because the list converts nothing. "15h em casa" is the home city.
 17. Two words need more than their letters. "Para" is Pará only with its accent or after
     "no", "do" or "em". "Reunião" is a meeting before it is an island, so the home city
     goes first and Réunion second, unless it comes after "na", "em" or "in".

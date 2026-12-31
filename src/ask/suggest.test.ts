@@ -140,7 +140,8 @@ describe('suggestions', () => {
     '15 min',
     '15 mins',
     '15h/16h',
-    '15h em par',
+    '15h par',
+    '15h em pa',
     '15h lá',
     'min 15h',
     'in 2 days 3pm',
@@ -158,7 +159,6 @@ describe('suggestions', () => {
     '1/2 hora',
     'in 1 1/2 hours',
     // Not Casablanca, Dar es Salaam, San Diego, Mariehamn, Novosibirsk nor João Pessoa.
-    '15h em casa',
     '15h sala',
     '15h Diego',
     '15h Mari',
@@ -171,6 +171,21 @@ describe('suggestions', () => {
   ])('has no answer for "%s", which it does not understand', (text) => {
     expect(answers(text)).toEqual([]);
   });
+
+  it.each([
+    ['15h em lon', 'london 2026-12-30T15:00'],
+    ['3pm in par', 'paris 2026-12-30T14:00'],
+    ['15h no jap', 'tokyo 2026-12-30T06:00'],
+    ['amanhã às 15h em lisb', 'lisbon 2026-12-31T15:00'],
+    ['reunião 15h em lisb', 'lisbon 2026-12-30T15:00'],
+  ])('completes the place that is being typed in "%s"', (text, first) => {
+    expect(answers(text)[0]).toBe(first);
+  });
+
+  it.each(['15h em casa', '3pm at home', '15h em ponto', '3pm sharp'])(
+    'takes "%s" for the home city',
+    (text) => expect(answers(text)).toEqual(['sao-paulo 2026-12-30T18:00']),
+  );
 
   it('knows a name that is almost whole', () => {
     expect(answers('15h em Lisbo')).toEqual(['lisbon 2026-12-30T15:00']);

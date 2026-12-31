@@ -197,6 +197,11 @@ export const MEETINGS = ['reuniao', 'reunion'];
 export const FILLERS = [
   // Whole, because BOM is also the airport of Mumbai.
   'bom dia',
+  // Whole too, because "casa" is also the start of Casablanca.
+  'em casa',
+  'at home',
+  'em ponto',
+  'sharp',
   // The dash of a list: "-15h Lisboa".
   'minus',
   'quando forem',

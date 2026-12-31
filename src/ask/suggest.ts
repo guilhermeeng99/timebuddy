@@ -60,14 +60,22 @@ function answer(reading: Reading, cities: SavedCity[], context: Context): Sugges
 function findCities(asked: Asked, board: Board): SavedCity[] {
   const { place, isDoubtful } = asked;
   if (!place) return isMoment(asked) ? [board.home] : [];
-  // "15 min" is not Minneapolis. A wrong city with a time is worse than no answer.
-  const named = isMoment(asked) ? homeFirst(searchNamed(place, MOST), place, board) : null;
-  const found = (named ?? searchCities(place, MOST)).map((city) => {
+  const cities = isMoment(asked) ? searchBesideTime(asked, board) : searchCities(place, MOST);
+  const found = cities.map((city) => {
     const saved = saveCity(city);
     return findCity(board, saved.key) ?? saved;
   });
   if (!isDoubtful || !isMoment(asked)) return found;
   return [board.home, ...found.filter((city) => city !== board.home)];
+}
+
+const ENOUGH_TO_GUESS = 3;
+
+/** "15 min" is not Minneapolis: a wrong city with a time is worse than no answer. */
+function searchBesideTime({ place, isNamed }: Asked, board: Board): City[] {
+  const whole = homeFirst(searchNamed(place, MOST), place, board);
+  const mayGuess = !whole.length && isNamed && place.length >= ENOUGH_TO_GUESS;
+  return mayGuess ? searchCities(place, MOST) : whole;
 }
 
 const LONGEST_SHORT_FORM = 3;
