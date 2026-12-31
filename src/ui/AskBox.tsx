@@ -1,7 +1,7 @@
 import { Search, X } from 'lucide-react';
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
-import { readRequest } from '../ask/read';
-import { type Suggestion, suggest } from '../ask/suggest';
+import type { Asked } from '../ask/read';
+import type { Suggestion } from '../ask/suggest';
 import { savedCountry, savedName } from '../board/board';
 import { formatClock, formatDay, readsMonthFirst } from '../time/format';
 import { zones } from '../time/zone-table';
@@ -20,6 +20,7 @@ import {
   useView,
 } from './services';
 import { usePick } from './use-pick';
+import { type Reader, useReader } from './use-reader';
 
 const keyOf = (option: Suggestion) => (option.kind === 'now' ? 'now' : option.city.key);
 const optionId = (listId: string, index: number) => `${listId}-${index}`;
@@ -35,7 +36,9 @@ export function AskBox() {
   const [typed, setTyped] = useState('');
   const [isOpen, setOpen] = useState(false);
   const [active, setActive] = useState(0);
-  const { asked, options } = useOptions(typed);
+  const { reader, load } = useReader();
+  const answer = useAnswer(typed);
+  const { asked, options } = answer(reader);
   const pick = usePick();
   useSlashKey(input);
 
@@ -56,7 +59,13 @@ export function AskBox() {
       setOpen(true);
       setActive((active + step + options.length) % options.length);
     }
-    if (event.key === 'Enter') choose(options[active]);
+    if (event.key === 'Enter') {
+      // The rest of this key press would open the line that the focus moves on to.
+      event.preventDefault();
+      if (reader) choose(options[active]);
+      // Typed faster than the reader arrived.
+      else if (typed) void load().then((arrived) => choose(answer(arrived).options[0]));
+    }
     if (event.key === 'Escape') {
       if (isShown) setOpen(false);
       else setTyped('');
@@ -88,8 +97,12 @@ export function AskBox() {
             setTyped(event.target.value);
             setActive(0);
             setOpen(true);
+            void load();
           }}
-          onFocus={() => setOpen(true)}
+          onFocus={() => {
+            setOpen(true);
+            void load();
+          }}
           onBlur={() => setOpen(false)}
           onKeyDown={onKeyDown}
         />
@@ -158,15 +171,18 @@ function OptionList({ id, options, active, onPoint, onPick }: OptionListProps) {
   );
 }
 
-function useOptions(typed: string) {
+/** Gives the function that answers what was typed, for the reader that is there by then. */
+function useAnswer(typed: string) {
   const locale = useLocale();
   const board = useBoard();
   const gridZone = useGridZone();
   const day = useShownDate();
   const now = useNow();
-  if (!typed.trim()) return { asked: null, options: [] };
-  const asked = readRequest(typed, { monthFirst: readsMonthFirst(locale) });
-  return { asked, options: suggest(asked, { zones, board, gridZone, day, now }) };
+  return (reader: Reader | null): { asked: Asked | null; options: Suggestion[] } => {
+    if (!reader || !typed.trim()) return { asked: null, options: [] };
+    const asked = reader.readRequest(typed, { monthFirst: readsMonthFirst(locale) });
+    return { asked, options: reader.suggest(asked, { zones, board, gridZone, day, now }) };
+  };
 }
 
 function OptionText({ option }: { option: Suggestion }) {

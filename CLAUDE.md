@@ -5,7 +5,7 @@ React and TypeScript, served as static files from GitHub Pages.
 
 Every push to `main` publishes, so what is on `main` is what people use.
 
-It replaced a Flutter app on 30 December 2026. That one is the tag `flutter-final`:
+It replaced a Flutter app on 31 December 2026. That one is the tag `flutter-final`:
 it is where to look for old behaviour, and the way back if the site ever has to
 return to it.
 
@@ -86,7 +86,7 @@ Also zustand for the stores, Lucide for the icons and Firebase for accounts.
   (`ui/moment.ts`) live outside the components that draw them. A browser test watches for it.
 * **Budget: 160 KB compressed** for the first load of the app, fonts included. A
   browser test measures it. What the board does not need loads after it, through
-  `ui/panels.ts` and `src/sync/`.
+  `ui/panels.ts`, `ask/answer.ts` and `src/sync/`.
 * A new dependency needs a reason that native HTML or thirty lines cannot meet.
 
 ---
