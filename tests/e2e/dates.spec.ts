@@ -72,6 +72,28 @@ test.describe('a clock change', () => {
     await expect(london).toContainText('o relógio muda em 28 de mar de 2027');
   });
 
+  test('is named by the date it has in that city, as in its panel', async ({ page }) => {
+    // 01:00Z on 28 March 2027: Sunday the 28th in London, and still the 27th in São Paulo.
+    await openApp(page, { cities: [SAO_PAULO, LONDON], now: '2027-02-10T13:00:00Z' });
+    const london = row(page, 'Londres');
+    await ask(page, '27/3/2027 12h');
+    await expect(clockOf(page, 'Londres')).toHaveText('15:00');
+    await expect(london).toContainText('o relógio muda em 28 de mar');
+    await page.getByRole('button', { name: 'Londres: detalhes' }).click();
+    await expect(page.getByRole('dialog')).toContainText('28 de mar: adianta 1h');
+    await page.keyboard.press('Escape');
+    await ask(page, '28/3/2027 12h');
+    await expect(london).toContainText('o relógio muda neste dia');
+    await ask(page, '29/3/2027 12h');
+    await expect(clockOf(page, 'Londres')).toHaveText('16:00');
+    await expect(london).not.toContainText('o relógio');
+  });
+
+  test('that comes tonight is counted from here, whatever the date there', async ({ page }) => {
+    await openApp(page, { cities: [SAO_PAULO, LONDON], now: '2027-03-28T00:30:00Z' });
+    await expect(row(page, 'Londres')).toContainText('o relógio muda hoje');
+  });
+
   test('has happened once the hour on the screen is past it', async ({ page }) => {
     await openApp(page, { cities: [LONDON, LISBON], now: '2026-10-25T00:30:00Z' });
     await expect(row(page, 'Londres')).toContainText('o relógio muda hoje');
@@ -183,6 +205,14 @@ test.describe('dates', () => {
     );
     // Paris is the one with its date before the line.
     await expect(row(page, 'Paris').locator('.board-midnight-late')).toHaveCount(1);
+    // And the date ends there, or it would cover the top of the line.
+    const covered = await row(page, 'Paris')
+      .locator('.board-midnight')
+      .evaluate((mark) => {
+        const date = mark.querySelector('span')?.getBoundingClientRect().right ?? Number.NaN;
+        return date - mark.getBoundingClientRect().left;
+      });
+    expect(covered).toBeLessThan(0.1);
     expect(distances).toHaveLength(4);
     for (const distance of distances) expect(distance).toBeLessThan(0.5);
   });

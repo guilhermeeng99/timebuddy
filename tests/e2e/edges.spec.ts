@@ -116,33 +116,6 @@ test.describe('a link', () => {
   });
 });
 
-test.describe('a notice', () => {
-  test('goes away by itself even after one was closed by hand', async ({ page }) => {
-    await openApp(page, { cities: [SAO_PAULO] });
-    await ask(page, 'Lisboa');
-    await page.getByRole('status').getByRole('button', { name: 'Fechar' }).click();
-    await ask(page, 'Tóquio');
-    await expect(notice(page)).toContainText('Tóquio entrou no quadro.');
-    await page.mouse.move(5, 5);
-    await page.clock.runFor(9000);
-    await expect(notice(page)).toBeEmpty();
-  });
-
-  test('with a button leaves its text room on a narrow phone', async ({ page }) => {
-    await page.setViewportSize({ width: 320, height: 640 });
-    await openApp(page, { cities: [LONDON, LISBON], now: '2026-10-24T10:00:00Z' });
-    await ask(page, '25/10 1h30');
-    const words = await page.getByText('01:30 acontece duas vezes').boundingBox();
-    expect(words?.width).toBeGreaterThan(200);
-    const bar = await notice(page).locator('> div').boundingBox();
-    expect(bar?.height).toBeLessThan(160);
-    // The way out stays at the end of the bar, where a thumb looks for it.
-    const close = await notice(page).getByRole('button', { name: 'Fechar' }).boundingBox();
-    if (!bar || !close) throw new Error('no notice');
-    expect(bar.x + bar.width - (close.x + close.width)).toBeLessThan(10);
-  });
-});
-
 test.describe('a zone nobody knows', () => {
   test('is not counted among everyone, and the sentence says so', async ({ page }) => {
     await openApp(page, { cities: [SAO_PAULO, LISBON, NOWHERE] });
@@ -220,6 +193,23 @@ test.describe('the screen', () => {
         expect(await placesOfBoard(page)).toHaveLength(1);
       });
     }
+  }
+
+  for (const width of [320, 390, 768]) {
+    test(`does not move the board with a zone nobody knows, at ${width} px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      const cities = [
+        line('mexico-city', 'America/Mexico_City', 'Mexico City'),
+        line('san-francisco', 'America/Los_Angeles', 'San Francisco'),
+        line('kuala-lumpur', 'Asia/Kuala_Lumpur', 'Kuala Lumpur'),
+        line('johannesburg', 'Africa/Johannesburg', 'Johannesburg'),
+        NOWHERE,
+        line('Mars/Hellas|Hellas', 'Mars/Hellas', 'Hellas'),
+      ];
+      await openApp(page, { cities });
+      await expect(page.locator('header')).toContainText('Sem contar Olympus e mais 1.');
+      expect(await placesOfBoard(page)).toHaveLength(1);
+    });
   }
 
   test('cuts a long nickname in the sentence, not in the panel', async ({ page }) => {

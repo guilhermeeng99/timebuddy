@@ -126,8 +126,9 @@ function OtherDay({ date, days }: { date: CalendarDate; days: number }) {
 }
 
 /**
- * Speaks from the moment on the screen, and is counted on the home calendar, which is
- * the one the person is looking at.
+ * Speaks from the moment on the screen. From today it counts the days on the home calendar,
+ * where the change may come tonight while it is already tomorrow in the city. On any other
+ * date it names the day, and that is the city's own, as in its panel and in its row.
  */
 function ClockChangeWarning({ zoneId }: { zoneId: string }) {
   const { board: text } = useText();
@@ -136,15 +137,16 @@ function ClockChangeWarning({ zoneId }: { zoneId: string }) {
   const shown = useShownDate();
   const instant = useInstant();
   const homeZone = useGridZone();
-  const { start } = zones.dayBounds(homeZone, shown);
+  const isToday = daysBetween(today, shown) === 0;
+  const calendar = isToday ? homeZone : zoneId;
+  const { start } = zones.dayBounds(calendar, shown);
   const change = zones.changesBetween(zoneId, start, start + WARNING_DAYS * DAY)[0];
   if (!change) return null;
-  const date = zones.localAt(homeZone, change.at);
+  const date = zones.localAt(calendar, change.at);
   const days = daysBetween(shown, date);
-  if (daysBetween(today, shown) === 0) {
+  if (isToday) {
     return <Warning>{change.at <= instant ? text.clockChanged : text.clockChange(days)}</Warning>;
   }
-  // "In 3 days" is counted from today, which is not the date on the screen.
   const day = formatDay(date, locale, today, 'dayMonth');
   return <Warning>{days === 0 ? text.clockChangeThatDay : text.clockChangeOn(day)}</Warning>;
 }

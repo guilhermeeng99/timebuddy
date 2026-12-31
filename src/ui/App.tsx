@@ -8,7 +8,7 @@ import { Board } from './Board';
 import { Button } from './controls';
 import icon from './icon.svg';
 import { Legend } from './Legend';
-import { NoticeBar, PreviewBanner, UnsavedWarning } from './Notices';
+import { CONTENT_ID, NoticeBar, PreviewBanner, UnsavedWarning } from './Notices';
 import { Summary } from './Summary';
 import {
   useAccount,
@@ -39,7 +39,11 @@ export function App() {
           </div>
         </div>
       </header>
-      <main className={`${WIDTH} grid gap-4 py-4 pb-28 sm:py-6`}>
+      <main
+        id={CONTENT_ID}
+        tabIndex={-1}
+        className={`${WIDTH} grid gap-4 py-4 pb-28 outline-none sm:py-6`}
+      >
         <PreviewBanner />
         <UnsavedWarning />
         {hasLeftovers && panels && <panels.Leftovers />}

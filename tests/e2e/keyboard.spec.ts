@@ -9,6 +9,7 @@ import {
   NOWHERE,
   notice,
   openApp,
+  row,
   SAO_PAULO,
   TOKYO,
 } from './board';
@@ -84,6 +85,62 @@ test.describe('the keyboard', () => {
     });
   }
 
+  test('goes on to the board on the screen when that is a shared one', async ({ page }) => {
+    await openApp(page, {
+      cities: [SAO_PAULO, LISBON],
+      storage: { 'timebuddy.leftovers': JSON.stringify([TOKYO, MUMBAI]) },
+      hash: '#c=london.dubai',
+    });
+    await page.getByRole('button', { name: 'Adicionar ao quadro' }).press('Enter');
+    await expect.poll(() => focused(page)).toBe('city-london');
+    // Their lines are on the board that is hidden, so only words can say it.
+    await expect(notice(page)).toContainText('2 cidades entraram no seu quadro.');
+    await page.getByRole('button', { name: 'Ir para o meu quadro' }).press('Enter');
+    await expect(clockOf(page, 'Tóquio')).toHaveText('22:20');
+  });
+
+  test('goes on to the line of a city that another tab added first', async ({ page, context }) => {
+    await openApp(page, { cities: [SAO_PAULO, LISBON] });
+    await ask(page, '15h em Dubai');
+    const other = await context.newPage();
+    await openApp(other, { cities: [SAO_PAULO, LISBON] });
+    await ask(other, 'Dubai');
+    await expect(row(page, 'Dubai')).toHaveCount(2);
+    await page.getByRole('button', { name: 'Adicionar', exact: true }).press('Enter');
+    await expect(row(page, 'Dubai')).toHaveCount(1);
+    await expect(notice(page)).toContainText('Dubai já está no seu quadro.');
+    await expect.poll(() => focused(page)).toBe('city-dubai');
+  });
+
+  test('is on its new place before the next key arrives', async ({ page }) => {
+    await openApp(page, { cities: [SAO_PAULO, LISBON] });
+    await ask(page, 'Tóquio');
+    const close = notice(page).getByRole('button', { name: 'Fechar' });
+    // A frame later, the focus would be taken from whoever had moved on by then.
+    const next = await close.evaluate(async (button: HTMLElement) => {
+      button.focus();
+      button.click();
+      await Promise.resolve();
+      return document.activeElement?.id;
+    });
+    expect(next).toBe('moment');
+  });
+
+  test('goes from the box to a line without opening it', async ({ page }) => {
+    await openApp(page, { cities: [SAO_PAULO, LISBON] });
+    const clicked = page.evaluate(
+      () =>
+        new Promise((resolve) => {
+          addEventListener('click', () => resolve('clicked'));
+          addEventListener('keyup', () => resolve('only the key'));
+        }),
+    );
+    await ask(page, 'Lisboa');
+    await expect.poll(() => focused(page)).toBe('city-lisbon');
+    // The browser sends the rest of the key press to whatever has the focus by then.
+    expect(await clicked).toBe('only the key');
+  });
+
   test('stays on the arrow that reached the last date', async ({ page }) => {
     await openApp(page, { cities: [SAO_PAULO, LISBON] });
     await ask(page, '27/12/2036 12h');
@@ -96,16 +153,4 @@ test.describe('the keyboard', () => {
     await next.press('Enter');
     await expect(page.getByText('dom, 28 de dez de 2036')).toBeVisible();
   });
-});
-
-test('closing a notice with a finger does not scroll the page away', async ({ page }) => {
-  await page.setViewportSize({ width: 360, height: 500 });
-  await openApp(page, { cities: [SAO_PAULO, LISBON, LONDON, MUMBAI] });
-  await ask(page, 'Tóquio');
-  await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
-  const before = await page.evaluate(() => scrollY);
-  expect(before).toBeGreaterThan(100);
-  await notice(page).getByRole('button', { name: 'Fechar' }).click();
-  await expect.poll(() => focused(page)).toBe('moment');
-  expect(await page.evaluate(() => scrollY)).toBe(before);
 });

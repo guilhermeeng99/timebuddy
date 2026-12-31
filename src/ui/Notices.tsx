@@ -10,6 +10,9 @@ import type { Notice } from './view';
 
 const LASTS = 8000;
 
+/** Everything below the bar: a place for the focus where every key is left to the page. */
+export const CONTENT_ID = 'content';
+
 /** What just happened, with the way back when there is one. */
 export function NoticeBar() {
   const text = useText();
@@ -22,9 +25,12 @@ export function NoticeBar() {
   const close = () => view.setState({ notice: null });
   const closeByHand = ({ currentTarget, detail }: MouseEvent) => {
     close();
-    // The button leaves with the notice. A finger or a mouse, which have a `detail`,
-    // would not expect the page to scroll as well.
-    if (currentTarget === document.activeElement) focusLater(HANDLE_ID, detail === 0);
+    // The button leaves with the notice, and the focus should not go with it.
+    if (currentTarget !== document.activeElement) return;
+    // The handle takes the arrows and Page Down to choose another hour. Somebody who clicked,
+    // which is what a `detail` tells, would press them to scroll.
+    if (detail === 0) focusLater(HANDLE_ID);
+    else focusLater(CONTENT_ID, false);
   };
 
   // It waits while somebody is reading it or has the focus on its button.
@@ -52,33 +58,36 @@ export function NoticeBar() {
         // biome-ignore lint/a11y/noStaticElementInteractions: it only holds the timer while somebody reads
         <div
           // The border is only seen in forced colours, which have no background to show.
-          className="pointer-events-auto flex max-w-xl items-center gap-x-2 rounded-3xl border border-transparent bg-ink py-1.5 pr-1.5 pl-5 text-canvas shadow-ink/25 shadow-lg max-sm:flex-wrap"
+          // On a phone, a text that does not fit beside its button takes the whole width.
+          className={`pointer-events-auto flex max-w-xl items-center rounded-3xl border border-transparent bg-ink py-1.5 pr-1.5 pl-5 text-canvas shadow-ink/25 shadow-lg ${notice.action ? 'gap-x-4 max-[480px]:flex-wrap' : 'gap-x-2'}`}
           onPointerEnter={() => setHeld(notice)}
           onPointerLeave={() => setHeld(null)}
           onFocus={() => setHeld(notice)}
           onBlur={() => setHeld(null)}
         >
-          {/* On a phone the button goes below, or it would leave the text one word wide. */}
-          <p className="flex-1 py-2 max-sm:min-w-48">{notice.text}</p>
-          {notice.action && (
-            <button
-              type="button"
-              className="min-h-11 shrink-0 rounded-full px-3 font-bold underline underline-offset-4 focus-visible:outline-canvas max-sm:-ml-3"
-              onClick={() => {
-                close();
-                notice.action?.run();
-              }}
+          <p className="flex-auto py-2">{notice.text}</p>
+          {/* Together, or the X alone would fall to a row of its own. */}
+          <div className="flex shrink-0 grow items-center">
+            {notice.action && (
+              <button
+                type="button"
+                className="-ml-3 min-h-11 rounded-full px-3 font-bold underline underline-offset-4 focus-visible:outline-canvas"
+                onClick={() => {
+                  close();
+                  notice.action?.run();
+                }}
+              >
+                {notice.action.label}
+              </button>
+            )}
+            <IconButton
+              label={text.close}
+              className="ml-auto focus-visible:outline-canvas"
+              onClick={closeByHand}
             >
-              {notice.action.label}
-            </button>
-          )}
-          <IconButton
-            label={text.close}
-            className="ml-auto focus-visible:outline-canvas"
-            onClick={closeByHand}
-          >
-            <X size={18} aria-hidden />
-          </IconButton>
+              <X size={18} aria-hidden />
+            </IconButton>
+          </div>
         </div>
       )}
     </div>

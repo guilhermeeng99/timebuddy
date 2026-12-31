@@ -36,13 +36,17 @@ Colours, sizes and contrast are in [design_system.md](design_system.md).
 6. **Yellow on the ruler** marks where every city is at work or one hour from it. A
    board with one city has no yellow: it would always agree with itself.
 7. The numbers on the dots are always 0 to 23. The clocks follow the chosen format.
-8. A row says when its clock changes within 14 days of the date on the screen, counted
-   on the home city's calendar, and all through the day in which it changed. While that
-   date is today, it counts the days: "clock changes in 3 days", then "today", then
-   "changed today" once the hour on the screen is past it. On any other date it names the
-   day of the change, "clock changes on 25 Oct", or says "on this day": a count from a day
-   that is not today would mislead. It also says when the browser disagrees with a table
-   older than 30 days.
+8. A row says when its clock changes within 14 days of the date on the screen, and all
+   through the day in which it changed.
+   * While that date is today, it counts the days on the home city's calendar: "clock
+     changes in 3 days", then "today", then "changed today" once the hour on the screen is
+     past it. Seen from São Paulo, London changes at 22:00, and that is today, though it is
+     already tomorrow there.
+   * On any other date it names the day of the change, "clock changes on 28 Mar", or says
+     "on this day": a count from a day that is not today would mislead. The day is the
+     city's own, the one in its panel and in every calendar there.
+
+   It also says when the browser disagrees with a table older than 30 days.
 9. With the hour of the home city in UTC because nobody knows its zone, every sentence
    says UTC and never the name of that city.
 
@@ -69,7 +73,10 @@ Moving the moment must not draw the dots again. A browser test watches for it.
   name longer than 16 letters. Wider screens name up to four, of 20 letters. The whole
   name is on the line of the city and in its panel.
 * A city whose zone nobody knows is not part of "everyone", and is named: "Not counting
-  Olympus."
+  Olympus." Of more than one, the first is named and the others counted. Below 1024 px a
+  line more is kept for this from the start.
+* Two things can still move it: a nickname all in wide letters, such as "WWWW", and two
+  unknown zones when the first has a name of 16 letters.
 
 ## The box
 
@@ -138,9 +145,15 @@ language of the screen. Code: `src/ask/`.
 * No mouse needed, no keyboard needed, and nothing but the hours scrolls sideways at
   320 px.
 * The focus never falls off the page: when a button goes away with the click, it moves on
-  to the line or the handle that the click was about. A button that stops working under
-  the focus, such as the arrow at the last date, keeps it.
-* On a phone the button of a notice goes below its text.
+  to the line or the handle that the click was about. When a shared board hides that line,
+  it moves to the first one on the screen, and a notice says what happened. A button that
+  stops working under the focus, such as the arrow at the last date, keeps it.
+* It moves before the next key can arrive, so nothing typed goes to the wrong place.
+* The X of a notice gives the focus to the handle when it was pressed on a keyboard. After
+  a mouse or a finger it stays on the page and nothing scrolls: there the arrows and Page
+  Down are for reading on, and not for choosing an hour.
+* On a phone, a notice whose text does not fit beside its button gives the text the whole
+  width, with the button and the X together in the row below.
 * The settings, the panel of a city and sharing load after the board, on their own. When
   they cannot, the board stays, the person hears what to do, and each panel they open
   tries again.

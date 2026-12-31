@@ -20,23 +20,32 @@ import {
   useText,
 } from './services';
 
+/**
+ * Room for the longest answer and for the button from the start: choosing an hour must not
+ * push the board away from under the finger that is choosing it. That is four lines on the
+ * narrowest phones, then three, then two.
+ */
+const ROOM = 'min-h-[94px] min-[390px]:min-h-[75px] md:min-h-[52px]';
+/** One line more up to 1024 px, for "Not counting Olympus." */
+const ROOM_WITH_UNKNOWN = 'min-h-[117px] min-[390px]:min-h-[99px] md:min-h-[75px] lg:min-h-[52px]';
+
 /** The answer in one sentence, and what happens at the chosen hour. */
 export function Summary() {
   const { moment } = useServices();
   const text = useText();
   const chosen = useChosen();
   const isAlone = useMeeting().total < 2;
+  const hasUnknown = useUnknownCities().length > 0;
+  // Only a wide screen has room for both sentences.
   const hasHourAnswer = chosen !== null && !isAlone;
   const backToNow = () => {
     moment.choose(null);
     focusLater(HANDLE_ID);
   };
   return (
-    // Room for the longest answer and for the button from the start: choosing an hour
-    // must not push the board away from under the finger that is choosing it. That is four
-    // lines on the narrowest phones, then three, then two. Only a wide screen has room for
-    // both sentences.
-    <div className="flex min-h-[94px] items-center justify-between gap-4 min-[390px]:min-h-[75px] md:min-h-[52px]">
+    <div
+      className={`flex items-center justify-between gap-4 ${hasUnknown ? ROOM_WITH_UNKNOWN : ROOM}`}
+    >
       <div className="min-w-0 flex-1 text-[17px] leading-snug sm:text-lg">
         <p className={`text-pretty font-semibold ${hasHourAnswer ? 'max-xl:hidden' : ''}`}>
           <DayAnswer /> <NotCounted />
@@ -95,6 +104,8 @@ interface Room {
 const NARROW: Room = { all: 2, first: 2, letters: 16 };
 // Where the fourth name fits, "and 1 more" would only hide it.
 const WIDE: Room = { all: 4, first: 3, letters: 20 };
+/** For what only comes along, after a sentence that has already used the lines. */
+const ONE_NAME = { all: 1, first: 1 };
 
 const narrowScreen = matchMedia('(width < 64rem)');
 
@@ -120,10 +131,10 @@ const shorten = (cities: string[], room: Room, text: Messages) =>
     : [...cities.slice(0, room.first), text.summary.moreCities(cities.length - room.first)];
 
 /** What the person calls them, in as many names as a sentence takes. */
-function useShortNames(): (cities: SavedCity[]) => string[] {
+function useShortNames(limit: Partial<Room> = {}): (cities: SavedCity[]) => string[] {
   const text = useText();
   const language = useLanguage();
-  const room = useRoom();
+  const room = { ...useRoom(), ...limit };
   return (cities) =>
     shorten(
       cities.map((city) => cut(city.nickname ?? savedName(city, language), room)),
@@ -148,10 +159,13 @@ function HourAnswer({ utcInstant }: { utcInstant: number }) {
     : text.summary.works(time, gridName);
 }
 
+const useUnknownCities = (): SavedCity[] =>
+  allCities(useBoard()).filter(({ zoneId }) => !zones.has(zoneId));
+
 /** "Everyone" would be a lie about a city whose zone nobody knows. */
 function NotCounted() {
   const text = useText();
-  const shortNames = useShortNames();
-  const unknown = allCities(useBoard()).filter(({ zoneId }) => !zones.has(zoneId));
+  const shortNames = useShortNames(ONE_NAME);
+  const unknown = useUnknownCities();
   return unknown.length > 0 && text.summary.without(shortNames(unknown));
 }

@@ -1,13 +1,19 @@
+import { flushSync } from 'react-dom';
+
 /**
  * Moves the focus once React has drawn what an action brought. For when the button that
  * had it goes away: otherwise somebody on a keyboard starts over from the top.
  * `isFollowed` is false when the page should stay where it is.
  */
 export const focusLater = (id: string, isFollowed = true): void => {
-  requestAnimationFrame(() => {
+  // Right after the click and not in the next frame: by then somebody may be typing in the
+  // box, and the key would go to whatever took the focus from it.
+  queueMicrotask(() => {
+    flushSync(() => undefined);
     const element = document.getElementById(id);
     element?.focus({ preventScroll: true });
-    if (isFollowed) element?.scrollIntoView({ block: 'nearest' });
+    // This one waits its turn: the board first brings a chosen hour well into sight.
+    if (isFollowed) requestAnimationFrame(() => element?.scrollIntoView({ block: 'nearest' }));
   });
 };
 
