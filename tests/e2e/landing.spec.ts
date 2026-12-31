@@ -151,6 +151,8 @@ test('grows the dots once, unless the person asked for less motion', async ({ pa
       .locator('#board .dot')
       .first()
       .evaluate((dot) => getComputedStyle(dot).animationName);
+  // Early in a minute: when it turns, the board is drawn again and the dots stay still.
+  await page.clock.setFixedTime(NOW);
   await page.goto('./');
   await expect(page.locator('#board time')).toHaveCount(4);
   expect(await animation()).toBe('swell');
