@@ -1,6 +1,6 @@
 # Plano: TimeBuddy só para web
 
-Escrito em 30/12/2026, antes de o app novo existir, e concluído no mesmo dia. Fica como registro do porquê de cada decisão: "hoje", aqui, é o app Flutter. O que cada parte faz agora está em [docs/specs/](../specs/).
+Escrito em 30/12/2026, antes de o app novo existir, e concluído no dia seguinte. Fica como registro do porquê de cada decisão: "hoje", aqui, é o app Flutter. O que cada parte faz agora está em [docs/specs/](../specs/).
 
 O app Flutter (Android e web) vira um site rápido, claro e lilás, feito em React. O Android acaba. O endereço, as contas e as cidades salvas continuam valendo. Neste documento, "quadro" é a lista de cidades salvas de uma pessoa.
 
@@ -232,7 +232,7 @@ O contraste do texto é de pelo menos 4,5:1 e o dos pontos pequenos, de 3:1. As 
 
 ## 7. Etapas
 
-**Todas foram feitas em 30/12/2026**, na `main`, com o site antigo no ar até a troca. O que cada uma entregou está nas specs. Tamanho relativo: P, M, G.
+**Todas foram feitas em 30 e 31/12/2026**, na `main`, com o site antigo no ar até a troca. O que cada uma entregou está nas specs. Tamanho relativo: P, M, G.
 
 ### Etapa 0. Consertar o app atual (P)
 

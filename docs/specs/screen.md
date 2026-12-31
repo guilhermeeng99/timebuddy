@@ -157,4 +157,8 @@ language of the screen. Code: `src/ask/`.
 * The settings, the panel of a city and sharing load after the board, on their own. When
   they cannot, the board stays, the person hears what to do, and each panel they open
   tries again.
+* What reads the box loads after the board too, or as soon as somebody goes to the box.
+  Nothing typed before it arrives is lost: the options appear, and an Enter that was
+  already pressed counts once, unless the text changed since. When it cannot load, the
+  person hears it and the next letter tries again.
 * First load: 160 KB compressed, fonts included. A browser test measures it.

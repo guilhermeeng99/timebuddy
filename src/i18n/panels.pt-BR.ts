@@ -1,6 +1,6 @@
 import type { PanelMessages } from './panels.en';
 import { list } from './pt-BR';
-import { toCity } from './pt-grammar';
+import { toCity, verbFor } from './pt-grammar';
 
 export const panelsPtBR: PanelMessages = {
   city: {
@@ -74,10 +74,8 @@ export const panelsPtBR: PanelMessages = {
     replaceBody: (email) =>
       `Elas são de outra conta e podem não estar salvas em outro lugar. Se você continuar como ${email}, elas são apagadas deste navegador.`,
     replaceConfirm: 'Apagar e continuar',
-    leftovers: (cities) =>
-      cities.length === 1
-        ? `${cities[0]} estava só neste navegador.`
-        : `${list(cities)} estavam só neste navegador.`,
+    leftovers: ([first = '', ...others]) =>
+      `${list([first, ...others])} ${others.length ? 'estavam' : verbFor(first, 'estava', 'estavam')} só neste navegador.`,
     addLeftovers: 'Adicionar ao quadro',
     dismissLeftovers: 'Deixar de fora',
     problem: {

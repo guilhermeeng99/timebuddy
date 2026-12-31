@@ -76,10 +76,8 @@ export const panelsEn = {
     replaceBody: (email: string) =>
       `They belong to another account and may not be saved anywhere else. If you go on as ${email}, they are erased from this browser.`,
     replaceConfirm: 'Erase and go on',
-    leftovers: (cities: string[]) =>
-      cities.length === 1
-        ? `${cities[0]} was only in this browser.`
-        : `${list(cities)} were only in this browser.`,
+    // No verb here agrees with the city either: see `notice` in en.ts.
+    leftovers: (cities: string[]) => `Only this browser had ${list(cities)}.`,
     addLeftovers: 'Add to my board',
     dismissLeftovers: 'Leave out',
     problem: {

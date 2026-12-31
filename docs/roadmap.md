@@ -4,7 +4,7 @@
 
 * **August to December 2026.** The first TimeBuddy, in Flutter, for Android and the
   web. Its last version is the tag `flutter-final`.
-* **30 December 2026.** Rewritten for the web only, in React, with a new look. Why and
+* **31 December 2026.** Rewritten for the web only, in React, with a new look. Why and
   how: [rewrite/plano.md](rewrite/plano.md) (in Portuguese). It joined the grid, the
   world clock and the converter into one screen, and added typing "3pm in Lisbon",
   half-hour zones in the right place, shared links, copy as text, calendars and time

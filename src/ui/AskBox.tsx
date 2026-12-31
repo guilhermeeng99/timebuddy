@@ -40,16 +40,32 @@ export function AskBox() {
   const answer = useAnswer(typed);
   const { asked, options } = answer(reader);
   const pick = usePick();
+  /** The text that an Enter is waiting with, until its reader arrives. */
+  const entered = useRef('');
   useSlashKey(input);
 
   const isShown = isOpen && asked !== null;
 
+  const write = (value: string) => {
+    entered.current = '';
+    setTyped(value);
+    setActive(0);
+  };
+
   const choose = (option: Suggestion | undefined) => {
     if (!option) return;
-    setTyped('');
-    setActive(0);
+    write('');
     setOpen(false);
     pick(option);
+  };
+
+  /** Somebody typed faster than the reader arrived. Changing the text takes the Enter back. */
+  const chooseOnArrival = async () => {
+    entered.current = typed;
+    const arrived = await load();
+    if (!typed || entered.current !== typed) return;
+    entered.current = '';
+    choose(answer(arrived).options[0]);
   };
 
   const onKeyDown = (event: KeyboardEvent) => {
@@ -63,12 +79,11 @@ export function AskBox() {
       // The rest of this key press would open the line that the focus moves on to.
       event.preventDefault();
       if (reader) choose(options[active]);
-      // Typed faster than the reader arrived.
-      else if (typed) void load().then((arrived) => choose(answer(arrived).options[0]));
+      else void chooseOnArrival();
     }
     if (event.key === 'Escape') {
       if (isShown) setOpen(false);
-      else setTyped('');
+      else write('');
     }
   };
 
@@ -94,8 +109,7 @@ export function AskBox() {
           className="h-full min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-ink-soft placeholder:opacity-100"
           value={typed}
           onChange={(event) => {
-            setTyped(event.target.value);
-            setActive(0);
+            write(event.target.value);
             setOpen(true);
             void load();
           }}
@@ -111,7 +125,7 @@ export function AskBox() {
             label={text.ask.clear}
             className="size-10"
             onClick={() => {
-              setTyped('');
+              write('');
               input.current?.focus();
             }}
           >
