@@ -417,6 +417,26 @@ describe('another person in the same browser', () => {
     expect(cloud.get('bruno', 'board-web')).toBeNull();
   });
 
+  it('erases nothing when another tab has ended that login meanwhile', async () => {
+    const { browser, cloud, tab } = await brunoArrives();
+    // The same browser, so the login that the new tab ends is the one of both.
+    const other = browser.openTab(cloud, { user: bruno });
+    await other.account.start();
+    tab.wire.user = other.wire.user;
+    await tab.account.replaceBoard();
+    expect(tab.state()).toMatchObject({ status: 'signed-out', newcomer: null, problem: 'unknown' });
+    expect(tab.cities()).toEqual(['lisbon', 'tokyo', 'paris']);
+    expect(browser.json(KEYS.board)).toMatchObject(board('lisbon', 'tokyo', 'paris'));
+  });
+
+  it('is still being asked after the connection comes and goes', async () => {
+    const { tab } = await brunoArrives();
+    await tab.is('online');
+    expect(tab.state()).toMatchObject({ newcomer: { name: 'Bruno' } });
+    await tab.account.replaceBoard();
+    expect(tab.state()).toMatchObject({ status: 'signed-in', user: { name: 'Bruno' } });
+  });
+
   it('leaves after saying no, and the first one goes on', async () => {
     const { cloud, tab } = await brunoArrives();
     await tab.account.keepBoard();

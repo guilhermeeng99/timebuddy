@@ -247,7 +247,9 @@ export function createAccount({
       if (isSettled()) void followOtherTabs();
     });
     page.on('online', () => {
-      if (!session && isSettled()) void look();
+      // While a newcomer has not answered, `look` would end their login.
+      const { newcomer } = store.getState();
+      if (!session && !newcomer && isSettled()) void look();
     });
     board.subscribe(leftovers.settle);
   }
@@ -289,7 +291,16 @@ export function createAccount({
   async function replaceBoard(): Promise<void> {
     const { newcomer } = store.getState();
     if (!newcomer) return;
-    await attempt(async () => welcome(remote ?? (await load()), newcomer, true));
+    await attempt(async () => {
+      const from = remote ?? (await load());
+      // Another tab may have ended this login since, and then the board here would be
+      // erased for nobody.
+      if ((await from.session())?.uid !== newcomer.uid) {
+        store.setState(signedOut);
+        throw new RemoteError('unknown');
+      }
+      await welcome(from, newcomer, true);
+    });
   }
 
   /** The other answer: the board stays where it is, and the newcomer leaves. */

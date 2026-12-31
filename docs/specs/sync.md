@@ -22,7 +22,8 @@ Code: `src/sync/`. The project behind it is in
    account created again, which has a new id and the same address. If somebody else
    signs in, the board here may exist nowhere else, so the screen asks before erasing it.
    A no ends their login and leaves the board. Until they answer nobody is signed in, and
-   closing the tab is a no.
+   closing the tab is a no. So is opening the app in another one: a yes after that erases
+   nothing, and says that it did not work.
 6. **All tabs follow** when one of them signs in or out, even if they were asleep. When
    two windows of Google, forgotten in two tabs, let in two people, nobody can tell who
    should be here: both logins end and the board stays.
