@@ -177,7 +177,8 @@ if (!options.force && current?.release === release && age < REFRESH_DAYS) {
   const from = Number(options.from ?? now.getUTCFullYear() - 10);
   const table = build(folder, release, today, from, now.getUTCFullYear() + 21);
   if (current) assertNothingLost(current, table);
-  writeFileSync(options.out, `${JSON.stringify(table)}\n`);
+  // As Biome would write it, or the lint would refuse every new table.
+  writeFileSync(options.out, `${JSON.stringify(table, null, 2)}\n`);
   rmSync(folder, { recursive: true });
   console.log(`${release}: ${table.zones.length} clocks, ${table.links.split(' ').length} links`);
 }

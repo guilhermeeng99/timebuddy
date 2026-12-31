@@ -64,7 +64,9 @@ describe('against the Flutter app, from 2010 on', () => {
     // Not a place, and one the old app had wrong: Vostok does not follow Urumqi.
     const skipped = ['Factory', 'Antarctica/Vostok'];
     const pairs = Object.entries(cases.aliases).filter(([name]) => !skipped.includes(name));
-    const months = Array.from({ length: 240 }, (_, i) => Date.UTC(2016, i, 1));
+    // The table moves on a year each January, and these cases with it.
+    const first = new Date(zones.firstInstant).getUTCFullYear();
+    const months = Array.from({ length: 240 }, (_, i) => Date.UTC(first, i, 1));
     const wrong = failures(pairs, ([name, target]) =>
       months.every((at) => zones.offsetAt(name, at) === zones.offsetAt(target, at)),
     );

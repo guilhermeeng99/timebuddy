@@ -102,10 +102,16 @@ describe('dates', () => {
   });
 
   it('stay ten years around today and inside the table', () => {
-    const { first, last } = dateLimits(zones, { year: 2026, month: 12, day: 30 });
+    // Limits of its own: the ones of the table the app ships move on every January.
+    const table = {
+      ...zones,
+      firstInstant: Date.UTC(2016, 0, 1),
+      endInstant: Date.UTC(2047, 0, 1),
+    };
+    const { first, last } = dateLimits(table, { year: 2026, month: 12, day: 30 });
     expect(toIsoDate(first)).toBe('2016-12-28');
     expect(toIsoDate(last)).toBe('2036-12-28');
-    const early = dateLimits(zones, { year: 2026, month: 1, day: 1 });
+    const early = dateLimits(table, { year: 2026, month: 1, day: 1 });
     expect(toIsoDate(early.first)).toBe('2016-01-03');
   });
 });

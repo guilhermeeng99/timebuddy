@@ -41,7 +41,7 @@ jobs:
         run: node scripts/zone-table.ts
 
       - name: Rules
-        run: npm run typecheck && npm test
+        run: npm run typecheck && npm run lint && npm test
 
       # A push made by a workflow starts no other workflow, so publishing is asked for
       # by name. That run checks everything again before it replaces the site.
