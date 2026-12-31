@@ -1,7 +1,7 @@
 name: Check and publish
 
-# Every push and pull request is checked. Only `main` publishes, and what it
-# publishes replaces the whole site:
+# Every push to `main` and every pull request is checked. Only `main` publishes, and
+# what it publishes replaces the whole site:
 #
 #   /timebuddy/      the landing page  (index.html)
 #   /timebuddy/app/  the app           (app/index.html)
@@ -89,7 +89,8 @@ jobs:
 
       - name: Two devices and one account
         run: |
-          export JAVA_HOME="$JAVA_HOME_21_X64"
+          # The emulators start the first `java` they find, and never look at JAVA_HOME.
+          export PATH="$JAVA_HOME_21_X64/bin:$PATH"
           npx --yes --package firebase-tools@15 npm run e2e:sync
 
   deploy:

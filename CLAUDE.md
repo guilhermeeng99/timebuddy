@@ -214,7 +214,7 @@ npm run lint         # Biome, check only
 npm run format       # Biome, writes the fixes
 npm test             # rules, with Vitest
 npm run e2e          # builds, then opens it in a real browser
-npm run verify       # everything above, in order
+npm run verify       # types, lint, rules and browser tests, in that order
 npm run e2e:sync     # accounts, on the Firebase emulators; CI runs it too
 ```
 

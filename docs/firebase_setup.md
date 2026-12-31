@@ -44,7 +44,8 @@ npm run e2e:sync
 It should take less than a minute, and covers signing in through the window, two devices
 writing at once, the Flutter documents, the rules, and deleting the account. The
 window needs the internet, because Firebase loads a script of Google's for it. GitHub
-runs it on every push, and nothing is published when it fails.
+runs it on every push to `main` and every pull request, and nothing is published when it
+fails.
 
 **Never leave `--project demo-timebuddy` out of that script.** The `demo-` prefix makes
 the emulators refuse to reach a real project.
