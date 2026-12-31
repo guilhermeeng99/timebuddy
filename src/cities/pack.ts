@@ -14,11 +14,16 @@ const packZone = ({ zoneId, name }: City) =>
 const unpackZone = (packed: string, name: string) =>
   packed.endsWith('/') ? packed + inZone(name) : packed;
 
+/** Equal weights and equal zones side by side take half a kilobyte less than by code. */
+const byWeightAndZone = (a: City, b: City) =>
+  (b.weight ?? 0) - (a.weight ?? 0) || (a.zoneId < b.zoneId ? -1 : 1);
+
 /**
  * The form in which the build sends the catalog. `cities.json` is written for people,
  * and this is a third smaller once compressed. What only repeats the name is left out.
  */
-export function pack(cities: readonly City[]): PackedCities {
+export function pack(written: readonly City[]): PackedCities {
+  const cities = written.toSorted(byWeightAndZone);
   const join = (field: (city: City) => string | number | undefined) =>
     cities.map((city) => field(city) ?? '').join('|');
   return {
@@ -32,6 +37,7 @@ export function pack(cities: readonly City[]): PackedCities {
   };
 }
 
+/** In the order of `cities.json` again, which is by code. */
 export function unpack(packed: PackedCities): City[] {
   const split = (field: keyof City) => packed[field].split('|');
   const codes = split('code');
@@ -40,7 +46,7 @@ export function unpack(packed: PackedCities): City[] {
   const countries = split('country');
   const weights = split('weight');
   const aliases = split('aliases');
-  return split('name').map((name, i) => {
+  const cities = split('name').map((name, i) => {
     const city: City = {
       code: codes[i] || usualCode(name),
       zoneId: unpackZone(zoneIds[i] ?? '', name),
@@ -52,4 +58,5 @@ export function unpack(packed: PackedCities): City[] {
     if (aliases[i]) city.aliases = aliases[i].split(',');
     return city;
   });
+  return cities.sort((a, b) => (a.code < b.code ? -1 : 1));
 }
