@@ -94,6 +94,30 @@
     font-weight: 720;
   }
 
+  /* AM and PM go under the numbers, and all of it moves up: the red dot stands at the foot
+   * of the ruler and would cover the letters. */
+  .board-ruler-number small {
+    font-size: 9.5px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+  }
+
+  .board-ruler-halves .board-ruler-number {
+    bottom: 9px;
+    align-content: center;
+    row-gap: 1px;
+    line-height: 1;
+  }
+
+  .board-ruler-halves .board-shared {
+    top: 3px;
+    bottom: 12px;
+  }
+
+  .board-ruler-halves .board-shared .board-ruler-number {
+    bottom: 0;
+  }
+
   .board-hours {
     z-index: 2;
   }
@@ -261,6 +285,10 @@
     line-height: 28px;
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
+  }
+
+  .board-ruler-halves .board-handle-chosen span {
+    translate: 0 -4.5px;
   }
 
   /* Room for the label beside the hours. */

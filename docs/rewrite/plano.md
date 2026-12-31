@@ -222,6 +222,7 @@ Escolhida em 30/12/2026. As horas são pontos que crescem no expediente e encolh
 | Madrugada | anel vazio de 9 px | `#7E6C9E` | `#8A7AAB` |
 
 - **Números escondidos.** Os pontos pequenos não mostram a hora. Ela aparece na hora atual, na hora escolhida e, no computador, ao passar o mouse. O leitor de tela lê a hora e a faixa de todos.
+- **12 horas.** A régua e os pontos seguem o formato do relógio. Com AM/PM, a régua traz as letras embaixo de cada número e o ponto só o número, de 1 a 12: dentro dele as letras ficariam com 8 px. Até 31/12/2026 os pontos iam sempre de 0 a 23, e o quadro dizia "3:00 PM" em cima e "15" embaixo.
 - **Meia hora.** Cada ponto ocupa a hora inteira daquela cidade. Na Índia, a linha toda fica deslocada meio passo, e o disco continua com dois algarismos.
 - **Amarelo** só na régua de horas, no topo da grade.
 - **Letra:** Hanken Grotesk, 36 KB, servida pelo próprio site.

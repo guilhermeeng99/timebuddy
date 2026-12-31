@@ -1,12 +1,12 @@
 import type { SiteMessages } from '../i18n/site.en';
 import { DEFAULT_WORKING_HOURS, type HourBand, hourBand } from '../time/band';
-import { type ClockFormat, formatClock } from '../time/format';
+import { type ClockFormat, formatClock, formatHour } from '../time/format';
 import { localHours, type Span } from '../time/hours';
 import { HOUR, type Zones } from '../time/zones';
 import type { SiteCityCode } from './cities';
 import { each, short } from './html';
 import { type BoardPlace, buildBoard, place } from './live-board';
-import { dotsHtml, hourNumber, lineHtml, trackHtml } from './track';
+import { dotsHtml, lineHtml, trackHtml } from './track';
 
 /** The drawings that illustrate the page. They show one January day, never "now". */
 
@@ -41,10 +41,10 @@ function onDial(hour: number, radius: number): [x: number, y: number] {
  * The mark of the product as a whole day: 24 dots around a hand. The hand is only
  * drawn by the live page, since red means now.
  */
-export function dialSvg(text: SiteMessages): string {
+export function dialSvg(text: SiteMessages, clock: ClockFormat): string {
   const dots = each(
     Array.from({ length: 24 }, (_, hour) => hour),
-    dialDot,
+    (hour) => dialDot(hour, clock),
   );
   const word = (y: number, name: string) =>
     `<text class="dial-word" x="${CENTER}" y="${y}">${name}</text>`;
@@ -52,12 +52,12 @@ export function dialSvg(text: SiteMessages): string {
 ${word(82, text.dots.midnight)}${word(326, text.dots.noon)}<g id="dial-hand"></g></svg>`;
 }
 
-function dialDot(hour: number): string {
+function dialDot(hour: number, clock: ClockFormat): string {
   const band = hourBand(hour, DEFAULT_WORKING_HOURS);
   const [x, y] = onDial(hour + 0.5, RING).map(short);
   const circle = `<circle class="${band}" cx="${x}" cy="${y}" r="${DIAL_SIZES[band]}"/>`;
   if (band === 'off' || band === 'night') return circle;
-  return `${circle}<text class="on-${band}" x="${x}" y="${y}" dy=".36em">${hourNumber(hour)}</text>`;
+  return `${circle}<text class="on-${band}" x="${x}" y="${y}" dy=".36em">${formatHour(hour, clock)}</text>`;
 }
 
 /** The red hand, pointing at a time of day. */
@@ -75,10 +75,10 @@ export const exampleDay = (zones: Zones): Span =>
   buildBoard(zones, [place('sao-paulo')], EXAMPLE_INSTANT).day;
 
 /** A whole day of one city, drawn large enough to run off both edges of a phone. */
-export function stripHtml(zones: Zones, code: SiteCityCode): string {
+export function stripHtml(zones: Zones, code: SiteCityCode, clock: ClockFormat): string {
   const drawn = exampleDay(zones);
   const hours = localHours(zones, place(code).zoneId, drawn, DEFAULT_WORKING_HOURS);
-  return trackHtml(drawn, dotsHtml(hours, drawn), 'strip');
+  return trackHtml(drawn, dotsHtml(hours, drawn, clock), 'strip');
 }
 
 /** "Pick an hour": one line through two cities, with 15:00 in Lisbon on its flag. */
@@ -87,16 +87,16 @@ export function pickedHtml(zones: Zones, text: SiteMessages, clock: ClockFormat)
   const line = lineHtml('picked', EXAMPLE_INSTANT, drawn);
   const row = (code: SiteCityCode, flag = '') => {
     const hours = localHours(zones, place(code).zoneId, drawn, DEFAULT_WORKING_HOURS);
-    return `<p>${text.cities[code]}</p>${trackHtml(drawn, line + dotsHtml(hours, drawn) + flag)}`;
+    return `<p>${text.cities[code]}</p>${trackHtml(drawn, line + dotsHtml(hours, drawn, clock) + flag)}`;
   };
   const time = exampleTime(zones, 'lisbon', clock);
   return row('lisbon', `<span class="flag" style="--at:8">${time}</span>`) + row('sao-paulo');
 }
 
 /** The two rows that show why half an hour matters. */
-export function halfHourHtml(zones: Zones, text: SiteMessages): string {
+export function halfHourHtml(zones: Zones, text: SiteMessages, clock: ClockFormat): string {
   const row = (code: SiteCityCode) =>
-    `<div class="strip-row"><p>${text.cities[code]}</p>${stripHtml(zones, code)}</div>`;
+    `<div class="strip-row"><p>${text.cities[code]}</p>${stripHtml(zones, code, clock)}</div>`;
   return row('sao-paulo') + row('mumbai');
 }
 

@@ -40,7 +40,10 @@ Colours, sizes and contrast are in [design_system.md](design_system.md).
    begins. Near the end of the day the date goes before the line, and the line stays.
 6. **Yellow on the ruler** marks where every city is at work or one hour from it. A
    board with one city has no yellow: it would always agree with itself.
-7. The numbers on the dots are always 0 to 23. The clocks follow the chosen format.
+7. The ruler and the dots follow the chosen format, like the clocks. In 12 hours the ruler
+   says AM or PM under every number, and a dot has only its number, from 1 to 12: there is
+   no room in it for letters large enough to read. Its row's clock and its size tell which
+   half of the day it is.
 8. A row says when its clock changes within 14 days of the date on the screen, and all
    through the day in which it changed.
    * While that date is today, it counts the days on the home city's calendar: "clock

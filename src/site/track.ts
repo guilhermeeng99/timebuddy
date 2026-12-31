@@ -1,3 +1,4 @@
+import { type ClockFormat, formatHour } from '../time/format';
 import type { LocalHour, Span } from '../time/hours';
 import { HOUR } from '../time/zones';
 import { each, short } from './html';
@@ -7,24 +8,23 @@ export const hoursInto = (drawn: Span, utcInstant: number): number =>
   (utcInstant - drawn.from) / HOUR;
 
 /**
- * Always 00 to 23, as in the app: there is no room for AM and PM in a dot, and a row
- * of 24 would show every number twice without saying which one it is.
- */
-export const hourNumber = (hour: number): string => String(hour).padStart(2, '0');
-
-/**
  * The dots of one row. Each stands in the middle of an hour of that city's own
  * clock, so a half-hour zone falls half a step to the side by itself. The hour that
  * holds `marked` shows its number even when its dot is small.
  */
-export function dotsHtml(hours: readonly LocalHour[], drawn: Span, marked: number | null = null) {
+export function dotsHtml(
+  hours: readonly LocalHour[],
+  drawn: Span,
+  clock: ClockFormat,
+  marked: number | null = null,
+) {
   const middle = ({ from, until }: LocalHour) => (from + until) / 2;
   const inside = hours.filter((hour) => middle(hour) >= drawn.from && middle(hour) <= drawn.until);
   return each(inside, (hour) => {
     const isMarked = marked !== null && hour.from <= marked && marked < hour.until;
     const name = `dot ${hour.band}${isMarked ? ' marked' : ''}`;
     const at = short(hoursInto(drawn, middle(hour)));
-    return `<span class="${name}" style="--at:${at}">${hourNumber(hour.hour)}</span>`;
+    return `<span class="${name}" style="--at:${at}">${formatHour(hour.hour, clock)}</span>`;
   });
 }
 

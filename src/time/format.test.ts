@@ -14,7 +14,9 @@ import {
   formatDate,
   formatDay,
   formatDifference,
+  formatHour,
   formatOffset,
+  halfOfDay,
   readsMonthFirst,
 } from './format';
 import { zones } from './zone-table';
@@ -34,6 +36,18 @@ it.each([
 ])('writes %i:05 in both clocks', (hour, h24, h12) => {
   expect(formatClock({ hour, minute: 5, second: 9 }, 'h24')).toBe(h24);
   expect(formatClock({ hour, minute: 5, second: 9 }, 'h12')).toBe(h12);
+});
+
+it.each([
+  [0, '00', '12', 'AM'],
+  [9, '09', '9', 'AM'],
+  [12, '12', '12', 'PM'],
+  [15, '15', '3', 'PM'],
+  [23, '23', '11', 'PM'],
+])('names the hour %i in both clocks', (hour, h24, h12, half) => {
+  expect(formatHour(hour, 'h24')).toBe(h24);
+  expect(formatHour(hour, 'h12')).toBe(h12);
+  expect(halfOfDay(hour)).toBe(half);
 });
 
 it('adds the seconds when asked', () => {

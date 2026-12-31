@@ -1,5 +1,5 @@
 import type { SavedCity } from '../board/board';
-import { formatClock, formatDate } from '../time/format';
+import { formatClock, formatDate, formatHour } from '../time/format';
 import { type LocalHour, localHours, type Span } from '../time/hours';
 import { zones } from '../time/zone-table';
 import { HOUR } from '../time/zones';
@@ -13,8 +13,6 @@ export const placed = (span: Span, day: Span) => ({
   left: place(span.from, day),
   width: `${((span.until - span.from) / (day.until - day.from)) * 100}%`,
 });
-
-const two = (value: number) => String(value).padStart(2, '0');
 
 const isWhole = (hour: Span, day: Span) => hour.from >= day.from && hour.until <= day.until;
 
@@ -58,7 +56,7 @@ function Hour({ hour, day, zoneId }: { hour: LocalHour; day: Span; zoneId: strin
         </span>
       )}
       <span aria-hidden className={`board-dot board-dot-${hour.band}`}>
-        {two(hour.hour)}
+        {formatHour(hour.hour, clock)}
       </span>
       <span className="sr-only">{text.board.hour(time, text.board.band[hour.band])}</span>
     </li>
@@ -68,11 +66,12 @@ function Hour({ hour, day, zoneId }: { hour: LocalHour; day: Span; zoneId: strin
 /** Opens the small dot of the moment on the screen, on top of the ones already drawn. */
 function CurrentHour({ hours, day }: { hours: LocalHour[]; day: Span }) {
   const instant = useInstant();
+  const { clock } = usePreferences();
   const hour = hours.find(({ from, until }) => from <= instant && instant < until);
   if (!hour || hour.band === 'work' || hour.band === 'edge' || !isWhole(hour, day)) return null;
   return (
     <li aria-hidden className="board-hour pointer-events-none" style={placed(hour, day)}>
-      <span className="board-dot board-dot-open">{two(hour.hour)}</span>
+      <span className="board-dot board-dot-open">{formatHour(hour.hour, clock)}</span>
     </li>
   );
 }

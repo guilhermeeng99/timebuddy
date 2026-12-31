@@ -16,9 +16,23 @@ export function formatClock(
   showSeconds = false,
 ): string {
   const tail = `${two(minute)}${showSeconds ? `:${two(second)}` : ''}`;
-  if (format === 'h24') return `${two(hour)}:${tail}`;
-  return `${hour % 12 || 12}:${tail} ${hour < 12 ? 'AM' : 'PM'}`;
+  const time = `${formatHour(hour, format)}:${tail}`;
+  return format === 'h24' ? time : `${time} ${halfOfDay(hour)}`;
 }
+
+/**
+ * The number of an hour on the ruler and in the dots, always in the format of the clocks
+ * beside them. On 12 hours it needs `halfOfDay` somewhere near.
+ *
+ * ```ts
+ * formatHour(15, 'h24'); // '15'
+ * formatHour(15, 'h12'); // '3'
+ * ```
+ */
+export const formatHour = (hour: number, format: ClockFormat): string =>
+  format === 'h24' ? two(hour) : String(hour % 12 || 12);
+
+export const halfOfDay = (hour: number): 'AM' | 'PM' => (hour < 12 ? 'AM' : 'PM');
 
 /** Difference to UTC: `+05:30`. The minus is a real one, so it is read aloud. */
 export function formatOffset(minutes: number): string {

@@ -2,7 +2,7 @@ import type { Language } from '../i18n/language';
 import { type SiteMessages, siteEn } from '../i18n/site.en';
 import { sitePtBR } from '../i18n/site.pt-BR';
 import { fromIsoDate } from '../time/dates';
-import { type ClockFormat, formatDate } from '../time/format';
+import { type ClockFormat, formatDate, formatHour } from '../time/format';
 import { zones } from '../time/zone-table';
 import type { CalendarDate } from '../time/zones';
 import { boardHtml, clocksHtml } from './board-html';
@@ -158,17 +158,17 @@ ${way(type, `<p class="typed" aria-hidden="true">${type.typed}</p>${clocks}`)}
 </ol></section>`;
 }
 
-function dotsHtml({ text }: Edition): string {
+function dotsHtml({ text, clock }: Edition): string {
   const { title, body, hours, shared, ...bands } = text.dots;
   const line = (sample: string, { name, body: words }: { name: string; body: string }) =>
     `<div><dt><span class="sample" aria-hidden="true">${sample}</span>${name}</dt><dd>${words}</dd></div>`;
   const dot = (band: string, number = '') => `<span class="dot ${band}">${number}</span>`;
   return `<section class="wrap section size">
 <div class="size-title"><h2>${pieces(title)}</h2><p class="lead">${body}</p></div>
-${dialSvg(text)}
+${dialSvg(text, clock)}
 <div class="legend"><dl>
-${line(dot('work', '10'), bands.work)}
-${line(dot('edge', '08'), bands.edge)}
+${line(dot('work', formatHour(10, clock)), bands.work)}
+${line(dot('edge', formatHour(8, clock)), bands.edge)}
 ${line(dot('off'), bands.off)}
 ${line(dot('night'), bands.night)}
 ${line('<span class="yellow">10</span>', shared)}
@@ -193,7 +193,7 @@ function careHtml({ text, clock }: Edition, language: Language): string {
   const checked = fromIsoDate(zones.checked);
   const inUse = checked && rules.inUse(zones.release, wholeDate(checked, language));
   return `<section class="care" data-theme="dark"><div class="wrap"><h2>${pieces(title)}</h2></div>
-<div class="wrap strips">${halfHourHtml(zones, text)}</div>
+<div class="wrap strips">${halfHourHtml(zones, text, clock)}</div>
 <div class="wrap reasons">
 <div><h3>${half.title}</h3><p>${half.body(...nineOClock(zones, clock))}</p></div>
 <div><h3>${change.title}</h3><p>${change.body}</p></div>
@@ -226,7 +226,7 @@ ${list([send.link, send.text, send.calendar])}</div>
 const closingHtml = (edition: Edition): string => `<section class="closing">
 <div class="wrap"><h2>${edition.text.closing.title}</h2>
 <p class="act">${openLink(edition, 'button', edition.text.open)}<span>${edition.text.free}</span></p></div>
-${stripHtml(zones, 'sao-paulo')}</section>`;
+${stripHtml(zones, 'sao-paulo', edition.clock)}</section>`;
 
 const footerHtml = (edition: Edition): string => `<footer class="foot"><div class="wrap bar">
 <p class="brand"><img src="/favicon.svg" alt="" width="32" height="32" />TimeBuddy</p>

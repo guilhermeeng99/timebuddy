@@ -41,6 +41,25 @@ test.describe('the first visit', () => {
       await expect(page.locator('html')).toHaveAttribute('lang', 'en');
       await expect(clockOf(page, 'São Paulo')).toHaveText('10:20AM');
     });
+
+    test('counts the hours like the clocks, on the ruler and in the dots', async ({ page }) => {
+      await openApp(page, { cities: [SAO_PAULO, TOKYO] });
+      const ruler = page
+        .locator('.board-ruler-track > div')
+        .first()
+        .locator('> .board-ruler-number');
+      const half = (name: string) =>
+        ['12', ...Array.from({ length: 11 }, (_, i) => `${i + 1}`)].map((hour) => hour + name);
+      await expect(ruler).toHaveText([...half('AM'), ...half('PM')]);
+      const work = row(page, 'São Paulo').locator('.board-dot-work');
+      await expect(work).toHaveText(['9', '10', '11', '12', '1', '2', '3', '4']);
+      await expect(row(page, 'Tokyo').locator('.board-dot-open')).toHaveText('10');
+      // The red dot stands on the edge of the ruler, below the letters.
+      const letters = await ruler.nth(10).locator('small').boundingBox();
+      const dot = await handle(page).locator('span').boundingBox();
+      if (!letters || !dot) throw new Error('nothing on the ruler');
+      expect(dot.y).toBeGreaterThan(letters.y + letters.height);
+    });
   });
 });
 

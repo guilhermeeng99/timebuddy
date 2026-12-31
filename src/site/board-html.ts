@@ -1,7 +1,14 @@
 import type { Language } from '../i18n/language';
 import type { SiteMessages } from '../i18n/site.en';
 import { daysBetween } from '../time/dates';
-import { type ClockFormat, formatClock, formatDate, formatDifference } from '../time/format';
+import {
+  type ClockFormat,
+  formatClock,
+  formatDate,
+  formatDifference,
+  formatHour,
+  halfOfDay,
+} from '../time/format';
 import type { LocalHour, Span } from '../time/hours';
 import { HOUR, type Zones } from '../time/zones';
 import { each, escapeHtml, short } from './html';
@@ -12,7 +19,7 @@ import {
   longestSpan,
   workSpans,
 } from './live-board';
-import { dotsHtml, hourNumber, hoursInto, lineHtml, stretchHtml, trackHtml } from './track';
+import { dotsHtml, hoursInto, lineHtml, stretchHtml, trackHtml } from './track';
 
 export interface BoardLook {
   zones: Zones;
@@ -72,7 +79,7 @@ function rulerHtml({ rows, day, meeting }: LiveBoard, look: BoardLook): string {
     look.now === null
       ? ''
       : formatDate(look.zones.localAt(home.zoneId, look.now), look.language, 'long');
-  const ticks = each(home.hours, (hour) => tickHtml(hour, meeting.spans, day));
+  const ticks = each(home.hours, (hour) => tickHtml(hour, meeting.spans, day, look.clock));
   const yellow = each(meeting.spans, (span) => stretchHtml('shared', span, day));
   return `<div class="row ruler"><p class="date">${date}</p>${trackHtml(day, yellow + ticks)}</div>`;
 }
@@ -81,7 +88,7 @@ function rulerHtml({ rows, day, meeting }: LiveBoard, look: BoardLook): string {
  * On a phone there is room for one number in six, plus the one where the yellow
  * begins. A number that would touch that one gives way to it.
  */
-function tickHtml(hour: LocalHour, shared: readonly Span[], day: Span): string {
+function tickHtml(hour: LocalHour, shared: readonly Span[], day: Span, clock: ClockFormat): string {
   const middle = (hour.from + hour.until) / 2;
   const isShared = shared.some(({ from, until }) => hour.from >= from && hour.until <= until);
   const opens = shared.some(({ from }) => hour.from <= from && from < hour.until);
@@ -89,7 +96,8 @@ function tickHtml(hour: LocalHour, shared: readonly Span[], day: Span): string {
   const always = opens || (hour.hour % 6 === 0 && !crowded);
   const name = `tick${isShared ? ' hit' : ''}${always ? ' always' : ''}`;
   const at = short(hoursInto(day, middle));
-  return `<span class="${name}" style="--at:${at}">${hourNumber(hour.hour)}</span>`;
+  const half = clock === 'h12' ? `<small>${halfOfDay(hour.hour)}</small>` : '';
+  return `<span class="${name}" style="--at:${at}">${formatHour(hour.hour, clock)}${half}</span>`;
 }
 
 function rowHtml(row: BoardRow, { rows, day, meeting }: LiveBoard, look: BoardLook): string {
@@ -97,7 +105,7 @@ function rowHtml(row: BoardRow, { rows, day, meeting }: LiveBoard, look: BoardLo
   const { text, now } = look;
   const lanes = each(meeting.spans, (span) => stretchHtml('lane', span, day));
   const hand = now === null ? '' : lineHtml('now', now, day);
-  const dots = dotsHtml(row.hours, day, now);
+  const dots = dotsHtml(row.hours, day, look.clock, now);
   const spans = workSpans(row, day).map((span) => spanText(span, home.zoneId, look));
   return `<li class="row"><div class="who"><strong>${escapeHtml(nameOf(row, text))}</strong>
 <span>${differenceText(row, home, day, look)}</span>${now === null ? '' : timeHtml(row.zoneId, now, look)}</div>

@@ -198,6 +198,14 @@
     color: var(--ink-soft);
     font-size: 0.8125rem;
     line-height: 1;
+    text-align: center;
+  }
+
+  .tick small {
+    display: block;
+    margin-top: 0.0625rem;
+    font-size: 0.5625rem;
+    font-weight: 600;
   }
 
   /* The number of an hour that only partly works stays plain, half on yellow. */

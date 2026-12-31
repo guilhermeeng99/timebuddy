@@ -24,8 +24,8 @@ The page at the root of the site, in English at `/` and in Brazilian Portuguese 
    least **one hour good for everyone** that day. Every set has a half-hour zone. A city
    that reads the same clock as the visitor gives its place to the next one.
 7. It follows the rules of the app's board: size tells the band, yellow is on the ruler
-   only, numbers in the dots go from 0 to 23, and the clocks are in 12 or 24 hours like
-   the app's first use on that browser. Working hours are 9 to 17.
+   only, and the clocks, the ruler and the dots are in 12 or 24 hours like the app's first
+   use on that browser. The drawings below it are in the clock of the page's language. Working hours are 9 to 17.
 8. It never scrolls sideways, also with the browser's own font size at 200%. On a narrow screen the whole day stays and the dots shrink
    with it. Below about 600 px of hours they lose their numbers, as the icon does.
 9. A screen reader gets the sentence, each city with its time, and when it is at work.

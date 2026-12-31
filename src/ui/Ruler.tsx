@@ -1,6 +1,6 @@
 import type { KeyboardEvent } from 'react';
 import { dateLimits } from '../time/dates';
-import { formatClock } from '../time/format';
+import { formatClock, formatHour, halfOfDay } from '../time/format';
 import { localHours, type Span } from '../time/hours';
 import { zones } from '../time/zone-table';
 import { HOUR, MINUTE } from '../time/zones';
@@ -26,10 +26,11 @@ export const HANDLE_ID = 'moment';
 export function RulerTrack() {
   const day = useShownDay();
   const { meeting, total } = useMeeting();
+  const { clock } = usePreferences();
   // One city always agrees with itself, which is no news.
   const shared = total > 1 ? meeting.spans : [];
   return (
-    <div className="board-track board-ruler-track">
+    <div className={`board-track board-ruler-track ${clock === 'h12' ? 'board-ruler-halves' : ''}`}>
       <div aria-hidden>
         <Numbers day={day} />
         {shared.map((span) => (
@@ -42,11 +43,12 @@ export function RulerTrack() {
 }
 
 function Numbers({ day }: { day: Span }) {
-  const { workingHours } = usePreferences();
+  const { clock, workingHours } = usePreferences();
   const hours = localHours(zones, useGridZone(), day, workingHours);
   return hours.map((hour) => (
     <span key={hour.from} className="board-ruler-number" style={placed(hour, day)}>
-      {String(hour.hour).padStart(2, '0')}
+      {formatHour(hour.hour, clock)}
+      {clock === 'h12' && <small>{halfOfDay(hour.hour)}</small>}
     </span>
   ));
 }

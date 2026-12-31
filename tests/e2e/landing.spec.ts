@@ -226,6 +226,8 @@ test.describe('for somebody in New York', () => {
     const rows = page.locator('#board li');
     await expect(rows.locator('strong')).toHaveText(['You', 'London', 'São Paulo', "St. John's"]);
     await expect(rows.last().locator('time')).toHaveText('12:07 PM');
+    await expect(rows.locator('.marked')).toHaveText(['10', '3', '12', '12']);
+    await expect(page.locator('#board .tick').nth(18)).toHaveText('6PM');
     await expect(page.locator('.answer mark')).toHaveText('between 8:00 AM and 1:00 PM');
   });
 });
