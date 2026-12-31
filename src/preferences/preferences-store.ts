@@ -24,10 +24,19 @@ export function createPreferencesStore(storage: KeyValueStore, locale: string) {
   }
 
   function load(): Preferences {
-    const old = () =>
-      importPreferences(readFlutterKey(storage, FLUTTER_KEYS.preferences), defaults);
-    kept = readStored() ?? old() ?? defaults;
+    kept = readStored() ?? bringOld() ?? defaults;
     return kept;
+  }
+
+  /**
+   * Saved at once, because the script in app/index.html that sets the theme before the
+   * first paint only knows the new key. What nobody chose stays unsaved, as always.
+   */
+  function bringOld(): Preferences | null {
+    const old = importPreferences(readFlutterKey(storage, FLUTTER_KEYS.preferences), defaults);
+    const isChosen = old !== null && JSON.stringify(old) !== JSON.stringify(defaults);
+    if (isChosen) writeJson(storage, KEYS.preferences, { version: 1, ...old });
+    return old;
   }
 
   function save(next: Preferences): void {

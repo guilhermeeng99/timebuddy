@@ -23,8 +23,9 @@ Code: `src/preferences/`. They sync with the account ([sync.md](sync.md)).
 
 ## From the Flutter app
 
-Read once, when there are no new preferences. Colour palettes and the first day of the
-week no longer exist.
+Read once, when there are no new preferences, and saved at once under the new key when
+they say something: the script that sets the theme before the first paint only knows that
+one. Colour palettes and the first day of the week no longer exist.
 
 "System" was also what the old app wrote by itself, so it only counts as a choice when
 the person had changed some setting (revision above 0). Otherwise they get light.
