@@ -39,7 +39,8 @@ Code: `src/board/`, `src/cities/`. Accounts and sync are in [sync.md](sync.md).
 * **A code never changes and is never reused.** Boards and shared links hold them.
 * Each city keeps its own zone, not the one it currently agrees with.
 * `pt` and `aliases` exist where the Portuguese or another common name differs.
-  Search ignores case and accents and looks for the beginning of any word.
+  Search ignores case and accents and looks for the beginning of any word. Next to a
+  time it needs most of the name: rule 16 of the box, in [screen.md](screen.md).
 * What people call a country is in `src/cities/country-aliases.ts`, and only the whole
   word finds it: "UK", "Holanda".
 * The capital of every Brazilian state is there. A few countries have their largest city

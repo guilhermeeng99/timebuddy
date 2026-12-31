@@ -60,23 +60,34 @@ function score(entry: Entry, wanted: string): number {
 }
 
 /** Whether the text is one or more of these names, one after the other: "SP Brasil". */
-const isMadeOf = (names: string[], text: string): boolean =>
-  names.some(
-    (name) =>
-      text === name ||
-      (text.startsWith(`${name} `) && isMadeOf(names, text.slice(name.length + 1))),
-  );
+function isMadeOf(names: string[], text: string): boolean {
+  // What is still to be explained. A set, because a country with one name in both
+  // languages would double the work each time it is repeated.
+  const rests = new Set([text]);
+  for (const rest of rests) {
+    for (const name of names) {
+      if (rest === name) return true;
+      if (rest.startsWith(`${name} `)) rests.add(rest.slice(name.length + 1));
+    }
+  }
+  return false;
+}
+
+/** They may stand between a city and its place: "Belém do Pará", "Paris in France". */
+const LINKS = ['de', 'do', 'da', 'dos', 'das', 'no', 'na', 'nos', 'nas', 'em', 'in', 'of', 'the'];
 
 /**
  * "Paris, France", "São Paulo - SP": the city and then where it is. Both have to be its
  * own, or Paris in Texas would be shown with the clock of France.
  */
-function isWithItsPlace(entry: Entry, wanted: string): boolean {
+function isWithItsPlace(entry: Entry, wanted: string): number {
   const { city, names, aliases, countries, countryAliases } = entry;
-  const places = [...aliases, ...countries, ...countryAliases, fold(city.country ?? '')];
-  return [...names, ...aliases].some(
+  const country = fold(city.country ?? '');
+  const places = [...aliases, ...countries, ...countryAliases, country, ...LINKS];
+  const isIt = [...names, ...aliases].some(
     (name) => wanted.startsWith(`${name} `) && isMadeOf(places, wanted.slice(name.length + 1)),
   );
+  return isIt ? 1 : 0;
 }
 
 function bestFirst(entries: Entry[], limit: number, points: (entry: Entry) => number): City[] {
@@ -88,6 +99,19 @@ function bestFirst(entries: Entry[], limit: number, points: (entry: Entry) => nu
     .map(({ city }) => city);
 }
 
+type Points = (entry: Entry, wanted: string) => number;
+
+/** What the first of these ways finds. The next ones only count when it finds nothing. */
+function search(query: string, limit: number, ways: Points[]): City[] {
+  const wanted = fold(query);
+  if (!wanted) return [];
+  for (const points of ways) {
+    const found = bestFirst(openIndex(), limit, (entry) => points(entry, wanted));
+    if (found.length) return found;
+  }
+  return [];
+}
+
 /**
  * Cities for what was typed, best first.
  *
@@ -95,27 +119,35 @@ function bestFirst(entries: Entry[], limit: number, points: (entry: Entry) => nu
  * searchCities('londres')[0].code; // 'london'
  * ```
  */
-export function searchCities(query: string, limit = 8): City[] {
-  const wanted = fold(query);
-  if (!wanted) return [];
-  const found = bestFirst(openIndex(), limit, (entry) => score(entry, wanted));
-  if (found.length) return found;
-  return bestFirst(openIndex(), limit, (entry) => (isWithItsPlace(entry, wanted) ? 1 : 0));
-}
+export const searchCities = (query: string, limit = 8): City[] =>
+  search(query, limit, [score, isWithItsPlace]);
+
+const isWhole = ({ names, aliases, countries, countryAliases }: Entry, wanted: string) =>
+  [names, aliases, countries, countryAliases].some((list) => list.includes(wanted));
+
+/** Most everyday words are shorter: "vale", "como" and "case" begin a city too. */
+const LONG_ENOUGH = 5;
+
+/** "Lisbo" is Lisbon, but "central" is not the Central African Republic. */
+const isAlmostWhole = ({ names, aliases, countries }: Entry, wanted: string) =>
+  wanted.length >= LONG_ENOUGH &&
+  [...names, ...aliases, ...countries].some(
+    (name) => name.startsWith(wanted) && wanted.length * 3 >= name.length * 2,
+  );
 
 /**
- * The same, but only for a whole name, alias or country. It is for the short words of a
- * sentence, where the beginning of a name proves nothing: "min" is not Minneapolis.
+ * The same, but only for a name, alias or country that is whole or almost. It is for the
+ * words of a sentence, where the beginning of a name proves little: "min" is not
+ * Minneapolis.
  *
  * ```ts
- * searchExact('rio')[0].code; // 'rio-de-janeiro'
- * searchExact('min'); // []
+ * searchNamed('rio')[0].code; // 'rio-de-janeiro'
+ * searchNamed('casa'); // []
  * ```
  */
-export function searchExact(query: string, limit = 8): City[] {
-  const wanted = fold(query);
-  if (!wanted) return [];
-  const isWhole = ({ names, aliases, countries, countryAliases }: Entry) =>
-    [names, aliases, countries, countryAliases].some((list) => list.includes(wanted));
-  return bestFirst(openIndex().filter(isWhole), limit, (entry) => score(entry, wanted));
-}
+export const searchNamed = (query: string, limit = 8): City[] =>
+  search(query, limit, [
+    (entry, wanted) => (isWhole(entry, wanted) ? score(entry, wanted) : 0),
+    isWithItsPlace,
+    (entry, wanted) => (isAlmostWhole(entry, wanted) ? score(entry, wanted) : 0),
+  ]);

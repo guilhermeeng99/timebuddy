@@ -13,23 +13,25 @@ const LENGTH = [
   String.raw`${AMOUNT}(?: ?${HOURS} ?|:)(?:(?:e |and )?(\d{1,2}|meia|a half)(?: ?(?:${MINUTES}|${HOURS}))?)?`,
 ].join('|');
 
-const BEFORE = '(?:em|in|daqui(?: a)?|dentro de|ha|faz)';
+const BEFORE = '(?:em|in|daqui(?: a)?|dentro de|ha|faz|plus|(?:now|agora|agora mesmo) minus)';
 // "15h 10 ago" is the tenth of August.
 const AFTER = String.raw`(?:from now|a partir de agora|atras|(?<! \d{1,2} )ago)`;
 
 const whole = (form: string) => new RegExp(String.raw`(?<![\w:./])${form}(?![\w:.])`);
 const AHEAD = whole(`${BEFORE} (?:${LENGTH})(?: ${AFTER})?`);
 const AHEAD_WITHOUT_BEFORE = whole(`(?:${LENGTH}) ${AFTER}`);
-const PAST = /^(?:ha|faz) | (?:ago|atras)$/;
+// "-2h". In "-15h Lisboa" it is the dash of a list, so nothing else may come with it.
+const BACK = whole(`minus (?:${LENGTH})$`);
+const PAST = /^(?:ha|faz) |minus | (?:ago|atras)$/;
 
 const toNumber = (amount: string) => NUMBERS[amount] ?? Number(amount);
 
 /**
- * Minutes from now, negative for the past: "in 2 hours", "daqui a meia hora", "há 1h30".
+ * Minutes from now, negative for the past: "in 2 hours", "+2h", "há 1h30".
  * Read before the times, or "em 1h30" would be half past one in the morning.
  */
 export function readAhead(rest: Rest): number | null {
-  const match = take(rest, AHEAD) ?? take(rest, AHEAD_WITHOUT_BEFORE);
+  const match = take(rest, AHEAD) ?? take(rest, AHEAD_WITHOUT_BEFORE) ?? take(rest, BACK);
   if (!match) return null;
   const [phrase, half, minutes, hours, extra] = match;
   const length = half ? 30 : minutes ? toNumber(minutes) : hoursAndMore(hours, extra);

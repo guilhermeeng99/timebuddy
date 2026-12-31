@@ -1,7 +1,7 @@
 import { readAhead } from './ahead';
 import { type AskedDate, readDate, readShortWeekday } from './date';
 import { findPlace, findStart, mayBeMeeting } from './place';
-import { anyOf, plain, type Rest, take } from './text';
+import { anyOf, plain, type Rest, take, toRead } from './text';
 import { type AskedTime, readTime } from './time';
 import { NOW } from './words';
 
@@ -45,15 +45,28 @@ interface Context {
  */
 export function readRequest(typed: string, context: Context): Asked {
   const text = plain(typed);
+  const whole = toRead(text);
+  const reading = readAll(whole, context);
   const about = (nickname: string) => {
-    const rest: Rest = { text, impossible: null };
+    const own = toRead(text);
     const name = wholeName(nickname);
-    if (!name || !take(rest, name)) return null;
-    const reading = readPlain(rest.text, context);
-    return reading.place ? null : reading;
+    if (!name || !take(own, name)) return null;
+    const isUnderstood = !(reading.place || reading.impossible);
+    if (isUnderstood && whole.taken.some((piece) => isWithNumber(name, piece))) return null;
+    const ownReading = readAll(own, context);
+    // In "reunião Ana" there is something else, so it is a meeting.
+    return ownReading.place && !ownReading.isDoubtful ? null : ownReading;
   };
-  return { ...readPlain(text, context), about };
+  const isUnread = !(isMoment(reading) || reading.now || reading.impossible);
+  return { ...reading, place: isUnread ? findStart(text) : reading.place, about };
 }
+
+/** Whether a point in time was asked for, besides the present. */
+export const isMoment = ({ time, date, ahead }: Reading) => Boolean(time || date) || ahead !== null;
+
+/** "June 5" is a date, and "3 pm" an hour, even for who calls a line June or PM. */
+const isWithNumber = (name: RegExp, piece: string) =>
+  name.test(piece) && /\d/.test(piece.replace(name, ''));
 
 /**
  * Finds a nickname whatever the marks between its words: "Ana, RH" is also "ana rh".
@@ -64,13 +77,12 @@ function wholeName(nickname: string): RegExp | null {
   if (!name) return null;
   // One made only of signs, such as an emoji, has to be there as it is.
   const words = name.match(/[\p{L}\p{N}]+/gu) ?? [name.replace(/[^\s]/gu, String.raw`\$&`)];
-  return new RegExp(`(?<![a-z0-9])${words.join('[^a-z0-9]+')}(?![a-z0-9])`);
+  return new RegExp(`(?<![a-z0-9])${words.join('[^a-z0-9]*')}(?![a-z0-9])`);
 }
 
 const NOW_WORDS = anyOf(NOW);
 
-function readPlain(text: string, { monthFirst }: Context): Reading {
-  const rest: Rest = { text, impossible: null };
+function readAll(rest: Rest, { monthFirst }: Context): Reading {
   // "In 2 hours" is a whole answer. A time beside it stays as something not understood.
   const ahead = readAhead(rest);
   let now = false;
@@ -83,7 +95,7 @@ function readPlain(text: string, { monthFirst }: Context): Reading {
     date,
     ahead,
     now,
-    place: rest.text === text ? findStart(text) : findPlace(rest.text),
+    place: findPlace(rest.text),
     isDoubtful: mayBeMeeting(rest.text),
     impossible: rest.impossible,
   };

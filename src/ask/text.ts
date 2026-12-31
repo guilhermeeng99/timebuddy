@@ -1,11 +1,15 @@
 import { foldLetters } from '../cities/fold';
-import { PARTS_OF_DAY, WEEKDAYS } from './words';
+import { MONTHS, PARTS_OF_DAY, WEEKDAYS } from './words';
 
 /** The text still to be read. Each reader takes its part out of it. */
 export interface Rest {
   text: string;
   impossible: string | null;
+  /** What was read so far, piece by piece: "8 de janeiro", "15h". */
+  taken: string[];
 }
+
+export const toRead = (text: string): Rest => ({ text, impossible: null, taken: [] });
 
 const tidy = (text: string) => text.replace(/\s+/g, ' ').trim();
 
@@ -16,6 +20,7 @@ export function take(rest: Rest, pattern: RegExp): RegExpMatchArray | null {
   // Cut by position: in "Montreal mon" the first "mon" is not the Monday.
   const after = rest.text.slice(match.index + match[0].length);
   rest.text = tidy(`${rest.text.slice(0, match.index)} ${after}`);
+  rest.taken.push(match[0]);
   return match;
 }
 
@@ -40,12 +45,22 @@ function settleAccents(text: string): string {
   );
 }
 
+/** The sign of "+2h", "-2h" and "agora + 2h". In "- 15h Lisboa" it is only a dash. */
+const SIGN = /(?<=^ *|(?<![a-z])(?:now|agora|agora mesmo) *)([+-])(?<!^ *-(?= )) *(?=\d)/;
+
+/** "15 : 30" is one time. "Dia 3: 10 am" and "Dec 31: 10pm" are a day and then a time. */
+const LOOSE_COLON = new RegExp(
+  String.raw`(?<![\d/]|(?<![a-z])(?:dia|${Object.keys(MONTHS).join('|')}) )` +
+    String.raw`(\d{1,2}) ?: ?(\d{2})(?![\d:.h])`,
+  'g',
+);
+
 /** The marks around the words go. The ones inside 15:30, 8/1 and 2027-03-04 stay. */
 const dropMarks = (text: string): string =>
   text
     .replace(/[,;?!()[\]"“”«»–—…]/g, ' ')
-    // "15 : 30", but not "dia 3: 15h".
-    .replace(/(?<![\d/]|dia )(\d{1,2}) ?: ?(\d{2})(?![\d:.h])/g, '$1:$2')
+    .replace(SIGN, (_, sign) => (sign === '+' ? ' plus ' : ' minus '))
+    .replace(LOOSE_COLON, '$1:$2')
     .replace(/(?<![a-z])([ap])\. ?m(?![a-z])/g, '$1m')
     // "Washington D.C."
     .replace(/(?<=(?<![a-z\d])[a-z])\.(?=[a-z](?![a-z]))/g, '')
@@ -63,6 +78,8 @@ const respell = (text: string): string =>
   text
     .replace(/(?<=meio)-(?=dia)|(?<=meia)-(?=noite)/g, ' ')
     .replace(/(segunda|terca|quarta|quinta|sexta)[- ]feira/g, '$1')
+    // It would be the first of February.
+    .replace(/(?<![\w:./])(?:1\/2|½) ?(?:an )?(?:horas?|hours?|hrs?|h)(?![a-z])/g, 'meia hora')
     .replace(/(?<![\w/])([2-6])[ao]?[- ]feira/g, (_, position) => weekdayAt(position))
     .replace(/(?<![a-z])tonight(?![a-z])/g, 'hoje de noite')
     .replace(TODAY_AT, 'hoje de ');

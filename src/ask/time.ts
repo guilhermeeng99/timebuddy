@@ -12,16 +12,18 @@ export interface AskedTime {
 
 const PART = `(?:(?:da|de|a|na|at|in the) )?(?:${PARTS_OF_DAY})`;
 const HALF = `(?<half>am|pm|${PART})`;
-const HOUR = String.raw`(?<![\w:./])(?<hour>\d{1,2})`;
+// "Amanhã + 2h" is no hour of tomorrow.
+const HOUR = String.raw`(?<![\w:./]|(?:^| )\+ ?)(?<hour>\d{1,2})`;
+const UNIT = '(?:hs|hrs|horas|hora|hours|h)';
 
 const PATTERNS = [
   // 15:30, 15.30, 15:30h, 3:30 pm
   String.raw`${HOUR}[:.](?<minute>\d{2})(?!\d)(?: ?(?:hs|hrs|h|min)\b)? ?${HALF}?\b`,
-  // 15h30, 15 h 30, 15h30min. "15h 16h" is two hours, and not one.
-  String.raw`${HOUR} ?h ?(?<minute>\d{2})(?!\d| ?h)(?: ?min\b)? ?${HALF}?\b`,
+  // 15h30, 15 h 30, 15h30min, 15h30h. "15h 16h" is two hours, and not one.
+  String.raw`${HOUR} ?h(?! \d{2} ?${UNIT}\b) ?(?<minute>\d{2})(?!\d)(?: ?(?:hs|hrs|h|min)\b)? ?${HALF}?\b`,
   String.raw`${HOUR}(?<minute> e meia)? ?${HALF}\b`,
   String.raw`${HOUR}(?<minute> e meia)\b`,
-  String.raw`${HOUR} ?(?:hs|hrs|horas|hora|hours|h|o'clock|oclock)(?<minute> e meia)? ?${HALF}?\b`,
+  String.raw`${HOUR} ?(?:${UNIT}|o'clock|oclock)(?<minute> e meia)? ?${HALF}?\b`,
   String.raw`(?<![a-z])(?:as|at) (?<hour>\d{1,2})\b`,
   // "9 Lisboa", but not "15 mins".
   String.raw`^(?<hour>\d{1,2})(?= (?!min)[a-z])`,

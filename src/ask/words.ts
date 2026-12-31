@@ -195,6 +195,10 @@ export const MEETINGS = ['reuniao', 'reunion'];
 
 /** Dropped only from the ends of what is left: "Rio de Janeiro" keeps its "de". */
 export const FILLERS = [
+  // Whole, because BOM is also the airport of Mumbai.
+  'bom dia',
+  // The dash of a list: "-15h Lisboa".
+  'minus',
   'quando forem',
   'quando for',
   'when it is',

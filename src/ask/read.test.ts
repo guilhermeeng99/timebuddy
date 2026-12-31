@@ -9,10 +9,12 @@ const today = { year: 2026, month: 12, day: 30 };
 const read = (text: string, monthFirst = false) => {
   const { time, date, ...rest } = readRequest(text, { monthFirst });
   const two = (value: number) => String(value).padStart(2, '0');
+  const day = date?.(today);
   return {
     ...rest,
     time: time && `${two(time.hour)}:${two(time.minute)}`,
-    date: date && toIsoDate(date(today)),
+    // Null for no date at all, which is not the same as one that contradicts itself.
+    date: date && (day ? toIsoDate(day) : 'contradiction'),
   };
 };
 
@@ -52,6 +54,14 @@ describe('times', () => {
     ['10h AM em Lisboa', '10:00', 'lisboa'],
     ['3 horas e meia', '03:30', ''],
     ['12 noon London', '12:00', 'london'],
+    // The minutes are followed by a city, and not by the unit of another hour.
+    ['15h30 Hong Kong', '15:30', 'hong kong'],
+    ['9h30 Honduras', '09:30', 'honduras'],
+    ['15 h 30 Helsinki', '15:30', 'helsinki'],
+    ['às 15h30, horário de Brasília', '15:30', 'brasilia'],
+    ['15h30 hora de Brasília', '15:30', 'brasilia'],
+    ['15h30h', '15:30', ''],
+    ['15h30 hs', '15:30', ''],
   ])('reads "%s"', (text, time, place) => {
     expect(read(text)).toMatchObject({ time, place, impossible: null });
   });
@@ -121,12 +131,15 @@ describe('times', () => {
     ['what time is it in Tokyo right now?', null, 'tokyo'],
     ['reunião às 15h em Lisboa', '15:00', 'lisboa'],
     ['meeting 3pm London', '15:00', 'london'],
+    ['Bom dia! 15h em Lisboa', '15:00', 'lisboa'],
   ])('finds the city in "%s"', (text, time, place) => {
     expect(read(text)).toMatchObject({ time, place, impossible: null });
   });
 
   it.each([
     '25h em Lisboa',
+    '24:30',
+    '24h30 Lisboa',
     '10:75 Lisboa',
     '13:00 e 31/2',
     '2027-02-30',
@@ -168,7 +181,16 @@ describe('dates', () => {
     ['at 3 March 14 in London', '2027-03-14', '03:00', 'london'],
     ['at 9 Jan 5 in Tokyo', '2027-01-05', '09:00', 'tokyo'],
     ['às 9 Mar 28', '2027-03-28', '09:00', ''],
+    ['at 3 March 14th in London', '2027-03-14', '03:00', 'london'],
+    ['at 9 January 8th in Tokyo', '2027-01-08', '09:00', 'tokyo'],
+    ['às 9 January 8th, 2027', '2027-01-08', '09:00', ''],
     ['às 9 de março', '2027-03-09', null, ''],
+    // A colon after a day is no time yet.
+    ['Dec 31: 10pm', '2026-12-31', '22:00', ''],
+    ['Jan 8: 10 AM London', '2027-01-08', '10:00', 'london'],
+    ['dia 3: 10 AM', '2027-01-03', '10:00', ''],
+    ['31/12: 10 AM', '2026-12-31', '10:00', ''],
+    ['8 jan: 10h', '2027-01-08', '10:00', ''],
     ['the 15th', '2027-01-15', null, ''],
     ['the 15th at 3pm London', '2027-01-15', '15:00', 'london'],
     ['3pm on the 15th', '2027-01-15', '15:00', ''],
@@ -220,6 +242,35 @@ describe('dates', () => {
     expect(read(text)).toMatchObject({ date, time: '15:00', place, impossible: null });
   });
 
+  it.each([
+    ['amanhã (31/12) às 15h', '2026-12-31'],
+    ['hoje, 30 de dezembro, 15h', '2026-12-30'],
+    ['próxima sexta, 8/1, 15h', '2027-01-08'],
+    ['Fri, 8 Jan 2027 15h', '2027-01-08'],
+  ])('reads "%s", which says the same day twice', (text, date) => {
+    expect(read(text)).toMatchObject({ date, time: '15:00', place: '', impossible: null });
+  });
+
+  it.each([
+    'friday the 13th',
+    'sexta dia 7 15h',
+    'amanhã dia 5 15h',
+    'hoje sexta 15h',
+    'amanhã 9/10 15h',
+    'Thu, 8 Jan 2027 15:00',
+    '3 March 14th',
+  ])('sees that the parts of "%s" are not the same day', (text) => {
+    expect(read(text).date).toBe('contradiction');
+  });
+
+  it('lets the weekday say which number is the month', () => {
+    // The usual order there makes it 1 August, a Sunday.
+    expect(read('Fri 1/8 3pm ET').date).toBe('2027-01-08');
+    expect(read('Tuesday, 1/5, 9am PT').date).toBe('2027-01-05');
+    expect(read('Monday 1/4/2027 10am ET').date).toBe('2027-01-04');
+    expect(read('sexta 8/1 15h', true).date).toBe('2027-01-08');
+  });
+
   it('puts the month first where people do, unless that makes no sense', () => {
     expect(read('4/3', true).date).toBe('2027-04-03');
     expect(read('25/12', true).date).toBe('2027-12-25');
@@ -252,6 +303,18 @@ describe('time from now', () => {
     ['2 hours ago', -120, ''],
     ['2h atrás em Tóquio', -120, 'toquio'],
     ['meia hora atrás', -30, ''],
+    ['+2h', 120, ''],
+    ['+ 2 horas em Lisboa', 120, 'lisboa'],
+    ['agora + 2h', 120, ''],
+    ['now+1h30', 90, ''],
+    ['right now + 45 min', 45, ''],
+    ['-2h', -120, ''],
+    ['now-2h', -120, ''],
+    ['agora - 2h', -120, ''],
+    ['now -2h in Tokyo', -120, 'tokyo'],
+    ['em 1/2 hora', 30, ''],
+    ['in 1/2 an hour', 30, ''],
+    ['há ½ hora', -30, ''],
   ])('counts "%s"', (text, ahead, place) => {
     expect(read(text)).toMatchObject({ ahead, time: null, date: null, place, impossible: null });
   });
@@ -260,12 +323,23 @@ describe('time from now', () => {
     expect(read('15h 10 ago')).toMatchObject({ ahead: null, date: '2027-08-10', time: '15:00' });
   });
 
-  it.each(['in 2 days', 'em 2 semanas', 'in 1.5 hours', 'há 2 dias'])(
-    'leaves "%s" unread instead of guessing',
-    (text) => {
-      expect(read(text).place).toMatch(/\d/);
-    },
-  );
+  it.each([
+    'in 2 days',
+    'em 2 semanas',
+    'in 1.5 hours',
+    'há 2 dias',
+    // An hour of today, or a shift of the zone? A sign is never dropped.
+    'amanhã + 2h',
+    '15h +1',
+    '-5',
+  ])('leaves "%s" unread instead of guessing', (text) => {
+    expect(read(text).place).toMatch(/\d/);
+  });
+
+  it.each(['- 15h Lisboa', '-15h Lisboa'])('is not the dash of a list in "%s"', (text) => {
+    expect(read(text)).toMatchObject({ ahead: null, time: '15:00', place: 'lisboa' });
+    expect(read('- 15h')).toMatchObject({ ahead: null, time: '15:00', place: '' });
+  });
 });
 
 // "Santo Domingo", "Rio de Janeiro" and "Chiang Mai" all hide a word for a date.

@@ -1,8 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { zones } from '../time/zone-table';
 import { cities, cityByCode, cityName, cityOfZone, countryName, matchSavedCity } from './catalog';
 import { fold } from './fold';
-import { searchCities, searchExact } from './search';
+import { searchCities, searchNamed } from './search';
+
+afterEach(() => vi.restoreAllMocks());
 
 const codes = (query: string) => searchCities(query).map(({ code }) => code);
 
@@ -133,8 +135,25 @@ describe('search', () => {
     ['Palmas', 'palmas'],
     ['Tocantins', 'palmas'],
     ['Amapá', 'macapa'],
+    ['Bósnia', 'sarajevo'],
+    ['Congo', 'kinshasa'],
+    ['Arábia', 'riyadh'],
+    ['Emirados', 'dubai'],
+    ['Myanmar', 'yangon'],
+    ['Minas', 'belo-horizonte'],
+    ['Vegas', 'las-vegas'],
   ])('knows what people call "%s"', (query, code) => {
     expect(codes(query)[0]).toBe(code);
+    // In a sentence too, where half of "Bosnia & Herzegovina" would not be enough.
+    expect(searchNamed(query)[0]?.code).toBe(code);
+  });
+
+  it('finds China in Safari, which calls it "China continental"', async () => {
+    vi.spyOn(Intl.DisplayNames.prototype, 'of').mockReturnValue('China continental');
+    // Again from the start, because the names are read once.
+    vi.resetModules();
+    const safari = await import('./search');
+    expect(safari.searchNamed('china')[0]?.code).toBe('beijing');
   });
 
   it('waits for the whole word before it means a country', () => {
@@ -145,11 +164,12 @@ describe('search', () => {
 
   it('keeps the names that begin like a short word in sight', () => {
     expect(codes('us').slice(0, 3)).toEqual(['new-york', 'ushuaia', 'ust-nera']);
+    expect(codes('us')).toContain('los-angeles');
     expect(codes('la').slice(0, 2)).toEqual(['los-angeles', 'lagos']);
     // Not when only whole names count.
-    expect(new Set(searchExact('us').map(({ country }) => country))).toEqual(new Set(['US']));
-    expect(searchExact('usa')[0]?.code).toBe('new-york');
-    expect(searchExact('ush')).toEqual([]);
+    expect(new Set(searchNamed('us').map(({ country }) => country))).toEqual(new Set(['US']));
+    expect(searchNamed('usa')[0]?.code).toBe('new-york');
+    expect(searchNamed('ush')).toEqual([]);
   });
 
   it('finds a city written with its own country or state', () => {
@@ -162,9 +182,36 @@ describe('search', () => {
     expect(codes('Paris, FR')).toEqual(['paris']);
   });
 
+  it('finds a city whose state or country comes after a small word', () => {
+    expect(codes('Belém do Pará')).toEqual(['belem']);
+    expect(codes('Santarém no Pará')).toEqual(['santarem']);
+    expect(codes('Santiago do Chile')).toEqual(['santiago']);
+    expect(codes('Paris na França')).toEqual(['paris']);
+    expect(codes('New York in the USA')).toEqual(['new-york']);
+    expect(codes('Paris in Texas')).toEqual([]);
+  });
+
   it('never drops a place that is not the one of that city', () => {
     const others = ['Paris, Texas', 'Lagos, Portugal', 'London, Ontario', 'Lisbon Tokyo'];
     expect(others.map(codes)).toEqual([[], [], [], []]);
+  });
+
+  it('is not slowed down by a name repeated', () => {
+    // Each repeat used to double the work, and ten thousand of them ended in an error.
+    expect(codes(`lisboa ${'portugal '.repeat(40)}x`)).toEqual([]);
+    expect(codes('sp '.repeat(10_000))).toEqual(['sao-paulo']);
+  });
+
+  it('takes the beginning of a name in a sentence only when it is almost whole', () => {
+    const named = (query: string) => searchNamed(query).map(({ code }) => code);
+    expect(named('lisbo')).toEqual(['lisbon']);
+    expect(named('barcel')).toEqual(['barcelona']);
+    expect(named('Paris, France')).toEqual(['paris']);
+    // The beginning of "Eastern", but the whole of Easter Island.
+    expect(named('easter')).toEqual(['easter-island']);
+    expect(
+      ['casa', 'novo', 'como', 'vale', 'sala', 'diego', 'george', 'par'].flatMap(named),
+    ).toEqual([]);
   });
 
   it('answers nothing for nothing', () => {

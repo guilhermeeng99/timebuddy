@@ -16,7 +16,7 @@ export function findPlace(text: string): string {
   return isWord(place) ? place : '';
 }
 
-/** Small words alone are a name still being typed: "por" is almost Porto. */
+/** For a text with nothing else in it, where "de" is no small word but almost Denver. */
 export const findStart = (text: string): string => findPlace(text) || (isWord(text) ? text : '');
 
 const SURE = new RegExp(`(?<![a-z])(?:na|em|in) (?:${MEETING})(?![a-z])`);
