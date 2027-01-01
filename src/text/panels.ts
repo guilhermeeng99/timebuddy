@@ -5,7 +5,6 @@ import { list } from './app';
 /** The texts of what loads after the board. Kept apart, so the board does not wait. */
 export const panelText = {
   city: {
-    now: (time: string, day: string) => `${time}, ${day}`,
     offset: 'From UTC',
     difference: (home: string) => `From ${home}`,
     nextChange: 'Next clock change',

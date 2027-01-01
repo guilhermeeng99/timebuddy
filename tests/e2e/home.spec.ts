@@ -134,6 +134,7 @@ test.describe('choosing which city is yours', () => {
   test('opens also from beside the mark, and from a hand that shakes', async ({ page }) => {
     await openApp(page, { cities: CITIES });
     await waitForDragging(page, grip(page, 'Tokyo'), row(page, 'Mumbai'));
+    await page.evaluate(() => scrollTo(0, 0));
     const box = await homeMark(page).boundingBox();
     if (!box) throw new Error('no mark');
     const x = box.x + box.width / 2;

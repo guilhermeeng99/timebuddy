@@ -1,0 +1,39 @@
+/* How good the hour is in a city, as one small bar: as tall and as full as its hours on the
+ * board. Shared by the app and the landing page. */
+@layer components {
+  .level {
+    --share: 100%;
+    --fill: var(--band-work);
+    --edge: var(--band-outline);
+    display: grid;
+    flex-shrink: 0;
+    align-items: center;
+    width: 12px;
+    height: 44px;
+  }
+
+  .level::before {
+    content: '';
+    height: var(--share);
+    border: 1.5px solid var(--edge);
+    border-radius: 6px;
+    background: var(--fill);
+    transition: height 0.5s var(--spring);
+  }
+
+  .level[data-band='edge'] {
+    --share: 74%;
+    --fill: var(--stripes);
+  }
+
+  .level[data-band='off'] {
+    --share: 48%;
+    --fill: var(--band-off);
+  }
+
+  .level[data-band='night'] {
+    --share: 27.3%;
+    --fill: var(--band-night);
+    --edge: var(--band-night-line);
+  }
+}

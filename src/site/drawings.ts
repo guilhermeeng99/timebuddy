@@ -1,12 +1,24 @@
 import { siteText as text } from '../text/site';
-import { DEFAULT_WORKING_HOURS, type HourBand, hourBand } from '../time/band';
+import { DEFAULT_WORKING_HOURS, type HourBand } from '../time/band';
 import { type ClockFormat, formatClock, formatHour } from '../time/format';
-import { localHours, type Span } from '../time/hours';
+import { bestStretch, localHours, type Span } from '../time/hours';
 import { HOUR, type Zones } from '../time/zones';
+import { levelHtml } from './art';
 import type { SiteCityCode } from './cities';
-import { each, short } from './html';
-import { type BoardPlace, buildBoard, place } from './live-board';
-import { dotsHtml, flagHtml, lineHtml, trackHtml } from './track';
+import { each } from './html';
+import { type BoardPlace, type BoardRow, buildBoard, place } from './live-board';
+import { bandAt } from './pick';
+import {
+  barsHtml,
+  beadHtml,
+  gridHtml,
+  hoursOf,
+  knobHtml,
+  lineHtml,
+  rowsHtml,
+  stretchHtml,
+  trackHtml,
+} from './track';
 
 /** The drawings that illustrate the page. They show one January day, never "now". */
 
@@ -30,89 +42,114 @@ export const ANSWER_PLACES: readonly BoardPlace[] = [
   place('mumbai'),
 ];
 
-const CENTER = 200;
-const RING = 158;
-const DIAL_SIZES: Record<HourBand, number> = { work: 19.5, edge: 14, off: 5, night: 4.4 };
-
-/** Where an hour of the day stands on the dial, midnight at the top. */
-function onDial(hour: number, radius: number): [x: number, y: number] {
-  const turn = (hour / 24) * 2 * Math.PI;
-  return [CENTER + radius * Math.sin(turn), CENTER - radius * Math.cos(turn)];
-}
-
-/**
- * The mark of the product as a whole day: 24 dots around a hand. The hand is only
- * drawn by the live page, since red means now.
- */
-export function dialSvg(clock: ClockFormat): string {
-  const dots = each(
-    Array.from({ length: 24 }, (_, hour) => hour),
-    (hour) => dialDot(hour, clock),
-  );
-  const word = (y: number, name: string) =>
-    `<text class="dial-word" x="${CENTER}" y="${y}">${name}</text>`;
-  return `<svg class="dial" viewBox="18 18 364 364" aria-hidden="true">${dots}
-${word(82, text.dots.midnight)}${word(326, text.dots.noon)}<g id="dial-hand"></g></svg>`;
-}
-
-function dialDot(hour: number, clock: ClockFormat): string {
-  const band = hourBand(hour, DEFAULT_WORKING_HOURS);
-  const [x, y] = onDial(hour + 0.5, RING).map(short);
-  const circle = `<circle class="${band}" cx="${x}" cy="${y}" r="${DIAL_SIZES[band]}"/>`;
-  const number = `<text class="on-${band}" x="${x}" y="${y}" dy=".36em">${formatHour(hour, clock)}</text>`;
-  const hasNumber = band === 'work' || band === 'edge';
-  return `<g class="hour is-${band}" style="--at:${hour + 0.5}">${circle}${hasNumber ? number : ''}</g>`;
-}
-
-/** The red hand, pointing at a time of day. `--at` is how far it comes from midnight. */
-export function dialHandSvg({ hour, minute }: { hour: number; minute: number }): string {
-  const at = hour + minute / 60;
-  const [x, y] = onDial(at, 84).map(short);
-  return `<path style="--at:${short(at)}" d="M${CENTER} ${CENTER}L${x} ${y}"/>`;
-}
-
 /** What the clock of a city shows in the example. */
 export const exampleTime = (zones: Zones, code: SiteCityCode, clock: ClockFormat): string =>
   formatClock(zones.localAt(place(code).zoneId, EXAMPLE_INSTANT), clock);
 
 /** The example day in São Paulo, from midnight to midnight there. */
-export const exampleDay = (zones: Zones): Span =>
+const exampleDay = (zones: Zones): Span =>
   buildBoard(zones, [place('sao-paulo')], EXAMPLE_INSTANT).day;
 
-/** A whole day of one city, drawn large enough to run off both edges of a phone. */
-export function stripHtml(zones: Zones, code: SiteCityCode, clock: ClockFormat): string {
-  const drawn = exampleDay(zones);
-  const hours = localHours(zones, place(code).zoneId, drawn, DEFAULT_WORKING_HOURS);
-  return trackHtml(drawn, dotsHtml(hours, drawn, clock), 'strip');
-}
+const rowOf = (zones: Zones, at: BoardPlace, drawn: Span): BoardRow => ({
+  ...at,
+  hours: localHours(zones, at.zoneId, drawn, DEFAULT_WORKING_HOURS),
+});
 
-/** The part of the example day that "Pick an hour" shows. */
+/* --- "Pick an hour" ------------------------------------------------------- */
+
+/** The part of the example day that "Pick an hour" shows, from 7:00 to 20:00 in Lisbon. */
 export const PICKED_SPAN: Span = {
   from: EXAMPLE_INSTANT - 8 * HOUR,
   until: EXAMPLE_INSTANT + 5 * HOUR,
 };
 
-/** "Pick an hour": one line through two cities, with 15:00 in Lisbon on its flag. */
-export function pickedHtml(zones: Zones, clock: ClockFormat): string {
-  const line = lineHtml('picked', EXAMPLE_INSTANT, PICKED_SPAN);
-  const row = (code: SiteCityCode, flag = '') => {
-    const hours = localHours(zones, place(code).zoneId, PICKED_SPAN, DEFAULT_WORKING_HOURS);
-    return `<p>${text.cities[code]}</p>${trackHtml(PICKED_SPAN, line + dotsHtml(hours, PICKED_SPAN, clock) + flag)}`;
-  };
+/** Lisbon leads, because its clock is the one on the knob. */
+export const pickedRows = (zones: Zones): BoardRow[] =>
+  [place('lisbon'), place('sao-paulo'), place('mumbai')].map((at) => rowOf(zones, at, PICKED_SPAN));
+
+/** Three cities on one string, with 15:00 in Lisbon on its knob. */
+export function pickedHtml(zones: Zones, clock: ClockFormat, shared: readonly Span[]): string {
   const time = exampleTime(zones, 'lisbon', clock);
-  return row('lisbon', flagHtml(EXAMPLE_INSTANT, time, PICKED_SPAN, clock)) + row('sao-paulo');
+  const lanes = each(shared, (span) => stretchHtml('lane', span, PICKED_SPAN));
+  const string = lineHtml('string', EXAMPLE_INSTANT, PICKED_SPAN);
+  const row = ({ code, zoneId, hours }: BoardRow) => {
+    const name = code ? text.cities[code] : '';
+    const now = formatClock(zones.localAt(zoneId, EXAMPLE_INSTANT), clock);
+    const bars =
+      barsHtml(hours, PICKED_SPAN, clock) + beadHtml(hours, PICKED_SPAN, EXAMPLE_INSTANT, clock);
+    return `<li class="row"><div class="who">${levelHtml(bandAt(hours, EXAMPLE_INSTANT))}<div class="words"><strong>${name}</strong><time>${splitTime(now)}</time></div></div>${trackHtml(bars)}</li>`;
+  };
+  const ruler = `<div class="row ruler"><div class="hours">${trackHtml(knobHtml(EXAMPLE_INSTANT, time, PICKED_SPAN))}</div></div>`;
+  return gridHtml(
+    PICKED_SPAN,
+    clock,
+    `${ruler}
+${rowsHtml(lanes + string, each(pickedRows(zones), row))}`,
+  );
 }
 
-/** The two rows that show why half an hour matters. */
-export function halfHourHtml(zones: Zones, clock: ClockFormat): string {
-  const row = (code: SiteCityCode) =>
-    `<div class="strip-row"><p>${text.cities[code]}</p>${stripHtml(zones, code, clock)}</div>`;
-  return row('sao-paulo') + row('mumbai');
+/** AM and PM are written smaller than the numbers. */
+export const splitTime = (time: string): string => time.replace(/ (.M)$/, ' <small>$1</small>');
+
+/* --- "Or let it choose" --------------------------------------------------- */
+
+export interface BestStep {
+  time: string;
+  /** What hour it is in each city then, and of what kind. */
+  cities: { hour: string; band: HourBand }[];
 }
 
-/** 9:00 in São Paulo and what Mumbai shows then, for the sentence about them. */
+/** On the way to the best hour: two worse ones before it. */
+const BEFORE_BEST = [4 * HOUR, 2 * HOUR, 0];
+
+/** The example day while it looks for the best hour. The last step is the one it finds. */
+export function bestSteps(zones: Zones, clock: ClockFormat): BestStep[] {
+  const { rows, day } = buildBoard(zones, EXAMPLE_PLACES, EXAMPLE_INSTANT);
+  const found = bestStretch(
+    rows.map(({ hours }) => hours),
+    day,
+  );
+  const best = found?.from ?? day.from;
+  return BEFORE_BEST.map((early) => ({
+    time: formatClock(zones.localAt(place('sao-paulo').zoneId, best - early), clock),
+    cities: rows.map(({ zoneId, hours }) => ({
+      hour: formatHour(zones.localAt(zoneId, best - early).hour, clock),
+      band: bandAt(hours, best - early),
+    })),
+  }));
+}
+
+/** One bar for each city, all of them tall, behind the card that says when that is. */
+export function bestHtml(zones: Zones, clock: ClockFormat): string {
+  const { time = '', cities = [] } = bestSteps(zones, clock).at(-1) ?? {};
+  const meter = each(cities, () => '<i class="is-ready"></i>');
+  const bars = each(cities, ({ hour, band }) => levelHtml(band, { words: `<b>${hour}</b>` }));
+  return `<div class="best is-all" aria-hidden="true"><div class="best-bars" data-theme="dark">${bars}</div>
+<div class="best-card"><p class="best-count">${text.ways.best.all}</p><time>${splitTime(time)}</time><div class="meter">${meter}</div></div></div>`;
+}
+
+/* --- Half an hour --------------------------------------------------------- */
+
+/** 9:00 in São Paulo, which the sentence and the drawing about half hours are at. */
+const nine = (zones: Zones): number => exampleDay(zones).from + 9 * HOUR;
+
+/** 9:00 in São Paulo and what Mumbai shows then. */
 export function nineOClock(zones: Zones, clock: ClockFormat): [here: string, there: string] {
-  const nine = exampleDay(zones).from + 9 * HOUR;
-  const read = (code: SiteCityCode) => formatClock(zones.localAt(place(code).zoneId, nine), clock);
+  const read = (code: SiteCityCode) =>
+    formatClock(zones.localAt(place(code).zoneId, nine(zones)), clock);
   return [read('sao-paulo'), read('mumbai')];
+}
+
+/** The two rows that show why half an hour matters, and one string through both. */
+export function halfHourHtml(zones: Zones, clock: ClockFormat): string {
+  const drawn = exampleDay(zones);
+  const at = nine(zones);
+  const [here, there] = nineOClock(zones, clock);
+  const row = (code: SiteCityCode, time: string) => {
+    const { hours } = rowOf(zones, place(code), drawn);
+    const content =
+      lineHtml('string', at, drawn) + barsHtml(hours, drawn, clock) + knobHtml(at, time, drawn);
+    return `<div class="strip-row"><p>${text.cities[code]}</p>${trackHtml(content, 'strip')}</div>`;
+  };
+  return `<div class="strips" style="${hoursOf(drawn)}">${row('sao-paulo', here)}${row('mumbai', there)}</div>`;
 }

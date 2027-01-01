@@ -22,6 +22,9 @@ import {
 import { usePick } from './use-pick';
 import { type Reader, useReader } from './use-reader';
 
+/** The text field, for whoever sends the focus to it. */
+export const ASK_ID = 'ask';
+
 const keyOf = (option: Suggestion) => (option.kind === 'now' ? 'now' : option.city.key);
 const optionId = (listId: string, index: number) => `${listId}-${index}`;
 
@@ -98,14 +101,15 @@ export function AskBox() {
   };
 
   return (
-    <div className="relative min-w-0 flex-1">
+    <div className="ask">
       <div
         ref={frame}
-        className="ask-frame flex h-12 items-center gap-2.5 rounded-full border-[1.5px] border-control bg-surface pr-1 pl-4 text-ink focus-within:border-action"
+        className="ask-frame flex h-13 items-center gap-2.5 rounded-[18px] bg-surface pr-1.5 pl-4 text-ink"
       >
-        <Search size={20} className="shrink-0 text-ink-soft" aria-hidden />
+        <Search size={20} className="shrink-0" strokeWidth={2.6} aria-hidden />
         <input
           ref={input}
+          id={ASK_ID}
           type="text"
           role="combobox"
           aria-label={text.ask.label}
@@ -147,7 +151,7 @@ export function AskBox() {
         )}
       </div>
       <div
-        className={`ask-list absolute inset-x-0 top-full z-20 mt-2 overflow-hidden rounded-3xl border border-line bg-surface p-1.5 text-ink shadow-xl shadow-ink/15 ${isShown ? '' : 'hidden'}`}
+        className={`ask-list absolute inset-x-0 top-full z-20 mt-2 overflow-hidden rounded-[22px] border border-line bg-surface p-2 text-ink floating ${isShown ? '' : 'hidden'}`}
       >
         <OptionList
           id={listId}
@@ -188,7 +192,7 @@ function OptionList({ id, options, active, onPoint, onPick }: OptionListProps) {
           tabIndex={-1}
           aria-selected={index === active}
           style={{ '--i': index }}
-          className="ask-option cursor-pointer rounded-2xl px-3.5 py-2.5 aria-selected:bg-canvas"
+          className="ask-option cursor-pointer rounded-2xl px-3.5 py-2.5 aria-selected:bg-soft"
           onPointerMove={() => onPoint(index)}
           // Before the click, or the input would lose the focus and close the list.
           onMouseDown={(event) => event.preventDefault()}

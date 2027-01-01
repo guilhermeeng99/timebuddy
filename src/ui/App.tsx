@@ -1,78 +1,37 @@
-import { Settings2, Share2 } from 'lucide-react';
 import { useEffect } from 'react';
-import { saveCity, savedName } from '../board/board';
-import { cityByCode } from '../cities/catalog';
 import { text } from '../text/app';
 import { zones } from '../time/zone-table';
-import { AskBox } from './AskBox';
-import { BackToNow } from './BackToNow';
 import { Board } from './Board';
-import { Button } from './controls';
-import icon from './icon.svg';
 import { Legend } from './Legend';
 import { CONTENT_ID, NoticeBar, PreviewBanner, UnsavedWarning } from './Notices';
-import { useAccount, useBoard, usePreferences, useServices, useView } from './services';
-import { useAddCity } from './use-add-city';
+import { SkyHeader } from './SkyHeader';
+import { useAccount, useBoard, usePreferences, useView } from './services';
 import { usePanels } from './use-panels';
-
-const WIDTH = 'mx-auto max-w-[1400px] px-4 sm:px-8';
 
 export function App() {
   usePageTheme();
   const hasLeftovers = useAccount().leftovers.length > 0;
+  const isAlone = !useBoard().cities.length;
   const panel = useView((view) => view.panel);
-  const panels = usePanels(panel, hasLeftovers);
+  const panels = usePanels(panel, hasLeftovers || isAlone);
   return (
-    <>
-      <header className="bg-bar py-4 text-on-bar sm:py-5">
-        <div className={WIDTH}>
-          <TopBar />
-        </div>
-      </header>
-      <main
-        id={CONTENT_ID}
-        tabIndex={-1}
-        className={`${WIDTH} grid gap-4 py-4 pb-28 outline-none sm:py-6`}
-      >
+    <div className="page">
+      <SkyHeader />
+      <main id={CONTENT_ID} tabIndex={-1} className="grid grid-cols-1 gap-3 pb-28 outline-none">
         <PreviewBanner />
         <UnsavedWarning />
         {hasLeftovers && panels && <panels.Leftovers />}
         <UnknownHome />
         <Board />
-        <FirstCities />
-        <Legend />
+        {isAlone && panels && <panels.FirstCities />}
+        {/* Under them, so it waits for them and does not jump when they come. */}
+        {(!isAlone || panels) && <Legend />}
       </main>
       {panels && panel?.kind === 'city' && <panels.CityPanel cityKey={panel.key} />}
       {panels && panel?.kind === 'home' && <panels.HomePanel />}
       {panels && panel?.kind === 'settings' && <panels.SettingsPanel />}
       {panels && panel?.kind === 'share' && <panels.SharePanel />}
       <NoticeBar />
-    </>
-  );
-}
-
-function TopBar() {
-  const { view } = useServices();
-  return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-      <h1 className="flex items-center gap-2.5 font-bold text-xl tracking-tight">
-        <img src={icon} alt="" width="38" height="38" />
-        TimeBuddy
-      </h1>
-      <div className="order-last flex w-full items-center gap-2 lg:order-none lg:mx-auto lg:w-auto lg:max-w-xl lg:flex-1">
-        <AskBox />
-        <BackToNow />
-      </div>
-      <div className="ml-auto flex gap-2 lg:ml-0">
-        <Button look="bar" onClick={() => view.setState({ panel: { kind: 'share' } })}>
-          <Share2 size={18} aria-hidden />
-          <span className="max-sm:sr-only">{text.bar.share}</span>
-        </Button>
-        <Button look="bar" onClick={() => view.setState({ panel: { kind: 'settings' } })}>
-          <Settings2 size={18} aria-hidden />
-          <span className="max-sm:sr-only">{text.bar.settings}</span>
-        </Button>
-      </div>
     </div>
   );
 }
@@ -86,9 +45,9 @@ function usePageTheme(): void {
       const isDark = theme === 'dark' || (theme === 'system' && system.matches);
       const page = document.documentElement;
       page.dataset.theme = isDark ? 'dark' : 'light';
-      // The browser's own bar continues ours.
-      const bar = getComputedStyle(page).getPropertyValue('--bar').trim();
-      document.querySelector('meta[name=theme-color]')?.setAttribute('content', bar);
+      // The browser's own bar continues the page, and the sky is a tile on it.
+      const canvas = getComputedStyle(page).getPropertyValue('--canvas').trim();
+      document.querySelector('meta[name=theme-color]')?.setAttribute('content', canvas);
     };
     apply();
     system.addEventListener('change', apply);
@@ -99,43 +58,5 @@ function usePageTheme(): void {
 function UnknownHome() {
   const { home } = useBoard();
   if (zones.has(home.zoneId)) return null;
-  return (
-    <p className="rounded-3xl border border-line bg-surface px-5 py-3">{text.board.unknownHome}</p>
-  );
-}
-
-const SUGGESTED = [
-  'sao-paulo',
-  'new-york',
-  'lisbon',
-  'london',
-  'dubai',
-  'mumbai',
-  'tokyo',
-  'sydney',
-];
-
-/** Until there is a second city there is nothing to compare, so this offers some. */
-function FirstCities() {
-  const board = useBoard();
-  const addCity = useAddCity();
-  const isPreview = useView((view) => view.preview !== null);
-  // These buttons add to the person's own board, which a preview hides.
-  if (board.cities.length || isPreview) return null;
-  const offered = SUGGESTED.map(cityByCode)
-    .filter((city) => city !== null)
-    .filter(({ code }) => code !== board.home.key);
-  return (
-    <section className="py-2">
-      <h2 className="font-bold text-2xl tracking-tight">{text.board.empty}</h2>
-      <p className="mt-1 mb-4 text-ink-soft">{text.board.emptyHint}</p>
-      <div className="flex flex-wrap gap-2.5">
-        {offered.map(saveCity).map((city) => (
-          <Button key={city.key} onClick={() => addCity(city, true)}>
-            {savedName(city)}
-          </Button>
-        ))}
-      </div>
-    </section>
-  );
+  return <p className="tile px-5 py-3">{text.board.unknownHome}</p>;
 }

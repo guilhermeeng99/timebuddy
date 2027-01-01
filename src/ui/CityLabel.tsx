@@ -6,6 +6,7 @@ import { formatClock, formatDate, formatDay, formatDifference } from '../time/fo
 import { zones } from '../time/zone-table';
 import { type CalendarDate, DAY } from '../time/zones';
 import { Digits } from './Digits';
+import { ZoneLevel } from './Level';
 import { Grip, HomeMark, MakeHome } from './LineControls';
 import {
   useChosen,
@@ -38,16 +39,20 @@ export function CityLabel({ city, isHome, isDoubtful, place }: CityLabelProps) {
   const isKnown = zones.has(city.zoneId);
   const isOwn = isHome && !isPreview;
   return (
-    <div className="board-label flex items-center gap-x-2 py-1.5">
-      {place !== null && <Grip city={city} name={name} place={place} />}
-      <div className="board-label-text mr-auto min-w-0">
+    <div className="board-label">
+      {place === null ? (
+        // This line cannot be lifted.
+        <ZoneLevel zoneId={city.zoneId} />
+      ) : (
+        <Grip city={city} name={name} place={place} />
+      )}
+      <div className="mr-auto min-w-0">
         <button
           type="button"
           id={rowId(city.key)}
           aria-label={text.board.open(city.nickname ? `${city.nickname}, ${name}` : name)}
           // The whole label opens it, not only the letters of the name.
-          // The margin is for the hours under it, when a phone scrolls to this line.
-          className="block max-w-full scroll-mb-[88px] truncate text-left font-semibold text-[17px] leading-tight after:absolute after:inset-0 after:content-[''] hover:underline"
+          className="board-name after:absolute after:inset-0 after:content-['']"
           onClick={() => view.setState({ panel: { kind: 'city', key: city.key } })}
         >
           {city.nickname ?? name}
@@ -92,13 +97,14 @@ function Place({ city, name, isHome, isKnown }: PlaceProps) {
   const difference = () =>
     formatDifference(zones.offsetAt(city.zoneId, instant) - zones.offsetAt(homeZone, instant)) ??
     text.board.sameHour;
-  const parts = [
-    city.nickname ? name : place === name ? null : place,
-    !isHome && isKnown && difference(),
-  ];
+  const where = city.nickname ? name : place === name ? null : place;
+  const hasDifference = !isHome && isKnown;
   return (
-    <p className="truncate text-[13.5px] text-ink-soft leading-snug">
-      {parts.filter(Boolean).join(', ')}
+    <p className="board-place">
+      {where && <span className="truncate">{where}</span>}
+      {/* The comma is for who hears it. */}
+      {where && hasDifference && <span className="sr-only">, </span>}
+      {hasDifference && <span className="board-difference">{difference()}</span>}
     </p>
   );
 }
@@ -110,15 +116,16 @@ function RowClock({ zoneId }: { zoneId: string }) {
   const local = zones.localAt(zoneId, instant);
   const days = daysBetween(zones.localAt(homeZone, instant), local);
   const isLive = useChosen() === null;
-  const [time = '', half] = formatClock(local, clock, showSeconds && isLive).split(' ');
+  const hasSeconds = showSeconds && isLive;
+  const [time = '', half] = formatClock(local, clock, hasSeconds).split(' ');
   return (
-    <div className="board-label-text shrink-0 text-right">
-      <p className="font-semibold text-[27px] leading-none tracking-tight">
+    <div className="shrink-0 text-right">
+      <p className={`board-clock ${hasSeconds ? 'board-clock-long' : ''}`}>
         <Digits time={time} />
-        {half && <span className="ml-1 text-[13px] tracking-normal">{half}</span>}
+        {half && <small>{half}</small>}
       </p>
       {days !== 0 && (
-        <p className="mt-1 text-[13px] text-ink-soft leading-none">
+        <p className="mt-[6px] font-semibold text-[13px] text-ink-soft leading-none">
           <OtherDay date={local} days={days} />
         </p>
       )}

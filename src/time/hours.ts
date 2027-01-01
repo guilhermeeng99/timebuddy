@@ -65,48 +65,107 @@ export const dayOf = (zones: Zones, zoneId: string, date: CalendarDate): Span =>
   return { from: start, until: end };
 };
 
-export interface Meeting {
-  /** Stretches where everybody is reachable, in order. */
-  spans: Span[];
-  /** Without any, the longest stretch with the most people, and how many. */
-  best: (Span & { count: number }) | null;
-}
-
 /**
  * When everybody is at work or one hour from it. Each item of `rows` is one city's
  * hours over the same `day`.
  */
-export function sharedHours(rows: LocalHour[][], day: Span): Meeting {
-  if (!rows.length) return { spans: [], best: null };
-  const stretches = countReachable(rows, day);
-  const spans = joined(stretches.filter(({ count }) => count === rows.length));
-  if (spans.length) return { spans, best: null };
-  const most = Math.max(...stretches.map(({ count }) => count));
-  const candidates = joined(stretches.filter(({ count }) => count === most));
-  const longest = candidates.reduce<Span | null>(
-    (best, span) => (best && lengthOf(best) >= lengthOf(span) ? best : span),
-    null,
-  );
-  return { spans, best: longest && most > 0 ? { ...longest, count: most } : null };
-}
+export const sharedSpans = (rows: LocalHour[][], day: Span): Span[] =>
+  rows.length ? joined(countReachable(rows, day).filter(({ count }) => count === rows.length)) : [];
 
-const lengthOf = ({ from, until }: Span) => until - from;
+export const lengthOf = ({ from, until }: Span) => until - from;
 
-/** Cuts the day wherever any city changes hour and counts who is reachable in each. */
-function countReachable(rows: LocalHour[][], day: Span): (Span & { count: number })[] {
+/** Cuts the day wherever any city changes hour, and says what hour it is for each in between. */
+function bandsThrough(rows: LocalHour[][], day: Span): (Span & { bands: HourBand[] })[] {
   const inside = (at: number) => at > day.from && at < day.until;
   const edges = new Set(rows.flat().flatMap(({ from, until }) => [from, until].filter(inside)));
   const cuts = [day.from, ...edges, day.until].sort((a, b) => a - b);
   return cuts.slice(0, -1).map((from, i) => ({
     from,
     until: cuts[i + 1] ?? day.until,
-    count: rows.filter((hours) =>
-      hours.some((hour) => hour.from <= from && from < hour.until && isReachable(hour.band)),
-    ).length,
+    bands: rows.flatMap(
+      (hours) => hours.find((hour) => hour.from <= from && from < hour.until)?.band ?? [],
+    ),
   }));
 }
 
-function joined(stretches: Span[]): Span[] {
+/** How many can talk in each stretch of the day. */
+export const countReachable = (rows: LocalHour[][], day: Span): (Span & { count: number })[] =>
+  bandsThrough(rows, day).map(({ from, until, bands }) => ({
+    from,
+    until,
+    count: bands.filter(isReachable).length,
+  }));
+
+/** Shorter than this is no time to meet, as the quarter of an hour that Nepal leaves over. */
+const SHORTEST = HOUR / 2;
+
+export interface BestStretch extends Span {
+  /** How many can talk in it. */
+  count: number;
+  /** How many it would wake up. */
+  asleep: number;
+}
+
+/** A stretch in which nothing changes of what makes it good. */
+interface Piece extends Span {
+  /** How many can talk, how many are awake and how many are at work. */
+  rank: number[];
+}
+
+/**
+ * The stretch to propose, out of a day or of what is left of it: the one where the most
+ * people can talk, then where the fewest would be woken up, then where the most are at work
+ * and not an hour from it. Of two that are equal, the longer one, and then the first.
+ *
+ * For São Paulo and Tokyo, who never work at the same time, it is still an answer: one of them
+ * at work and the other one awake.
+ */
+export function bestStretch(rows: LocalHour[][], day: Span): BestStretch | null {
+  if (!rows.length || day.until <= day.from) return null;
+  const shortest = Math.min(SHORTEST, lengthOf(day));
+  const left = [0, 1, 2].reduce(
+    (pieces, question) => keepBest(pieces, question, shortest),
+    alike(bandsThrough(rows, day)),
+  );
+  const best = joined(left).reduce((one, other) => (lengthOf(other) > lengthOf(one) ? other : one));
+  const least = (question: number) => Math.min(...left.map((piece) => answerOf(piece, question)));
+  return { ...best, count: least(0), asleep: rows.length - least(1) };
+}
+
+const answerOf = ({ rank }: Piece, question: number) => rank[question] ?? 0;
+
+/**
+ * Asks one of the three questions, and keeps where the answer is the highest that lasts long
+ * enough without a break. It may take a few pieces to last: with Nepal on the board there are
+ * quarters of an hour, none of them enough alone.
+ */
+function keepBest(pieces: Piece[], question: number, shortest: number): Piece[] {
+  const answers = pieces.map((piece) => answerOf(piece, question)).sort((a, b) => b - a);
+  for (const answer of new Set(answers)) {
+    const good = pieces.filter((piece) => answerOf(piece, question) >= answer);
+    const runs = joined(good).filter((run) => lengthOf(run) >= shortest);
+    const isInside = ({ from }: Span) => runs.some((run) => run.from <= from && from < run.until);
+    if (runs.length) return good.filter(isInside);
+  }
+  return pieces;
+}
+
+/** Joins the neighbours that are as good as each other. */
+function alike(stretches: (Span & { bands: HourBand[] })[]): Piece[] {
+  const result: Piece[] = [];
+  for (const { from, until, bands } of stretches) {
+    const awake = bands.filter((band) => band !== 'night').length;
+    const working = bands.filter((band) => band === 'work').length;
+    const rank = [bands.filter(isReachable).length, awake, working];
+    const last = result.at(-1);
+    if (last && String(last.rank) === String(rank)) last.until = until;
+    else result.push({ from, until, rank });
+  }
+  return result;
+}
+
+/** Makes one of the stretches that touch each other. */
+export function joined(stretches: Span[]): Span[] {
   const result: Span[] = [];
   for (const { from, until } of stretches) {
     const last = result.at(-1);

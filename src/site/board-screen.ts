@@ -4,24 +4,29 @@ import { zones } from '../time/zone-table';
 import { MINUTE } from '../time/zones';
 import { type BoardLook, boardHtml, whoHtml } from './board-html';
 import { type BoardPlace, boardFor, type LiveBoard } from './live-board';
+import { APART_MS, pointRows } from './marks';
 import { burst, knock, moveOnce, rewrite, settle } from './motion';
-import { dotAt, holds, quarterAt } from './pick';
-import { followHours, stir } from './pointer';
-import { hoursInto } from './track';
+import { holds, quarterAt } from './pick';
+import { followHours } from './pointer';
 
-/** The dots of the day are open by then, and the yellow has its turn. */
-const YELLOW_TURN_MS = 650;
+/** The bars of the day stand by then, and the green has its turn. */
+const GREEN_TURN_MS = 750;
 
-/** By then a line on its way is close enough to where it goes. */
+/** By then a string on its way is close enough to where it goes. */
 const ALMOST_THERE_MS = 240;
-
-/** Each row answers a little after the one above it. */
-const APART_MS = 24;
 
 type How = 'slide' | 'tap' | 'key';
 
+/** Hears what hour it is at home at the time shown. */
+type Seen = (localHour: number) => void;
+
 /** The live board on the screen: the present, or the hour somebody points at. */
-export function createScreenBoard(box: HTMLElement, home: BoardPlace, clock: ClockFormat) {
+export function createScreenBoard(
+  box: HTMLElement,
+  home: BoardPlace,
+  clock: ClockFormat,
+  seen: Seen,
+) {
   let now = 0;
   let board: LiveBoard | null = null;
   let picked: number | null = null;
@@ -46,72 +51,66 @@ export function createScreenBoard(box: HTMLElement, home: BoardPlace, clock: Clo
     return board;
   }
 
-  /** Points at the hour on the screen: the line, the flag, the dots and the keyboard's range. */
-  function mark({ day, rows }: LiveBoard): void {
+  /** Points at the hour on the screen: the string, the knob, the beads and the keyboard's range. */
+  function mark(shown: LiveBoard): HTMLElement[] {
     const at = picked ?? now;
-    const time = formatClock(zones.localAt(home.zoneId, at), clock);
-    stir(box, picked === null ? null : hoursInto(day, picked));
-    box.classList.toggle('works', works(picked));
-    for (const flag of box.querySelectorAll('.flag')) flag.textContent = time;
-    for (const [i, line] of [...box.querySelectorAll('li .track')].entries()) {
-      const open = picked === null ? -1 : dotAt(rows[i]?.hours ?? [], day, picked);
-      for (const [place, dot] of [...line.querySelectorAll('.dot')].entries()) {
-        dot.classList.toggle('open', place === open);
-      }
-    }
+    const local = zones.localAt(home.zoneId, at);
+    const time = formatClock(local, clock);
+    box.classList.toggle('stirred', picked !== null);
+    box.dataset.hour = works(picked) ? 'works' : picked === null ? 'now' : 'picked';
+    const moved = pointRows(box, shown, at, clock);
+    const knob = box.querySelector('.knob b');
+    if (knob) knob.textContent = picked === null ? text.board.now : time;
+    seen(local.hour);
     const range = box.querySelector<HTMLInputElement>('.range');
-    if (!range) return;
-    range.value = String((at - day.from) / MINUTE);
-    range.ariaValueText = works(picked) ? `${time}, ${text.dots.shared.name}` : time;
+    if (range) {
+      range.value = String((at - shown.day.from) / MINUTE);
+      range.ariaValueText = works(picked) ? `${time}, ${text.hours.shared.name}` : time;
+    }
+    return moved;
   }
-
-  const openDots = () => [...box.querySelectorAll('.dot.open')];
 
   function pick(utcInstant: number | null, how: How): void {
     if (!board) return;
     box.classList.toggle('sliding', how === 'slide' && utcInstant !== null);
     if (utcInstant === picked && how !== 'tap') return;
-    const [before, worked] = [openDots(), works(picked)];
+    const worked = works(picked);
     picked = utcInstant;
     write(board);
-    mark(board);
-    if (how !== 'slide') {
-      const isNew = (dot: Element) => how === 'tap' || !before.includes(dot);
-      for (const [i, dot] of openDots().entries()) if (isNew(dot)) knock(dot, i * APART_MS);
-    }
+    const moved = mark(board);
+    const beads = how === 'tap' && picked !== null ? box.querySelectorAll('.bead') : moved;
+    if (how !== 'slide') for (const [i, bead] of [...beads].entries()) knock(bead, i * APART_MS);
     if (works(picked) && !worked) setTimeout(cheer, how === 'slide' ? 0 : ALMOST_THERE_MS);
   }
 
-  /** Only the clocks change with the hour: the dots are never drawn again for it. */
+  /** Only the clocks change with the hour: the bars are never drawn again for it. */
   function write({ day, rows }: LiveBoard): void {
     const [first] = rows;
-    for (const [i, who] of [...box.querySelectorAll('li .who')].entries()) {
+    for (const [i, words] of [...box.querySelectorAll('li .words')].entries()) {
       const row = rows[i];
-      if (row && first) rewrite(who, whoHtml(row, first, day, look()));
+      if (row && first) rewrite(words, whoHtml(row, first, day, look()));
     }
   }
 
-  /** Yellow flies as the flag comes into an hour that works for everyone. */
+  /** Green flies as the knob comes into an hour that works for everyone. */
   function cheer(): void {
-    const ruler = box.querySelector('.ruler .track');
-    const flag = box.querySelector('.flag');
-    if (!board || picked === null || !ruler || !flag || !works(picked)) return;
-    const { left, top, width, height } = ruler.getBoundingClientRect();
-    const share = (picked - board.day.from) / (board.day.until - board.day.from);
-    burst(left + share * width, top + height / 2, 30);
-    knock(flag);
+    const knob = box.querySelector('.knob b');
+    if (!knob || !works(picked)) return;
+    const { left, top, width, height } = knob.getBoundingClientRect();
+    burst(left + width / 2, top + height / 2, width / 2);
+    knock(knob);
   }
 
   /** The day opens from morning to night, and then the hour that works says so, once. */
   function open(): void {
     moveOnce(box, 'opening');
     setTimeout(() => {
-      const yellow = box.querySelector('.shared');
-      if (!yellow) return;
-      const { left, top, width, height } = yellow.getBoundingClientRect();
+      const green = box.querySelector('.shared');
+      if (!green) return;
+      const { left, top, width, height } = green.getBoundingClientRect();
       burst(left + width / 2, top + height / 2, width / 2);
-      knock(yellow);
-    }, YELLOW_TURN_MS);
+      knock(green);
+    }, GREEN_TURN_MS);
   }
 
   followHours(

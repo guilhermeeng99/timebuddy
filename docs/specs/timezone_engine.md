@@ -52,9 +52,10 @@ publishes. If IANA cannot be reached, the job fails and the published table stay
    | `night` | 23:00 to 06:59 |
    | `off` | everything else |
 
-9. `sharedHours` finds the stretches where every city is in `work` or `edge`, cutting
-   the day wherever any city changes hour. When there is none, it gives the longest
-   stretch with the most cities.
+9. `sharedSpans` finds the stretches where every city is in `work` or `edge`, cutting
+   the day wherever any city changes hour. When there is none, `sharedHours`, which only the
+   landing page needs, gives the longest stretch with the most cities. `bestStretch` proposes one, by the order in "Who can talk" of
+   [screen.md](screen.md).
 
 ## When the table is old
 

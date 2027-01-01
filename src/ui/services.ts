@@ -6,7 +6,7 @@ import type { PreferencesStore } from '../preferences/preferences-store';
 import type { Account, AccountState } from '../sync/account';
 import type { Clock } from '../time/clock';
 import { fromIsoDate, toIsoDate } from '../time/dates';
-import { dayOf, type LocalHour, localHours, type Meeting, sharedHours } from '../time/hours';
+import { dayOf, type LocalHour, localHours, type Span, sharedSpans } from '../time/hours';
 import { zones } from '../time/zone-table';
 import type { CalendarDate } from '../time/zones';
 import type { Moment } from './moment';
@@ -90,6 +90,12 @@ export function useGridName(): string {
   return zones.has(home.zoneId) ? savedName(home) : 'UTC';
 }
 
+/** The hour that the clocks of a zone show. Its readers wake up once an hour. */
+export function useShownHour(zoneId: string): number {
+  const { moment } = useServices();
+  return useSyncExternalStore(moment.subscribe, () => zones.localAt(zoneId, moment.instant()).hour);
+}
+
 const dateIn = (zoneId: string, utcInstant: number) => toIsoDate(zones.localAt(zoneId, utcInstant));
 
 function readDate(isoDate: string): CalendarDate {
@@ -124,12 +130,12 @@ export function useShownDay(): ShownDay {
 }
 
 /** When everybody on the board can talk, on the day it shows. */
-export function useMeeting(): { meeting: Meeting; total: number } {
+export function useShared(): { spans: Span[]; total: number } {
   const board = useBoard();
   const day = useShownDay();
   const { workingHours } = usePreferences();
   const rows: LocalHour[][] = [board.home, ...board.cities]
     .filter(({ zoneId }) => zones.has(zoneId))
     .map(({ zoneId }) => localHours(zones, zoneId, day, workingHours));
-  return { meeting: sharedHours(rows, day), total: rows.length };
+  return { spans: sharedSpans(rows, day), total: rows.length };
 }

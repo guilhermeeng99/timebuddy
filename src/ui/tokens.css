@@ -1,4 +1,4 @@
-/* The Painel tokens, from section 6 of docs/rewrite/plan.md.
+/* The tokens, from docs/specs/design_system.md.
  *
  * Light is the default for everyone; dark is a choice the person makes, so it
  * hangs on `data-theme` and nothing here reads `prefers-color-scheme`.
@@ -7,77 +7,112 @@
 :root {
   color-scheme: light;
 
-  --brand: #cab4f2;
-  --on-brand: #24163f; /* in both themes: lilac is light in both */
-  --canvas: #f1ebfc;
+  --brand: #a2d8ff;
+  --on-brand: #002535; /* in both themes: the blue is light in both */
+  --white: #ffffff; /* the tile of the mark, in both themes */
+  --canvas: #eef7fe;
   --surface: #ffffff;
-  --line: #dacff0; /* decorative rule, never the edge of a control */
-  --control: #7e6c9e;
-  --ink: #24163f;
-  --ink-soft: #574874;
-  --action: #5e3fb0;
+  --line: #d3e5f1; /* decorative rule, never the edge of a control */
+  --soft: #deeefa; /* what is not the first thing to press */
+  --control: #5c7c8d;
+  --ink: #002535;
+  --ink-soft: #48636f;
+  --action: #002535;
   --on-action: #ffffff;
 
-  /* The bar at the top: lilac in light, quiet in dark. */
-  --bar: #cab4f2;
-  --on-bar: #24163f;
+  /* The sky over the person's own city, at the top of the screen. */
+  --sky-day: #a2d8ff;
+  --on-sky-day: #002535;
+  --sky-dusk: #ffbd9e;
+  --on-sky-dusk: #002535;
+  --sky-night: #002535;
+  --on-sky-night: #ffffff;
 
   /* One meaning each: hours that work for everyone, and now. */
-  --shared-hour: #ffd24a;
-  --on-shared-hour: #24163f;
-  --now: #c8234a;
+  --shared-hour: #b3e189;
+  --on-shared-hour: #002535;
+  --now: #f8532d;
+  --on-now: #002535;
 
-  /* Hour bands. The off-hours and night dots are too small to hold a number, so
-   * they have no text colour. */
-  --band-work: #5e3fb0;
-  --on-band-work: #ffffff;
-  --band-edge: #a78de0;
-  --on-band-edge: #24163f;
-  --band-off: #8f78c4;
-  --band-night: #7e6c9e;
+  /* Hour bands. Two colours for "almost", which is striped. On a phone the hours are too
+   * narrow for a number, and what tells one band from the page is its outline. */
+  --band-work: #a2d8ff;
+  --on-band-work: #002535;
+  --band-edge: #a2d8ff;
+  --band-edge-gap: #dff1ff;
+  --on-band-edge: #002535;
+  --band-off: #deeefa;
+  --on-band-off: #48636f;
+  --band-night: #002535;
+  --band-night-line: #002535; /* only the dark theme needs one */
+  --on-band-night: #bfe3ff;
+  --band-outline: #4689b3;
 
-  /* A line held over the first place, about to be the person's own city. As much lilac as
-   * the dots on it can take. */
-  --lead: #eee7fb;
+  /* A line held over the first place, about to be the person's own city. */
+  --lead: #e9f6ff;
 }
 
 [data-theme='dark'] {
   color-scheme: dark;
 
-  --canvas: #140e20;
-  --surface: #1e162e;
-  --line: #372b4f;
-  --control: #8a7aab;
-  --ink: #f2ecfc;
-  --ink-soft: #b7aacf;
-  --action: #cab4f2;
-  --on-action: #1b1130;
+  --canvas: #00141d;
+  --surface: #072a3a;
+  --line: #184558;
+  --soft: #174a60;
+  --control: #7799a9;
+  --ink: #eaf6ff;
+  --ink-soft: #a6c1ce;
+  --action: #a2d8ff;
+  --on-action: #002535;
 
-  --bar: #1e162e;
-  --on-bar: #f2ecfc;
+  --sky-day: #0b5a8c;
+  --on-sky-day: #f2faff;
+  --sky-dusk: #8a3c29;
+  --on-sky-dusk: #fff3ee;
+  --sky-night: #103f54;
+  --on-sky-night: #eaf6ff;
 
-  --shared-hour: #ffd75e;
-  --on-shared-hour: #1b1130;
-  --now: #ff7088;
+  --shared-hour: #b3e189;
+  --on-shared-hour: #002535;
+  --now: #ff7a59;
+  --on-now: #002535;
 
-  --band-work: #cab4f2;
-  --on-band-work: #1b1130;
-  --band-edge: #7f69b4;
-  --on-band-edge: #ffffff;
-  --band-off: #7563a3;
-  --band-night: #8a7aab;
+  --band-work: #a2d8ff;
+  --on-band-work: #002535;
+  --band-edge: #a2d8ff;
+  --band-edge-gap: #6fb2df;
+  --on-band-edge: #002535;
+  --band-off: #1c5068;
+  --on-band-off: #d4ebf8;
+  --band-night: #00141d;
+  --band-night-line: #588aa0;
+  --on-band-night: #a9cbdc;
+  --band-outline: #6ea7c7;
 
-  --lead: #271e39;
+  --lead: #0d3a4f;
 }
 
 /* What is mixed from the colours above, and so has no number of its own to measure. */
 :root {
+  /* A lane of the hours that work for everyone, through all the lines. */
+  --lane: color-mix(in srgb, var(--shared-hour) 38%, transparent);
   /* Over the page, behind a panel. */
-  --veil: color-mix(in srgb, var(--ink) 45%, transparent);
+  --veil: color-mix(in srgb, #002535 52%, transparent);
+  --shadow: color-mix(in srgb, #002535 14%, transparent);
+  /* The stripes of an hour that is almost a good one. They lean like an italic. */
+  --stripes: repeating-linear-gradient(
+    115deg,
+    var(--band-edge) 0 4px,
+    var(--band-edge-gap) 4px 8px
+  );
+  /* Paper under the large colours, so they look printed and not filled. */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 .2 0 0 0 0 .4 0 0 0 .55 -.16'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E");
 }
 
 [data-theme='dark'] {
-  --veil: color-mix(in srgb, var(--canvas) 72%, transparent);
+  --veil: color-mix(in srgb, #000a0f 74%, transparent);
+  --shadow: color-mix(in srgb, #000a0f 55%, transparent);
+  --lane: color-mix(in srgb, var(--shared-hour) 20%, transparent);
 }
 
 /* Movement. A spring for what is pressed or appears, a calmer one for what travels, and a

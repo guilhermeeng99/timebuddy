@@ -42,12 +42,18 @@ export const watch = (page: Page) =>
     return seen;
   });
 
-/** The text of what moved, among what `selector` finds. */
-export const moved = (seen: JSHandle<Seen>, selector: string) =>
-  seen.evaluate(({ effects }, wanted) => {
-    const targets = new Set([...effects].map(({ target }) => target));
-    return [...targets].filter((node) => node?.matches(wanted)).map((node) => node?.textContent);
-  }, selector);
+/** The text of what moved, among what `selector` finds. With `property`, only what changed in that. */
+export const moved = (seen: JSHandle<Seen>, selector: string, property = '') =>
+  seen.evaluate(
+    ({ effects }, [wanted, name]) => {
+      const passing = [...effects].filter(
+        (effect) => !name || effect.getKeyframes().some((frame) => name in frame),
+      );
+      const targets = new Set(passing.map(({ target }) => target));
+      return [...targets].filter((node) => node?.matches(wanted)).map((node) => node?.textContent);
+    },
+    [selector, property] as const,
+  );
 
 /** The lines that travelled, by the key of their city. */
 export const travelled = (seen: JSHandle<Seen>) =>

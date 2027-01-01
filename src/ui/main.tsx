@@ -46,6 +46,20 @@ function followSeconds({ clock, preferences }: Services): void {
   preferences.subscribe(apply);
 }
 
+/**
+ * The shapes of the board in the person's own colours, only for who asks their system for
+ * them. The screen waits for it, or the hours would appear without their bars.
+ */
+async function followContrast(): Promise<void> {
+  const contrast = matchMedia('(forced-colors: active)');
+  const load = async () => {
+    // Without it the clocks and the words are still right.
+    if (contrast.matches) await import('./forced-colors.css').catch(() => undefined);
+  };
+  contrast.addEventListener('change', load);
+  await load();
+}
+
 const clearAddress = () => history.replaceState(null, '', location.pathname + location.search);
 
 /**
@@ -82,10 +96,13 @@ followSeconds(services);
 followAddress(services);
 services.account.start();
 
-createRoot(root).render(
-  <StrictMode>
-    <ServicesContext value={services}>
-      <App />
-    </ServicesContext>
-  </StrictMode>,
+// Not with an await at the top of the file, which would cut it into more files to download.
+followContrast().then(() =>
+  createRoot(root).render(
+    <StrictMode>
+      <ServicesContext value={services}>
+        <App />
+      </ServicesContext>
+    </StrictMode>,
+  ),
 );

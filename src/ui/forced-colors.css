@@ -1,40 +1,105 @@
 /* Windows' high contrast throws away every background and shadow, and this board is
  * made of them. The person's own colours come back as borders and system colours. */
 @media (forced-colors: active) {
-  .board-dot,
+  .board {
+    --bead: LinkText;
+    --on-bead: Canvas;
+  }
+
+  .board:has(.board-handle-chosen) {
+    --bead: Highlight;
+    --on-bead: HighlightText;
+  }
+
+  /* The tiles are told from the page by their colour alone. */
+  .sky,
+  .talk,
+  .tile,
+  .bubble,
+  .city-sky,
+  .first-city,
+  .board-row::before {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
+
+  .ask,
+  .day-bar,
+  .sky-tools button {
+    outline: 1px solid ButtonText;
+    outline-offset: -1px;
+  }
+
+  .ask:focus-within,
+  .first-city:focus-visible,
+  .sky-tools button:focus-visible {
+    outline: 3px solid Highlight;
+  }
+
+  /* Behind words the browser paints a plate, and the one of the clock would hide the name. */
+  .sky-greeting,
+  .sky-clock {
+    forced-color-adjust: none;
+    color: CanvasText;
+  }
+
+  .board-row-home::before {
+    outline-width: 3px;
+    outline-offset: -3px;
+  }
+
+  .board-bar,
+  .level,
   .board-shared,
+  .board-lane,
   .board-hand,
+  .board-stem,
   .board-handle span,
+  .talk-bar .is-ready,
+  .toggle,
+  .toggle::before,
   .board-legend .bg-shared-hour {
     forced-color-adjust: none;
   }
 
-  .board-dot-work {
+  /* Full, or only an outline: with the heights, each of the four is still itself. */
+  .board-bar-work,
+  .board-bar-night {
     background: CanvasText;
     color: Canvas;
   }
 
-  .board-dot-edge,
-  .board-dot-open {
-    border: 2px solid CanvasText;
+  .board-bar-edge,
+  .board-bar-off {
+    --edge: CanvasText;
     background: Canvas;
     color: CanvasText;
-    box-shadow: none;
   }
 
-  .board-dot-off {
-    background: CanvasText;
+  .level {
+    --fill: CanvasText;
+    --edge: CanvasText;
   }
 
-  .board-dot-night {
-    border: 1.6px solid CanvasText;
-    background: Canvas;
-    box-shadow: none;
+  .level[data-band='edge'],
+  .level[data-band='off'] {
+    --fill: Canvas;
+  }
+
+  .board-bead {
+    background: var(--bead);
+    color: var(--on-bead);
+    box-shadow: 0 0 0 2px Canvas;
   }
 
   .board-shared,
+  .board-lane,
   .board-legend .bg-shared-hour {
     background: Mark;
+  }
+
+  .board-lane {
+    opacity: 0.4;
   }
 
   .board-shared .board-ruler-number {
@@ -42,28 +107,56 @@
   }
 
   .board-hand-now,
+  .board-handle-now + .board-stem,
   .board-handle-now span {
     background: LinkText;
+    color: Canvas;
   }
 
   .board-hand-chosen,
+  .board-handle-chosen + .board-stem,
   .board-handle-chosen span {
     background: Highlight;
     color: HighlightText;
+  }
+
+  .talk-bar i {
+    border: 1px solid CanvasText;
+  }
+
+  .talk-bar .is-ready {
+    background: CanvasText;
   }
 
   .home-mark {
     border: 1px solid ButtonText;
   }
 
+  .toggle {
+    border-color: CanvasText;
+    background: Canvas;
+  }
+
+  .toggle::before {
+    background: CanvasText;
+  }
+
+  .toggle:checked {
+    background: Highlight;
+  }
+
+  .toggle:checked::before {
+    background: HighlightText;
+  }
+
   /* Without its shadow, nothing would say that this line is in the air. */
   .is-sorting .board-row.is-lifted::after {
     content: '';
     position: absolute;
-    inset: 0;
+    inset: 4px 0;
     z-index: 5;
     border: 2px solid Highlight;
-    border-radius: inherit;
+    border-radius: 24px;
     pointer-events: none;
   }
 

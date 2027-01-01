@@ -4,6 +4,8 @@ Written on 30 December 2026, before the new app existed, and finished the next d
 
 *31 December 2026: two decisions were reversed after the switch, and a dated note stands beside each place that mentions them. Portuguese was dropped, so everything is in English only: the screen, the box, the city names, the landing page and the documents, this one included, which was written in Portuguese. And the sentence at the top of the app was removed.*
 
+*1 January 2027: the look in section 6 was replaced by another one, and section 6 says so.*
+
 The Flutter app (Android and web) becomes a fast, light, lilac site, made in React. Android ends. The address, the accounts and the saved cities go on working. In this document, "board" is the list of cities a person saved.
 
 ## 1. What changes
@@ -197,6 +199,8 @@ Installing it and using it offline, the time in the title of the tab, groups of 
 A planner page or mode (it already left twice), polls, stopwatches, thousands of automatic pages, ads, a required login.
 
 ## 6. Look
+
+*1 January 2027: everything in this section was replaced. The owner did not like the lilac, the dots or how the screen was laid out, kept the movement, and chose the identity of [Bikee](https://www.behance.net/gallery/210577629/Bikee-Lapplication-des-entreprises-engages) as the reference. The brand is now sky blue, green is "works for everyone", and hours are bars that are taller the better they are. The icon of this section stayed, in the new colours. What counts is [docs/specs/design_system.md](../specs/design_system.md); the rest of this section is only the record of what was there on 31 December 2026.*
 
 **Lilac `#CAB4F2` is the colour of the brand.** It fills large areas, such as the top and the icon. The text on it is always dark plum: white on lilac cannot be read.
 

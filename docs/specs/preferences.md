@@ -15,7 +15,7 @@ of the board, and its rules are in [board.md](board.md) and [screen.md](screen.m
 ## Rules
 
 1. **Working hours are one pair for all cities**, each on its own clock. They decide
-   the size of every dot and the yellow on the ruler.
+   the height of every bar and the green lane.
 2. They may cross midnight (22 to 6) and last at most 16 hours. Choosing another start
    moves the end along, so the day keeps its length.
 3. One hour before and one hour after count as "almost". 23:00 to 7:00 is late night,

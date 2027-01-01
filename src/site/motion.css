@@ -1,7 +1,7 @@
 /* What makes the page answer, with the curves of the app (docs/specs/landing.md, Movement).
  *
- * All that moves is inside the media query below. People who ask for less motion get none of
- * it, and neither does paper. */
+ * All that moves is inside the media query below, but for the levels, which come with a spring
+ * of their own. People who ask for less motion get none of it, and neither does paper. */
 @layer components {
   .burst {
     position: fixed;
@@ -11,9 +11,9 @@
 
   .burst span {
     position: absolute;
-    width: 9px;
-    height: 9px;
-    margin: -4.5px;
+    width: 11px;
+    height: 11px;
+    margin: -5.5px;
     border-radius: 50%;
     background: var(--shared-hour);
   }
@@ -22,18 +22,22 @@
     display: inline-block;
   }
 
+  @media print, (prefers-reduced-motion: reduce) {
+    .level::before {
+      transition: none;
+    }
+  }
+
   @media screen and (prefers-reduced-motion: no-preference) {
     /* --- What is pressed --------------------------------------------------------- */
 
-    .button {
-      transition:
-        scale 0.4s var(--spring),
-        background-color 0.18s,
-        color 0.18s;
-    }
-
+    .button,
     .link {
       transition: scale 0.4s var(--spring);
+    }
+
+    .button .icon {
+      transition: translate 0.4s var(--spring);
     }
 
     .brand img {
@@ -48,10 +52,37 @@
         scale: 1.045;
       }
 
-      .brand:hover img {
-        rotate: 30deg;
-        scale: 1.12;
+      .button:hover .icon {
+        translate: 5px;
       }
+
+      .brand:hover img {
+        rotate: -14deg;
+        scale: 1.14;
+      }
+
+      .crowd .level:hover {
+        scale: 1.35 1.12;
+      }
+
+      .clocks li:hover .level,
+      .legend > div:hover .level {
+        scale: 1.16;
+      }
+    }
+
+    /* A level that gets another kind of hour springs to its height, each a little after the one
+     * before it. */
+    .level {
+      transition: scale 0.45s var(--spring);
+    }
+
+    .level::before {
+      transition-delay: var(--wait, 0s);
+    }
+
+    .best-bars b {
+      transition: translate 0.5s var(--spring) var(--wait, 0s);
     }
 
     .button:active,
@@ -60,88 +91,113 @@
       transition-duration: 0.07s;
     }
 
-    /* --- Dots around the pointer --------------------------------------------------- */
+    /* --- Bars under the pointer ---------------------------------------------------- */
 
-    .dot,
-    .hour {
+    /* Taller, and not stretched, or its number and its corners would be too. Hours of one kind
+     * are one bar, and rise as one. */
+    .bar {
+      --swell: 0.14;
+      transition: height 0.4s var(--spring);
+    }
+
+    .bar.off,
+    .bar.night {
+      --swell: 0.3;
+    }
+
+    .stirred .bar {
+      --far: max(0, var(--run-from) - var(--near), var(--near) - var(--run-until));
+      --swollen: calc(1 + var(--swell) * max(0, 1 - var(--far) / 2.6));
+    }
+
+    .dial-bar {
       transition: scale 0.4s var(--spring);
     }
 
-    .hour {
-      transform-box: fill-box;
-      transform-origin: center;
-    }
-
-    .stirred .dot {
-      transition:
-        scale 0.4s var(--spring),
-        width 0.32s var(--spring),
-        height 0.32s var(--spring);
-    }
-
-    .stirred .dot,
-    .stirred .hour {
-      --far: max(var(--at) - var(--near), var(--near) - var(--at));
-      scale: calc(1 + var(--swell) * max(0, 1 - var(--far) / 2.4));
-    }
-
     /* Midnight closes the circle. */
-    .stirred .hour {
+    .stirred .dial-bar {
       --away: max(var(--at) - var(--near), var(--near) - var(--at));
       --far: min(var(--away), 24 - var(--away));
+      scale: calc(1 + 0.11 * max(0, 1 - var(--far) / 2.2));
     }
 
-    .track,
-    .dial {
-      --swell: 0.2;
+    /* The day at the end of the page rises where the pointer is. */
+    .skyline .level {
+      transform-origin: 50% 100%;
     }
 
-    .dot.off,
-    .dot.night,
-    .hour.is-off,
-    .hour.is-night {
-      --swell: 0.8;
+    .stirred .level {
+      --far: max(var(--at) - var(--near), var(--near) - var(--at));
+      scale: 1 calc(1 + 0.16 * max(0, 1 - var(--far) / 3.5));
     }
 
-    .dot.open {
-      --swell: 0.2;
+    [data-wake='work'] .dial-bar.work,
+    [data-wake='edge'] .dial-bar.edge,
+    [data-wake='off'] .dial-bar.off,
+    [data-wake='night'] .dial-bar.night {
+      scale: 1.085;
     }
 
-    /* On a phone the dots are small, and a finger covers them. */
-    @container (max-width: 38rem) {
-      .dot {
-        --swell: 0.5;
-      }
+    /* --- The string that picks ------------------------------------------------------- */
+
+    .line.string,
+    .knob {
+      transition:
+        translate 0.45s var(--glide),
+        opacity 0.2s;
     }
 
-    /* The last wave has no numbers to keep in place. */
-    .closing .dot {
-      --swell: 0.42;
+    .knob b {
+      transition:
+        background-color 0.2s,
+        color 0.2s;
     }
 
-    .closing .dot.off,
-    .closing .dot.night {
-      --swell: 1.2;
+    .tick {
+      transition: opacity 0.2s;
+    }
+
+    .bead {
+      transition:
+        translate 0.35s var(--glide),
+        background-color 0.25s,
+        color 0.2s;
+    }
+
+    /* Under a pointer it keeps up with it. */
+    .sliding .line.string,
+    .sliding .knob {
+      transition-duration: 0.09s;
+    }
+
+    .sliding .bead {
+      transition-duration: 0.12s;
+    }
+
+    .best-card,
+    .meter i {
+      transition:
+        background-color 0.3s,
+        scale 0.4s var(--spring);
+    }
+
+    /* --- The sky over the question -------------------------------------------------------- */
+
+    .hero {
+      transition:
+        background-color 0.7s,
+        color 0.4s;
     }
 
     /* --- The day opens, from morning to night ------------------------------------------- */
 
-    /* On the first screen nothing starts hidden: all hours begin as small as the night. */
-    .opening .dot {
-      --from: 0.55;
-      animation: swell 0.55s var(--spring) calc(var(--at) * 18ms) backwards;
-    }
-
-    .opening .work {
-      --from: 0.24;
-    }
-
-    .opening .edge {
-      --from: 0.32;
+    /* On the first screen no words start hidden: all the bars begin as low as the night. */
+    .opening .bar {
+      animation: grow 0.6s var(--spring) calc(120ms + var(--from) * 20ms) backwards;
     }
 
     .opening .answer mark {
-      animation: highlight 0.6s var(--out) 0.15s backwards;
+      animation: highlight 0.6s var(--out) 0.2s backwards;
     }
 
     /* --- What comes into sight ------------------------------------------------------------ */
@@ -153,7 +209,7 @@
     .arrived {
       animation:
         appear 0.25s ease-out var(--after, 0s) backwards,
-        rise 0.55s var(--spring) var(--after, 0s) backwards;
+        rise 0.6s var(--spring) var(--after, 0s) backwards;
     }
 
     /* It grows from the corner it is said from. */
@@ -162,27 +218,48 @@
       animation: say 0.55s var(--spring) var(--after, 0s) backwards;
     }
 
+    .bubble.reply.arrived {
+      transform-origin: 100% 100%;
+      animation-delay: 0.7s;
+    }
+
     .dial.arrived,
-    .picking.arrived,
-    .strip.arrived,
     .strip-row.arrived {
       animation: appear 0.25s ease-out var(--after, 0s) backwards;
     }
 
-    .arrived:not(.way) .dot,
-    .arrived .hour {
-      animation: open 0.55s var(--spring) calc(var(--after, 0s) + 120ms + var(--at) * 22ms)
+    .arrived .bar {
+      animation: grow 0.6s var(--spring) calc(var(--after, 0s) + 150ms + var(--from) * 24ms)
         backwards;
     }
 
-    /* The hand goes through the day while its dots open. */
-    .arrived path {
-      transform-origin: 200px 200px;
-      animation: sweep 0.9s var(--glide) 0.2s backwards;
+    .arrived .dial-bar {
+      animation: unfold 0.6s var(--spring) calc(var(--after, 0s) + 100ms + var(--at) * 26ms)
+        backwards;
+    }
+
+    .arrived .dial-middle {
+      animation: open 0.6s var(--spring) var(--after, 0s) backwards;
+    }
+
+    /* When the day is round, the bar of now takes its colour. */
+    .arrived .dial-bar.is-now path {
+      animation: become-now 0.3s calc(var(--after, 0s) + 0.9s) backwards;
+    }
+
+    /* Each from where it stands: the middle of its row, or the edge of its tile. */
+    .crowd.arrived .level,
+    .skyline.arrived .level {
+      animation: grow 0.6s var(--spring) calc(var(--after, 0s) + var(--at) * 28ms) backwards;
+    }
+
+    .crowd.arrived,
+    .skyline.arrived {
+      animation: appear 0.15s ease-out var(--after, 0s) backwards;
     }
 
     .arrived .clocks li {
-      animation: rise 0.5s var(--spring) calc(160ms + var(--place, 0) * 70ms) backwards;
+      animation: rise 0.5s var(--spring) calc(160ms + var(--place, 0) * 80ms) backwards;
     }
 
     .clocks li:nth-child(2) {
@@ -200,153 +277,37 @@
     }
 
     .written + .clocks li {
-      --after: calc(var(--place, 0) * 70ms);
+      --after: calc(var(--place, 0) * 80ms);
       animation:
         appear 0.25s ease-out var(--after) backwards,
         rise 0.5s var(--spring) var(--after) backwards;
     }
 
     /* Mumbai takes the hours of São Paulo and then goes half a step to the side. */
-    .strip-row + .strip-row.arrived .strip {
-      animation: half-step 0.7s var(--spring) 0.75s backwards;
+    .strip-row + .strip-row.arrived .bar {
+      animation:
+        grow 0.6s var(--spring) calc(var(--after, 0s) + 150ms + var(--from) * 24ms) backwards,
+        half-step 0.7s var(--spring) 1s backwards;
     }
 
-    /* The last wave opens from the middle of the day to both sides. */
-    .closing .strip.arrived .dot {
-      --from-one: max(var(--at) - 13, 13 - var(--at));
-      animation-delay: calc(100ms + var(--from-one) * 45ms);
+    .cheering .best-card {
+      animation: cheer 0.5s var(--out);
     }
 
     /* The caret stays lit while somebody types, and blinks a few times after it. */
     .written::after {
-      animation: blink 1s steps(1) 2;
+      animation: caret 1s steps(1) 2;
     }
 
-    /* The words beside the dial wake the dots they talk about. */
-    @media (hover: hover) {
-      .legend dl > div .sample {
-        transition: scale 0.4s var(--spring);
-      }
-
-      .legend dl > div:hover .sample {
-        scale: 1.22;
-      }
-
-      .size:has(dl > div:nth-child(1):hover) .is-work,
-      .size:has(dl > div:nth-child(2):hover) .is-edge {
-        scale: 1.16;
-      }
-
-      .size:has(dl > div:nth-child(3):hover) .is-off,
-      .size:has(dl > div:nth-child(4):hover) .is-night {
-        scale: 1.7;
-      }
-    }
-
-    /* --- The line that picks ------------------------------------------------------------ */
-
-    .picked,
-    .flag {
-      transition:
-        left 0.45s var(--glide),
-        opacity 0.2s,
-        background-color 0.2s,
-        color 0.2s;
-    }
-
-    /* Under a pointer it keeps up with it. */
-    .sliding .picked,
-    .sliding .flag {
-      transition-duration: 0.09s, 0.2s, 0.2s, 0.2s;
-    }
-
-    /* A ring leaves the red dot every few seconds: the board is live. */
-    @media (min-width: 60rem) {
-      .board li:first-child .now::after {
-        content: '';
-        position: absolute;
-        left: calc(50% - 0.34375rem);
-        top: -0.34375rem;
-        width: 0.6875rem;
-        height: 0.6875rem;
-        border-radius: 50%;
-        background: var(--now);
-        animation: beat 3.2s ease-out infinite;
-      }
-    }
-  }
-
-  @keyframes swell {
-    from {
-      scale: var(--from);
-    }
-  }
-
-  @keyframes open {
-    from {
-      scale: 0;
-    }
-  }
-
-  @keyframes highlight {
-    from {
-      background: linear-gradient(var(--shared-hour), var(--shared-hour)) 0 0 / 0 100% no-repeat;
-    }
-
-    to {
-      background: linear-gradient(var(--shared-hour), var(--shared-hour)) 0 0 / 100% 100% no-repeat;
-    }
-  }
-
-  @keyframes appear {
-    from {
-      opacity: 0;
-    }
-  }
-
-  @keyframes rise {
-    from {
-      translate: 0 26px;
-      scale: 0.96;
-    }
-  }
-
-  /* From closer than a pop of the app: past its end it would touch the edge of a phone. */
-  @keyframes say {
-    from {
-      opacity: 0;
-      scale: 0.76;
-    }
-  }
-
-  @keyframes sweep {
-    from {
-      rotate: calc(var(--at) * -15deg);
-    }
-  }
-
-  @keyframes half-step {
-    from {
-      translate: calc(0.5 / var(--hours) * 100%);
-    }
-  }
-
-  @keyframes blink {
-    50% {
-      opacity: 0;
-    }
-  }
-
-  @keyframes beat {
-    0% {
-      opacity: 0.55;
-      scale: 1;
-    }
-
-    45%,
-    100% {
-      opacity: 0;
-      scale: 2.7;
+    /* A ring leaves the knob of now every few seconds: the board is live. */
+    [data-hour='now'] .knob b::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      border-radius: 12px;
+      background: var(--now);
+      animation: beat 3.2s ease-out infinite;
     }
   }
 }

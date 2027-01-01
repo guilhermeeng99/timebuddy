@@ -22,14 +22,13 @@ function WayBack() {
   return (
     <Button
       ref={button}
-      look="bar"
+      look="sky"
       id="back-to-now"
-      // Round where only the icon is seen. Lower than the box, so the bar never grows with it.
-      className="pop shrink-0 max-lg:w-11 max-lg:px-0"
+      className="pop shrink-0 max-sm:w-[44px] max-sm:px-0"
       onClick={goBack}
     >
       <RotateCcw size={18} aria-hidden />
-      <span className="max-lg:sr-only">{text.day.backToNow}</span>
+      <span className="max-sm:sr-only">{text.day.backToNow}</span>
     </Button>
   );
 }

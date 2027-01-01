@@ -70,7 +70,7 @@ docs/specs/           one contract per feature
 | Build | Vite 8, two pages (landing and app) in one build |
 | Language | TypeScript 7, strict |
 | Styles | Tailwind 4, colours as CSS variables |
-| Font | Hanken Grotesk, served by the site itself |
+| Fonts | Dela Gothic One for clocks and titles, Figtree for the rest, served by the site itself |
 | Tests | Vitest for rules, Playwright with axe for screens |
 | Lint and format | Biome |
 | Packages | npm; `package-lock.json` is committed |
@@ -82,9 +82,9 @@ Also zustand for the stores, Lucide for the icons and Firebase for accounts.
   `<details>` before a component library. A whole one would double the
   weight of the app.
 * **Do not hand-memoise.** The compiler does it. Even so, moving the hour must
-  not draw the dots again: the clock (`time/clock.ts`) and the chosen moment
+  not draw the bars again: the clock (`time/clock.ts`) and the chosen moment
   (`ui/moment.ts`) live outside the components that draw them, and movement plays over the
-  dots without changing them. A browser test watches for it.
+  bars without changing them. A browser test watches for it.
 * **Budget: 160 KB compressed** for the first load of the app, fonts included. A
   browser test measures it. What the board does not need loads after it, through
   `ui/panels.ts`, `ui/reorder.ts`, `ask/answer.ts` and `src/sync/`.
@@ -158,21 +158,22 @@ Firestore. Losing one silently is the failure this section prevents.
 
 ## Interface
 
-* **The direction is Painel**: hours are dots that swell inside working hours.
-  Colours, sizes and behaviour are in section 6 of the plan, and the reference
-  drawing is [docs/rewrite/prototypes/visual.html](docs/rewrite/prototypes/visual.html).
+* **The direction is Tall hours**: the better an hour is to call, the taller its bar. No faces,
+  no sun and no drawings that only decorate: the owner did not want them. Colours, sizes and behaviour are in
+  [design_system.md](docs/specs/design_system.md). Section 6 of the plan is the look before it.
 * **Light is the default** and is designed first. Dark is a choice, set through
   `data-theme="dark"` on `<html>`.
-* **Lilac `#CAB4F2` is the brand, never green.** It fills large areas and always
-  carries dark plum text: white on it cannot be read.
+* **Sky blue `#A2D8FF` is the brand**, with petrol ink `#002535` on it: white on it cannot be
+  read. It fills large areas, with a little grain.
 * **Colours come from the tokens** in `src/ui/tokens.css`, never as a hex value in
-  a component. Yellow means only "works for everyone" and red only "now".
-* **A band is never told by colour alone.** Size and fill carry it too.
-* Text contrast is at least 4.5:1, in both themes. A dot or mark without text
+  a component. Green means only "works for everyone" and apricot only "now", which is also
+  the hand of the mark.
+* **A band is never told by colour alone.** Height and fill carry it too.
+* Text contrast is at least 4.5:1, in both themes. A bar or mark without text
   reaches 3:1; a filled shape that carries text is measured by that text.
   `src/ui/theme.test.ts` measures the pairs; add the pair when you add a token.
-* Everything works by keyboard and by touch, and nothing scrolls sideways at
-  320 px except the hours themselves.
+* Everything works by keyboard and by touch, and nothing scrolls sideways at 320 px: all of
+  the day is always in sight.
 * **Everything a person touches answers**, and nothing makes them wait for it. The rules are
   in "Motion" of [design_system.md](docs/specs/design_system.md); the code goes through
   `src/ui/motion.ts`, or a class of `motion.css`. A new control has its press, its arrival

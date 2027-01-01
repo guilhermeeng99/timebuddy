@@ -1,0 +1,271 @@
+/* "The taller the hour, the better": a whole day as a round clock of bars, and its four kinds of
+ * hour. */
+@layer components {
+  .size {
+    display: grid;
+    gap: clamp(1.5rem, 4cqi, 4rem);
+    align-items: center;
+  }
+
+  .size-words {
+    display: contents;
+  }
+
+  .size h2 {
+    order: -2;
+  }
+
+  .size .lead {
+    order: -1;
+  }
+
+  .dial {
+    container-type: inline-size;
+    position: relative;
+    width: min(100%, 38rem);
+    margin-inline: auto;
+    touch-action: pan-y pinch-zoom;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .dial svg {
+    display: block;
+    width: 100%;
+    overflow: visible;
+  }
+
+  .dial-bar {
+    --own: var(--band-work);
+    --edge: var(--band-outline);
+    --number: 19px;
+  }
+
+  .dial-bar.edge {
+    --own: var(--band-edge);
+    --number: 16px;
+  }
+
+  .dial-bar.off {
+    --own: var(--band-off);
+    --number: 14px;
+  }
+
+  .dial-bar.night {
+    --own: var(--band-night);
+    --edge: var(--band-night-line);
+    --number: 13px;
+  }
+
+  .dial-bar path {
+    fill: var(--own);
+  }
+
+  .dial-bar.edge path {
+    fill: url('#stripes');
+  }
+
+  /* As the bead of now on the board. */
+  .dial-bar.is-now path {
+    fill: var(--now);
+  }
+
+  .stripe {
+    fill: var(--band-edge);
+  }
+
+  .stripe-gap {
+    fill: var(--band-edge-gap);
+  }
+
+  .dial-bar text {
+    fill: var(--on-band-work);
+    font-size: var(--number);
+    font-weight: 750;
+    text-anchor: middle;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .dial-bar.off text {
+    fill: var(--on-band-off);
+  }
+
+  .dial-bar.night text {
+    fill: var(--on-band-night);
+  }
+
+  .dial-bar.is-now text {
+    fill: var(--on-now);
+  }
+
+  /* On a phone the clock is small: its numbers take the room that their bars have, and a pale
+   * bar gets an edge, as on a board that is as narrow. */
+  @container (max-width: 22rem) {
+    .dial-bar text {
+      font-size: max(18px, var(--number));
+    }
+
+    .dial-bar:not(.is-now) path {
+      stroke: var(--edge);
+      vector-effect: non-scaling-stroke;
+    }
+  }
+
+  /* What the clock says, in the middle of its bars. */
+  .dial-middle {
+    position: absolute;
+    /* DIAL_MIDDLE in dial.ts. */
+    top: 42.4%;
+    left: 50%;
+    display: grid;
+    justify-items: center;
+    gap: 2cqi;
+    translate: -50% -50%;
+    pointer-events: none;
+  }
+
+  .dial-middle time {
+    font-size: 12cqi;
+    line-height: 1;
+    letter-spacing: -0.04em;
+    white-space: nowrap;
+  }
+
+  .dial-middle small {
+    margin-left: -0.1em;
+    font-size: 0.4em;
+    letter-spacing: 0;
+  }
+
+  .dial-kind {
+    padding: 0.4em 0.8em;
+    border-radius: 0.7em;
+    background: var(--band-work);
+    color: var(--on-band-work);
+    font-family: var(--display);
+    /* It stays inside the bars in letters of any size. */
+    font-size: min(5cqi, max(0.875rem, 3.4cqi));
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+  }
+
+  .dial-kind[data-band='edge'] {
+    background: var(--stripes);
+    color: var(--on-band-edge);
+  }
+
+  .dial-kind[data-band='off'] {
+    background: var(--band-off);
+    color: var(--on-band-off);
+  }
+
+  .dial-kind[data-band='night'] {
+    background: var(--band-night);
+    color: var(--on-band-night);
+  }
+
+  /* --- The four of them ------------------------------------------------------ */
+
+  .legend {
+    display: grid;
+    gap: 0.75rem;
+  }
+
+  .legend > div {
+    padding: 1rem 1.125rem;
+    border-radius: 26px;
+    background: var(--canvas);
+  }
+
+  .legend dt {
+    display: flex;
+    align-items: center;
+    gap: 0.875rem;
+    font-family: var(--display);
+    font-size: clamp(1.25rem, 1.7cqi, 1.5rem);
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+  }
+
+  /* One hour of each kind, in the size and the proportions of a board on a wide screen. */
+  .legend .level {
+    width: 2.375rem;
+    height: 3.625rem;
+  }
+
+  .legend .level::before {
+    border-radius: 0.875rem;
+  }
+
+  .legend .level[data-band='edge'] {
+    --share: 76%;
+  }
+
+  .legend .level[data-band='off'] {
+    --share: 55%;
+  }
+
+  .legend .level[data-band='night'] {
+    --share: 41%;
+  }
+
+  .legend dd {
+    margin-top: 0.625rem;
+    line-height: 1.35;
+  }
+
+  .legend .everyone {
+    background: var(--grain), var(--shared-hour);
+    color: var(--on-shared-hour);
+  }
+
+  .size .note {
+    color: var(--ink-soft);
+  }
+
+  /* Two by two already on most phones, with each level over its name. */
+  @container page (min-width: 21.5rem) {
+    .legend {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .legend .everyone {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @container page (min-width: 21.5rem) and (max-width: 33.99rem) {
+    .legend [data-band] dt {
+      flex-direction: column;
+      align-items: start;
+    }
+
+    /* On one line, and all as near to their names. */
+    .legend .level {
+      align-items: end;
+    }
+  }
+
+  @container page (min-width: 64rem) {
+    .size {
+      grid-template-columns: minmax(0, 9fr) minmax(0, 7fr);
+    }
+
+    .size-words {
+      display: grid;
+      gap: 1.5rem;
+    }
+
+    /* "Off work" in one line beside its level. */
+    .legend dt {
+      font-size: clamp(1.125rem, 1.7cqi, 1.5rem);
+    }
+
+    /* The box of the drawing has air around its short bars, which the tile already has. */
+    .dial {
+      width: 114%;
+      margin-left: -5.5%;
+    }
+  }
+}

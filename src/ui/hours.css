@@ -1,0 +1,236 @@
+/* The hours as bars. The better the hour, the taller its bar, so who can talk is seen in the
+ * shape before any colour. Hours of the same kind run together into one bar.
+ *
+ * What is narrow has no numbers, and there an outline tells a pale bar from the card. */
+@layer components {
+  .board-hours {
+    --tall: 34px;
+    --middle: 25px;
+    --low: 15px;
+    --lowest: 9px;
+    --round: 6px;
+    z-index: 2;
+  }
+
+  /* Nor does the string show between a name and the bead, which is as tall as it gets. */
+  @container board (max-width: 939.9px) {
+    .board-hours::before {
+      content: '';
+      position: absolute;
+      inset: 0 -2px auto;
+      height: 5px;
+      background: var(--casing);
+    }
+  }
+
+  .board-hour {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    display: grid;
+    align-items: center;
+  }
+
+  .board-bar {
+    --edge: transparent;
+    display: grid;
+    place-items: center;
+    border: 0 solid var(--edge);
+    border-block-width: 1.5px;
+    /* Over the next one by a hair, or the card would shine through between them. */
+    margin-right: -0.6px;
+    font-size: 0;
+    line-height: 1;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    transition: scale 0.3s var(--spring);
+  }
+
+  .board-hour-first .board-bar {
+    margin-left: 1px;
+    border-left-width: 1.5px;
+    border-top-left-radius: var(--round);
+    border-bottom-left-radius: var(--round);
+  }
+
+  .board-hour-last .board-bar {
+    margin-right: 1px;
+    border-right-width: 1.5px;
+    border-top-right-radius: var(--round);
+    border-bottom-right-radius: var(--round);
+  }
+
+  .board-bar-work {
+    height: var(--tall);
+    background: var(--band-work);
+    color: var(--on-band-work);
+  }
+
+  .board-bar-edge {
+    height: var(--middle);
+    background: var(--stripes);
+    color: var(--on-band-edge);
+  }
+
+  .board-bar-off {
+    height: var(--low);
+    background: var(--band-off);
+    color: var(--on-band-off);
+  }
+
+  .board-bar-night {
+    --edge: var(--band-night-line);
+    height: var(--lowest);
+    background: var(--band-night);
+    color: var(--on-band-night);
+  }
+
+  /* The bead of the string: it takes the hour it is on out of its bar. */
+  .board-hour[aria-hidden] {
+    z-index: 2;
+    transition: left 0.3s var(--glide);
+  }
+
+  .is-choosing .board-hour[aria-hidden] {
+    transition-duration: 0.1s;
+  }
+
+  .board-bead {
+    height: calc(var(--tall) + 4px);
+    border: 0;
+    margin-inline: -3px;
+    border-radius: calc(var(--round) + 2px);
+    background: var(--bead);
+    color: var(--on-bead);
+    box-shadow: 0 0 0 3px var(--casing);
+    transition:
+      background-color 0.25s,
+      color 0.2s;
+  }
+
+  @media (hover: hover) {
+    /* A bar swells under the pointer, soft at the corners: it is one hour out of a long bar. */
+    .board-hour:hover .board-bar {
+      border-radius: 12px / 5px;
+      scale: 1 1.16;
+    }
+
+    .board-hours:active .board-hour:hover .board-bar {
+      scale: 1 0.94;
+    }
+  }
+
+  /* Where the hour begins: a cut through the bar, with the date over it. */
+  .board-midnight {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -1px;
+    border-left: 2px solid transparent;
+    color: var(--ink-soft);
+    font-size: 10.5px;
+    font-weight: 700;
+    line-height: 11px;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+
+  /* The cut passes under the bead, and the date over it. */
+  .board-midnight::before {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 -2px;
+    z-index: 1;
+    width: 2px;
+    background: var(--casing);
+  }
+
+  .board-midnight span {
+    position: relative;
+    z-index: 3;
+    display: inline-block;
+    padding-inline: 3px;
+    border-radius: 5px;
+    background: var(--casing);
+  }
+
+  /* No room left before the end of the day: the date goes to the other side of its line. */
+  .board-midnight-late span {
+    position: absolute;
+    right: 100%;
+    margin-right: 2px;
+  }
+
+  @container board (min-width: 660px) {
+    .board-hours {
+      --tall: 44px;
+      --middle: 36px;
+      --low: 28px;
+      --lowest: 22px;
+      --round: 11px;
+    }
+
+    .board-bar {
+      font-size: 13px;
+    }
+
+    .board-bar-work,
+    .board-bead {
+      font-size: 14.5px;
+    }
+
+    .board-bar-night {
+      font-size: 11.5px;
+    }
+
+    /* No wider than its hour, or it would eat the numbers on both sides. */
+    .board-bead {
+      margin-inline: 0;
+    }
+
+    .board-midnight {
+      font-size: 11.5px;
+    }
+
+    /* A bar cut by the edge of the day would cut its number too. */
+    .board-hour-cut .board-bar {
+      font-size: 0;
+    }
+  }
+
+  @container board (min-width: 940px) {
+    .board-hours {
+      --tall: 54px;
+      --middle: 42px;
+      --low: 30px;
+      --lowest: 24px;
+      --round: 14px;
+    }
+
+    .board-midnight {
+      top: 2px;
+      bottom: 2px;
+    }
+  }
+
+  @container board (min-width: 1240px) {
+    .board-bead {
+      margin-inline: -4px;
+    }
+  }
+
+  @container board (max-width: 659.9px) {
+    .board-bar:not(.board-bead) {
+      --edge: var(--band-outline);
+      border-width: 1px 0;
+    }
+
+    .board-hour-first .board-bar {
+      border-left-width: 1px;
+    }
+
+    .board-hour-last .board-bar {
+      border-right-width: 1px;
+    }
+  }
+}

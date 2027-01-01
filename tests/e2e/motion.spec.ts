@@ -18,6 +18,8 @@ import { expect, test } from './open-page';
 
 test.use({ locale: 'en-GB', timezoneId: 'America/Sao_Paulo' });
 
+/** A bar under the mouse. */
+const GROWN = '1 1.16';
 /** The dots that fly. */
 const cloud = (page: Page) => page.locator('.burst');
 /** Every dialog on the page, also the copy of one that is on its way out. */
@@ -46,29 +48,26 @@ async function stopHalfway(page: Page) {
 test.describe('with motion', () => {
   test.use({ contextOptions: { reducedMotion: 'no-preference' } });
 
-  test('the dot of a new hour jumps in every line, and no hour is drawn again', async ({
+  test('the bead of a new hour jumps in every line, and no hour is drawn again', async ({
     page,
   }) => {
     await openApp(page, { cities: CITIES });
     const seen = await watch(page);
     await handle(page).press('PageUp');
     // From 10:20 to 11:15 at home.
-    await expect.poll(() => moved(seen, '.board-dot-work')).toEqual(['11', '14']);
-    // At night the open dot of the current hour covers the small one.
-    await expect.poll(() => moved(seen, '.board-dot-open')).toContain('23');
+    await expect.poll(() => moved(seen, '.board-bead', 'scale')).toEqual(['11', '14', '23']);
+    expect(await moved(seen, '.board-bar:not(.board-bead)')).toEqual([]);
     expect(await seen.evaluate(({ redrawn }) => redrawn)).toBe(0);
   });
 
-  test('a quarter of an hour moves no dot', async ({ page }) => {
+  test('a quarter of an hour moves no bead', async ({ page }) => {
     await openApp(page, { cities: CITIES });
     const seen = await watch(page);
     await handle(page).press('ArrowRight');
     await expect(handle(page)).toHaveAttribute('aria-valuetext', '10:30');
     // Only the digit that changed rolls in, and it is the last thing to be noticed here.
-    await expect
-      .poll(() => moved(seen, '.board-row .tabular-nums > span'))
-      .toEqual(['3', '3', '3']);
-    expect(await moved(seen, '.board-dot')).toEqual([]);
+    await expect.poll(() => moved(seen, '.board-row .digits > span')).toEqual(['3', '3', '3']);
+    expect(await moved(seen, '.board-bar', 'scale')).toEqual([]);
   });
 
   test('an hour that works for everyone flies dots once', async ({ page }) => {
@@ -145,10 +144,10 @@ test.describe('with motion', () => {
     await page.getByRole('button', { name: 'Settings' }).click();
     const panel = page.getByRole('dialog', { name: 'Settings' });
     await expect(panel.locator('select')).toHaveCount(2);
+    await comeToRest(panel);
     const seen = await panel.evaluate(async (dialog) => {
       const nextFrame = () => new Promise((done) => requestAnimationFrame(done));
       const lists = (node: Element) => [...node.querySelectorAll('select')].map((s) => s.value);
-      await Promise.all(dialog.getAnimations({ subtree: true }).map(({ finished }) => finished));
       dialog.scrollTop = 90;
       const before = { top: dialog.scrollTop, lists: lists(dialog) };
       dialog.querySelector('button')?.click();
@@ -172,6 +171,8 @@ test.describe('with motion', () => {
   });
 
   test('a line caught on its way to a place follows the pointer', async ({ page }) => {
+    // Tall enough for all of it: a page that gets shorter scrolls by itself.
+    await page.setViewportSize({ width: page.viewportSize()?.width ?? 0, height: 1200 });
     await openApp(page, { cities: [...CITIES, MUMBAI] });
     await drag(page, grip(page, 'Lisbon'), row(page, 'Tokyo'));
     await page.evaluate(() => {
@@ -195,21 +196,40 @@ test.describe('with motion', () => {
   });
 
   test('the board stays where it is while its last line leaves', async ({ page }) => {
+    // Tall enough for all of it: a page that gets shorter scrolls by itself.
+    await page.setViewportSize({ width: page.viewportSize()?.width ?? 0, height: 1200 });
     await openApp(page, { cities: CITIES });
     await cityButton(page, 'Tokyo').click();
     const remove = page.getByRole('button', { name: 'Remove from the board' });
     await comeToRest(page.getByRole('dialog'));
-    const scrolled = await remove.evaluate(async (button: HTMLElement) => {
-      const board = document.querySelector('.board-scroll');
-      const tops: number[] = [];
+    const places = await remove.evaluate(async (button: HTMLElement) => {
+      const placeOf = () => document.querySelector('.board')?.getBoundingClientRect().top;
+      const tops = new Set([placeOf()]);
       button.click();
       for (let i = 0; i < 20; i += 1) {
         await new Promise(requestAnimationFrame);
-        tops.push(board?.scrollTop ?? Number.NaN);
+        tops.add(placeOf());
       }
-      return Math.max(...tops);
+      return [...tops];
     });
-    expect(scrolled).toBe(0);
+    expect(places).toHaveLength(1);
+  });
+
+  test('a line that leaves does so from where it was', async ({ page }) => {
+    await openApp(page, { cities: CITIES });
+    const before = await row(page, 'Tokyo').boundingBox();
+    await cityButton(page, 'Tokyo').click();
+    const remove = page.getByRole('button', { name: 'Remove from the board' });
+    await comeToRest(page.getByRole('dialog'));
+    const copy = await remove.evaluate(async (button: HTMLElement) => {
+      button.click();
+      await new Promise(requestAnimationFrame);
+      const leaving = document.querySelector<HTMLElement>('.board > .is-leaving');
+      return { left: leaving?.offsetLeft ?? 0, width: leaving?.offsetWidth ?? 0 };
+    });
+    const board = await page.locator('.board').boundingBox();
+    expect(Math.abs((board?.x ?? 0) + copy.left - (before?.x ?? 0))).toBeLessThan(1);
+    expect(Math.abs(copy.width - (before?.width ?? 0))).toBeLessThan(1);
   });
 
   test('a button that leaves keeps its words on one line', async ({ page }) => {
@@ -268,16 +288,16 @@ test.describe('with motion', () => {
     expect((ring?.y ?? 0) - room).toBeGreaterThanOrEqual((await board.boundingBox())?.y ?? 0);
   });
 
-  test('a dot under the mouse jumps from the size it has, and back to it', async ({
+  test('the bead jumps from the size it has under the mouse, and back to it', async ({
     page,
     isMobile,
   }) => {
     test.skip(isMobile, 'nothing hovers under a finger');
     await openApp(page, { cities: CITIES });
-    const dot = page.locator('[data-line="lisbon"] .board-dot-work').first();
-    const { x, y } = await middleOf(dot);
+    const bar = page.locator('[data-line="lisbon"] .board-bar-work').first();
+    const { x, y } = await middleOf(bar);
     await page.mouse.move(x, y);
-    await expect(dot).toHaveCSS('scale', '1.18');
+    await expect(bar).toHaveCSS('scale', GROWN);
     await page.evaluate(() => {
       const stop = () => {
         for (const jump of document.getAnimations()) {
@@ -290,33 +310,34 @@ test.describe('with motion', () => {
     await page.mouse.click(x, y);
     /** The size at one end of the jump, once the press itself is over. */
     const sizeAt = (end: 'start' | 'end') =>
-      dot.evaluate((node, where) => {
+      page.locator('[data-line="lisbon"] .board-bead').evaluate((node, where) => {
         const jump = node.getAnimations().find((one) => !(one instanceof CSSTransition));
         const { delay = 0, duration = 0 } = jump?.effect?.getComputedTiming() ?? {};
-        if (jump)
-          jump.currentTime = Number(delay) + (where === 'end' ? Number(duration) - 0.01 : 0);
-        return jump ? Number(getComputedStyle(node).scale).toFixed(2) : 'no jump';
+        if (!jump) return 'no jump';
+        jump.currentTime = Number(delay) + (where === 'end' ? Number(duration) - 0.01 : 0);
+        const [wide, tall = wide] = getComputedStyle(node).scale.split(' ').map(Number);
+        return `${wide?.toFixed(2)} ${tall?.toFixed(2)}`;
       }, end);
-    await expect.poll(() => sizeAt('start')).toBe('1.18');
-    await expect.poll(() => sizeAt('end')).toBe('1.18');
+    await expect.poll(() => sizeAt('start')).toBe('1.00 1.16');
+    await expect.poll(() => sizeAt('end')).toBe('1.00 1.16');
   });
 
-  test('the open dot of now swells only under the mouse, and as one', async ({
+  test('a bar grows only under the mouse, and the bead over it as one', async ({
     page,
     isMobile,
   }) => {
     test.skip(isMobile, 'nothing hovers under a finger');
     await openApp(page, { cities: CITIES });
     const hours = page.locator('[data-line="tokyo"] .board-hour');
-    const open = hours.locator('.board-dot-open');
+    const bead = hours.locator('.board-bead');
     // Beside it in the code, and far from it on the screen.
     await page.mouse.move(...(await pointOf(hours.nth(23))));
-    await expect(hours.nth(23).locator('.board-dot')).toHaveCSS('scale', '1.18');
-    await expect(open).toHaveCSS('scale', 'none');
-    await page.mouse.move(...(await pointOf(open)));
-    await expect(open).toHaveCSS('scale', '1.18');
-    // The small one under it stays small, or its ring would show around the other.
-    expect(await hours.locator('.board-dot-night:hover').count()).toBe(0);
+    await expect(hours.nth(23).locator('.board-bar')).toHaveCSS('scale', GROWN);
+    await expect(bead).toHaveCSS('scale', 'none');
+    await page.mouse.move(...(await pointOf(bead)));
+    await expect(bead).toHaveCSS('scale', GROWN);
+    // The bar under it stays as it is, or its edge would show around the bead.
+    expect(await hours.locator('.board-bar-night:hover').count()).toBe(0);
   });
 
   test('the dark theme opens and stays, and the last choice is the one that counts', async ({

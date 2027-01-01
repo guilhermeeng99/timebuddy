@@ -6,7 +6,7 @@ import { localHours, type Span } from '../time/hours';
 import { zones } from '../time/zone-table';
 import { HOUR, MINUTE } from '../time/zones';
 import { burst } from './burst';
-import { place, placed } from './HourDots';
+import { place, placed } from './HourBars';
 import { STEP } from './moment';
 import { play, tick } from './motion';
 import {
@@ -14,27 +14,26 @@ import {
   useGridName,
   useGridZone,
   useInstant,
-  useMeeting,
   useNow,
   usePreferences,
   useServices,
+  useShared,
   useShownDay,
   useToday,
 } from './services';
 
 export const HANDLE_ID = 'moment';
 
-/** The hours of the home city, in yellow where everybody can talk. */
+/** The hours of the home city, in green where everybody can talk. */
 export function RulerTrack() {
   const day = useShownDay();
-  const { meeting, total } = useMeeting();
-  const { clock } = usePreferences();
-  // One city always agrees with itself, which is no news.
-  const shared = total > 1 ? meeting.spans : [];
+  const shared = useSharedSpans();
   return (
-    <div className={`board-track board-ruler-track ${clock === 'h12' ? 'board-ruler-halves' : ''}`}>
+    <div className="board-track board-ruler-track">
       <div aria-hidden>
-        <Numbers day={day} />
+        <span className="board-ruler-numbers">
+          <Numbers day={day} />
+        </span>
         {shared.map((span) => (
           <SharedSpan key={span.from} span={span} day={day} />
         ))}
@@ -44,18 +43,32 @@ export function RulerTrack() {
   );
 }
 
+/** Where everybody can talk. One city always agrees with itself, which is no news. */
+function useSharedSpans(): Span[] {
+  const { spans, total } = useShared();
+  return total > 1 ? spans : [];
+}
+
 function Numbers({ day }: { day: Span }) {
   const { clock, workingHours } = usePreferences();
   const hours = localHours(zones, useGridZone(), day, workingHours);
   return hours.map((hour) => (
-    <span key={hour.from} className="board-ruler-number" style={placed(hour, day)}>
+    <span
+      key={hour.from}
+      className={`board-ruler-number ${hour.hour % 3 ? 'board-ruler-minor' : ''}`}
+      style={{ ...placed(hour, day), '--middle': middleOf(hour, day) }}
+    >
       {formatHour(hour.hour, clock)}
       {clock === 'h12' && <small>{halfOfDay(hour.hour)}</small>}
     </span>
   ));
 }
 
-/** Carries its own copy of the numbers, so one half covered in yellow stays readable. */
+/** In hundredths of the day, for the number to know when the knob is over it. */
+const middleOf = ({ from, until }: Span, day: Span): number =>
+  (((from + until) / 2 - day.from) / (day.until - day.from)) * 100;
+
+/** Carries its own copy of the numbers, so one half covered in green stays readable. */
 function SharedSpan({ span, day }: { span: Span; day: Span }) {
   const whole = {
     left: `${(-(span.from - day.from) / (span.until - span.from)) * 100}%`,
@@ -63,7 +76,7 @@ function SharedSpan({ span, day }: { span: Span; day: Span }) {
   };
   return (
     <span className="board-shared" style={placed(span, day)}>
-      <span className="absolute inset-y-0" style={whole}>
+      <span className="board-ruler-numbers" style={whole}>
         <Numbers day={day} />
       </span>
     </span>
@@ -79,7 +92,7 @@ const KEYS: Record<string, number> = {
   PageUp: HOUR,
 };
 
-/** The chosen moment. While nobody chose one it is the red dot, sitting on now. */
+/** The knob of the string: the chosen moment, or now while nobody chose one. */
 function Handle({ day, shared }: { day: Span; shared: Span[] }) {
   const gridName = useGridName();
   const { clock } = usePreferences();
@@ -90,14 +103,11 @@ function Handle({ day, shared }: { day: Span; shared: Span[] }) {
   const chosen = useChosen();
   const time = formatClock(zones.localAt(gridZone, instant), clock);
   const at = place(instant, day);
-  // A chosen hour is written in it, and has to fit inside the day. The dot is small, and
-  // touches its line even at midnight. The column of the names would cut it at the start,
-  // and at the end it would make the board scroll.
-  const [before, after] = chosen === null ? ['9px', '3px'] : ['29px', '29px'];
-  // What the red dot and the yellow say to who sees them.
+  // What its colour says to who sees it.
   const isShared = shared.some(({ from, until }) => from <= instant && instant < until);
-  const said = [chosen === null && text.board.now, time, isShared && text.board.shared];
-  const isGood = chosen !== null && isShared;
+  const isNow = chosen === null;
+  const said = [isNow && text.board.now, time, isShared && text.board.shared];
+  const isGood = !isNow && isShared;
   const looks = isGood ? 'board-handle-chosen board-handle-good' : 'board-handle-chosen';
   const handle = useCheer(isGood);
 
@@ -115,29 +125,34 @@ function Handle({ day, shared }: { day: Span; shared: Span[] }) {
   };
 
   return (
-    <div
-      ref={handle}
-      role="slider"
-      id={HANDLE_ID}
-      tabIndex={0}
-      aria-label={text.board.ruler(gridName)}
-      aria-valuemin={0}
-      aria-valuemax={(day.until - day.from) / MINUTE}
-      aria-valuenow={Math.round((instant - day.from) / MINUTE)}
-      aria-valuetext={said.filter(Boolean).join(', ')}
-      className={`board-handle ${chosen === null ? 'board-handle-now' : looks}`}
-      style={{ left: `clamp(${before}, ${at}, calc(100% - ${after}))` }}
-      onKeyDown={move}
-    >
-      <span>{chosen !== null && time}</span>
-    </div>
+    <>
+      <div
+        ref={handle}
+        role="slider"
+        id={HANDLE_ID}
+        tabIndex={0}
+        aria-label={text.board.ruler(gridName)}
+        aria-valuemin={0}
+        aria-valuemax={(day.until - day.from) / MINUTE}
+        aria-valuenow={Math.round((instant - day.from) / MINUTE)}
+        aria-valuetext={said.filter(Boolean).join(', ')}
+        className={`board-handle ${isNow ? 'board-handle-now' : looks}`}
+        // Inside the page, also at midnight.
+        style={{ left: `clamp(var(--inset), ${at}, calc(100% - var(--inset)))` }}
+        onKeyDown={move}
+      >
+        <span>{isNow ? text.board.now : time}</span>
+      </div>
+      {/* Ties it to the string. At midnight that one is beside the middle of the knob. */}
+      <i className="board-stem" style={{ left: at }} />
+    </>
   );
 }
 
 /** By then a handle on its way is close enough to where it goes. */
 const ALMOST_THERE = 240;
 
-/** Yellow flies out as the handle comes into an hour that works for everyone. */
+/** Green flies out as the handle comes into an hour that works for everyone. */
 function useCheer(isGood: boolean) {
   const handle = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -167,7 +182,10 @@ function targetOf(key: string, instant: number, day: Span): number | null {
   return round(instant / STEP) * STEP + step;
 }
 
-/** The two vertical lines. They pass under the dots, so they never cross out a number. */
+/**
+ * What crosses all the lines: the green lanes of the hours that work for everyone, the present,
+ * and the string of the moment. They pass under the bars, so they never cross out a number.
+ */
 export function Hands() {
   const day = useShownDay();
   const now = useNow();
@@ -176,6 +194,9 @@ export function Hands() {
   const isToday = now >= day.from && now < day.until;
   return (
     <div className="board-hands" aria-hidden>
+      {useSharedSpans().map((span) => (
+        <div key={span.from} className="board-lane" style={placed(span, day)} />
+      ))}
       {isToday && <div className="board-hand board-hand-now" style={{ left: place(now, day) }} />}
       {/* Waits unseen on the present, so it sets out from there and does not just appear. */}
       <div

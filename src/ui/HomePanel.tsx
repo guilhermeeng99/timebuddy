@@ -46,7 +46,7 @@ export function HomePanel() {
         <Search
           size={18}
           aria-hidden
-          className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-ink-soft"
+          className="pointer-events-none absolute inset-y-0 left-3.5 my-auto text-ink-soft"
         />
         <label htmlFor={searchId} className="sr-only">
           {panelText.home.search}
@@ -117,22 +117,22 @@ function Offer({ city, isHome, isHere, onChoose }: OfferProps) {
     <button
       type="button"
       aria-current={isHome}
-      className="press-soft flex min-h-14 w-full items-center gap-3 rounded-2xl px-3 text-left hover:bg-canvas aria-[current=true]:bg-brand aria-[current=true]:text-on-brand"
+      // In px, and with the time under the name when there is no room: in large letters the
+      // name would be the first to go.
+      className="home-offer press-soft hover:bg-canvas aria-[current=true]:bg-brand aria-[current=true]:text-on-brand"
       onClick={onChoose}
     >
-      <span className="min-w-0 flex-1">
-        <span className="block truncate font-semibold">{city.nickname ?? name}</span>
+      <span className="home-offer-name">
+        <span className="block truncate font-bold">{city.nickname ?? name}</span>
         <span className={`flex items-center gap-1 text-sm ${isHome ? '' : 'text-ink-soft'}`}>
           {isHere && <LocateFixed size={14} aria-hidden className="shrink-0" />}
-          <span className="truncate">
-            {isHere ? panelText.home.here : city.nickname ? name : savedPlace(city)}
-          </span>
+          <span>{isHere ? panelText.home.here : city.nickname ? name : savedPlace(city)}</span>
         </span>
       </span>
-      <span className="font-semibold tabular-nums">
+      <span className="whitespace-nowrap font-bold even-figures">
         {formatClock(zones.localAt(city.zoneId, instant), clock)}
       </span>
-      <span className="w-5 shrink-0">{isHome && <Check size={20} aria-hidden />}</span>
+      <span className="w-[20px]">{isHome && <Check size={20} aria-hidden />}</span>
     </button>
   );
 }

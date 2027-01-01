@@ -23,12 +23,12 @@ export function Choice<T extends string>({
   const entries = Object.entries(options) as [T, string][];
   return (
     <fieldset>
-      <legend className="mb-1.5 font-semibold">{label}</legend>
-      <div className="flex gap-1 rounded-2xl bg-canvas p-1">
+      <legend className="mb-1.5 font-bold">{label}</legend>
+      <div className="flex gap-1 rounded-[18px] bg-soft p-1">
         {entries.map(([option, title]) => (
           <label
             key={option}
-            className="choice press flex min-h-11 flex-1 cursor-pointer items-center justify-center rounded-xl px-2 text-center text-[15px] text-ink-soft has-checked:bg-surface has-checked:font-semibold has-checked:text-ink has-checked:ring-[1.5px] has-checked:ring-ink has-focus-visible:outline-3 has-focus-visible:outline-action"
+            className="choice press flex min-h-11 flex-1 cursor-pointer items-center justify-center rounded-[14px] px-2 text-center font-semibold text-[15px] has-checked:bg-action has-checked:font-bold has-checked:text-on-action has-focus-visible:outline-3 has-focus-visible:outline-action"
           >
             <input
               type="radio"
@@ -54,8 +54,8 @@ interface SectionProps {
 
 export function Section({ title, titleId, children }: SectionProps) {
   return (
-    <section className="grid gap-3 border-line border-t pt-5">
-      <h3 id={titleId} tabIndex={titleId ? -1 : undefined} className="font-bold text-lg">
+    <section className="grid gap-3 rounded-[24px] bg-canvas p-4">
+      <h3 id={titleId} tabIndex={titleId ? -1 : undefined} className="font-display text-[17px]">
         {title}
       </h3>
       {children}
@@ -64,7 +64,7 @@ export function Section({ title, titleId, children }: SectionProps) {
 }
 
 export const inputLook =
-  'min-h-11 w-full rounded-2xl border-[1.5px] border-control bg-surface px-3.5 text-base text-ink';
+  'min-h-11 w-full rounded-2xl border-2 border-control bg-surface px-3.5 text-base text-ink';
 
 /** The browser's own list, with an arrow that keeps its distance from the edge. */
 export function Select({ children, ...props }: ComponentProps<'select'>) {
@@ -76,7 +76,7 @@ export function Select({ children, ...props }: ComponentProps<'select'>) {
       <ChevronDown
         size={18}
         aria-hidden
-        className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-ink-soft"
+        className="pointer-events-none absolute inset-y-0 right-3 my-auto text-ink-soft"
       />
     </span>
   );

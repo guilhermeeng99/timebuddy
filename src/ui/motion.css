@@ -60,10 +60,6 @@
     animation: slide-previous 0.4s var(--spring);
   }
 
-  .choice:has(:checked) {
-    animation: settle 0.45s var(--spring);
-  }
-
   /* A wide button gives way less, or its far ends would travel too much. */
   .press-soft {
     transition:
@@ -120,12 +116,6 @@
   }
 }
 
-@keyframes settle {
-  from {
-    scale: 0.88;
-  }
-}
-
 @keyframes pop {
   from {
     opacity: 0;
@@ -161,7 +151,7 @@
   }
 }
 
-/* A ring that leaves the red dot, once every few seconds. */
+/* A ring that leaves the knob of now, once every few seconds. */
 @keyframes beat {
   0% {
     opacity: 0.55;
@@ -173,12 +163,4 @@
     opacity: 0;
     scale: 2.7;
   }
-}
-
-/* The other theme comes in as a circle that grows from where it was asked for: see
- * theme-change.ts. The browser would only fade it. */
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation: none;
-  mix-blend-mode: normal;
 }

@@ -18,7 +18,7 @@ test.describe('with less motion', () => {
     expect(await seen.evaluate(({ clouds }) => clouds)).toBe(0);
   }
 
-  test('an hour that works for everyone is only yellow', async ({ page }) => {
+  test('an hour that works for everyone is only green', async ({ page }) => {
     await openApp(page, { cities: [SAO_PAULO, LISBON] });
     const seen = await watch(page);
     await handle(page).press('PageUp');
@@ -30,7 +30,9 @@ test.describe('with less motion', () => {
   test('a line is on its new place at once', async ({ page }) => {
     await openApp(page, { cities: CITIES });
     const seen = await watch(page);
-    const placeOf = async (name: string) => (await row(page, name).boundingBox())?.y;
+    // On the board, and not on the screen: a phone may scroll to what is pressed.
+    const placeOf = (name: string) =>
+      row(page, name).evaluate((line: HTMLElement) => line.getBoundingClientRect().top + scrollY);
     const second = await placeOf('Lisbon');
     await grip(page, 'Tokyo').press('ArrowUp');
     expect(await placeOf('Tokyo')).toBe(second);

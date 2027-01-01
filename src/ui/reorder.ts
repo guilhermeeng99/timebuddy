@@ -1,3 +1,4 @@
+import './reorder.css';
 import { LINES } from './flip';
 import { tick } from './motion';
 import { type Line, landing, resist, stepAside } from './reorder-rules';
@@ -49,8 +50,6 @@ function lift(list: HTMLElement, row: HTMLElement, startY: number, mayLead: bool
   const from = rows.indexOf(row);
   const lines: Line[] = rows.map((each) => ({ top: each.offsetTop, height: each.offsetHeight }));
   let to = from;
-  // It grows from the side of its name, to where the card has a margin.
-  row.style.transformOrigin = `${list.closest('.board-scroll')?.scrollLeft ?? 0}px 50%`;
   list.classList.add('is-sorting');
   row.classList.add('is-lifted');
   return {
@@ -72,7 +71,6 @@ function lift(list: HTMLElement, row: HTMLElement, startY: number, mayLead: bool
     letGo(): void {
       list.classList.remove('is-sorting');
       row.classList.remove('is-lifted', 'is-leading');
-      row.style.transformOrigin = '';
       for (const each of rows) each.style.translate = '';
     },
   };

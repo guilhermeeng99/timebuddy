@@ -1,0 +1,98 @@
+/* The first screen: the sky over the visitor and a question as large as it goes, with what it
+ * is and the way in under it. Its colours follow the hour on the board, as in the app. */
+@layer components {
+  .hero {
+    /* What is free between the words and the board, which covers the last 9rem of the sky. */
+    --air: 1.75rem;
+    display: grid;
+    padding: clamp(14px, 1.8cqi, 28px) var(--pad) calc(9rem + var(--air));
+  }
+
+  .hero[data-sky='dusk'] {
+    --tile: var(--sky-dusk);
+    --on-tile: var(--on-sky-dusk);
+    background-blend-mode: overlay;
+  }
+
+  .hero[data-sky='night'] {
+    --tile: var(--sky-night);
+    --on-tile: var(--on-sky-night);
+  }
+
+  /* The way in is the large button. This one is for whoever comes back, and a phone has no
+   * room for both. */
+  .hero .masthead .button {
+    display: none;
+    background: var(--surface);
+    color: var(--ink);
+  }
+
+  .hero[data-sky='night'] .masthead .button {
+    background: none;
+    box-shadow: inset 0 0 0 2px;
+    color: inherit;
+  }
+
+  @container page (min-width: 42rem) {
+    .hero .masthead .button {
+      display: inline-flex;
+    }
+  }
+
+  h1 {
+    margin-top: clamp(1rem, 2.4cqi, 2.5rem);
+    font-size: 16.9cqi;
+    line-height: 0.96;
+    letter-spacing: -0.045em;
+  }
+
+  h1 > span,
+  h1 .last {
+    display: block;
+  }
+
+  /* The tail of the y would run into the question mark. */
+  h1 .last {
+    margin-top: 0.16em;
+  }
+
+  /* --- What it is, and the way in --------------------------------------------- */
+
+  .pitch {
+    display: grid;
+    gap: 1.25rem;
+    margin-top: clamp(1.25rem, 5cqi, 2.5rem);
+    font-size: clamp(1.1875rem, 1.75cqi, 1.625rem);
+    line-height: 1.35;
+    text-wrap: balance;
+  }
+
+  .pitch p {
+    max-width: 36rem;
+    text-wrap: inherit;
+  }
+
+  @container page (min-width: 56rem) {
+    .hero {
+      --air: 2.25rem;
+    }
+
+    h1 {
+      margin-top: clamp(2rem, 2.4cqi, 2.5rem);
+      font-size: 11.3cqi;
+    }
+
+    h1 .last {
+      display: inline;
+      margin-top: 0;
+    }
+
+    /* One line under the question: what it is at its beginning, and the way in at its end. */
+    .pitch {
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 3rem;
+      margin-top: 3.25rem;
+    }
+  }
+}

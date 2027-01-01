@@ -30,6 +30,7 @@ export const nextFrame = (page: Page) =>
  * board, and before it a pull does nothing: that is why it may take more than one.
  */
 export async function carry(page: Page, from: Locator, over: Locator) {
+  await from.scrollIntoViewIfNeeded();
   await expect(async () => {
     await page.mouse.up();
     const [start, end] = [await middleOf(from), await middleOf(over)];
@@ -46,12 +47,16 @@ export async function drag(page: Page, from: Locator, over: Locator) {
   await page.mouse.up();
 }
 
-/** Waits until something is where it stays. Before that, its place is not the one to click. */
+/**
+ * Waits until something is where it stays. Before that, its place is not the one to click. What
+ * never ends, as the ring of now, is not waited for.
+ */
 export const comeToRest = (target: Locator) =>
   target.evaluate(async (node) => {
-    await Promise.allSettled(
-      node.getAnimations({ subtree: true }).map((animation) => animation.finished),
-    );
+    const passing = node
+      .getAnimations({ subtree: true })
+      .filter(({ effect }) => effect?.getComputedTiming().iterations !== Number.POSITIVE_INFINITY);
+    await Promise.allSettled(passing.map((animation) => animation.finished));
   });
 
 /** Lifts a line and puts it back: from then on the code that drags is there. */

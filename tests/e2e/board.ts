@@ -56,8 +56,7 @@ export const row = (page: Page, name: string) =>
   page.locator('.board-row').filter({ has: cityButton(page, name) });
 /** The names on the lines, from the home city down. */
 export const order = (page: Page) => page.locator('[data-line] [id^="city-"]').allTextContents();
-export const clockOf = (page: Page, name: string) =>
-  row(page, name).locator('.tabular-nums').first();
+export const clockOf = (page: Page, name: string) => row(page, name).locator('.digits').first();
 export const handle = (page: Page) => page.getByRole('slider');
 export const box = (page: Page) => page.getByRole('combobox');
 

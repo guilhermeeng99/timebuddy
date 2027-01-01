@@ -1,0 +1,370 @@
+/* Hours as bars. The better the hour, the taller its bar, and hours of the same kind run
+ * together into one.
+ *
+ * A track is as wide as `--hours` hours, and each piece says where it stands with `--from` and
+ * `--span`, in hours. So the same drawing goes from a phone to a wide screen without
+ * scrolling, and a day of 23 hours needs nothing special. */
+@layer components {
+  .grid {
+    --label: 0px;
+    --track: 46px;
+    --head: 46px;
+    --tall: 36px;
+    --middle: 26px;
+    --low: 16px;
+    --lowest: 10px;
+    --end: 6px;
+    --needs: 99rem;
+    --bead: var(--now);
+    --on-bead: var(--on-now);
+    position: relative;
+    isolation: isolate;
+  }
+
+  /* The colour of the string: now, an hour that was picked, or one that works for everyone. */
+  [data-hour='picked'] .grid {
+    --bead: var(--ink);
+    --on-bead: var(--surface);
+  }
+
+  [data-hour='works'] .grid {
+    --bead: var(--shared-hour);
+    --on-bead: var(--on-shared-hour);
+  }
+
+  /* Up and down, a finger scrolls the page. Sideways it goes along the hours. */
+  .track {
+    container-type: inline-size;
+    position: relative;
+    height: var(--track);
+    touch-action: pan-y pinch-zoom;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  /* An hour has its number where there is room for one, and each drawing says from what width
+   * on with `--needs`. By the hour and not by the track: a part of a day has fewer of them.
+   * `--numbered` is 1px there and 0 elsewhere, and a number is as large as its hour lets it. */
+  .bar,
+  .bead {
+    --hour: calc(100cqi / var(--hours));
+    --numbered: clamp(0px, (var(--hour) - var(--needs)) * 999, 1px);
+    position: absolute;
+    top: 50%;
+    left: calc(var(--from) / var(--hours) * 100%);
+    display: grid;
+    place-items: center;
+    translate: 0 -50%;
+    font-size: min(var(--numbered) * 99, clamp(0.75rem, var(--hour) * 0.38, var(--largest)));
+    font-weight: 700;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* The heights are even, as the track is: on half a pixel, bars that join would show steps.
+   * Without a number it has an outline, or a pale one could not be told from the card. */
+  .bar {
+    --edge: var(--band-outline);
+    --line: calc(1px - var(--numbered));
+    --largest: 1.0625rem;
+    /* Over the next one by a hair, or the card would shine through between them. */
+    width: calc(var(--span) / var(--hours) * 100% + 0.6px);
+    height: round(var(--rest) * var(--swollen, 1), 2px);
+    border: 0 solid var(--edge);
+    border-block-width: var(--line);
+  }
+
+  .bar.first {
+    border-left-width: var(--line);
+    border-top-left-radius: var(--end);
+    border-bottom-left-radius: var(--end);
+  }
+
+  .bar.last {
+    width: calc(var(--span) / var(--hours) * 100% - 2px);
+    border-right-width: var(--line);
+    border-top-right-radius: var(--end);
+    border-bottom-right-radius: var(--end);
+  }
+
+  .bar.work {
+    --rest: var(--tall);
+    background: var(--band-work);
+    color: var(--on-band-work);
+  }
+
+  .bar.edge {
+    --rest: var(--middle);
+    background: var(--stripes);
+    color: var(--on-band-edge);
+  }
+
+  .bar.off {
+    --largest: 0.9375rem;
+    --rest: var(--low);
+    background: var(--band-off);
+    color: var(--on-band-off);
+  }
+
+  .bar.night {
+    --edge: var(--band-night-line);
+    --largest: 0.8125rem;
+    --rest: var(--lowest);
+    background: var(--band-night);
+    color: var(--on-band-night);
+  }
+
+  /* One cut by the edge of the day would cut its number too. */
+  .bar.cut {
+    font-size: 0;
+  }
+
+  /* The bead of the string: it takes the hour it is on out of its bar. It stops short of the
+   * numbers beside it, or "10" would read "1". */
+  .bead {
+    --over: clamp(3px, var(--hour) * 0.12, 5px);
+    --largest: 1.25rem;
+    left: 0;
+    translate: calc(var(--from) * var(--hour)) -50%;
+    z-index: 2;
+    width: calc(100% / var(--hours) + 2 * var(--over));
+    height: calc(var(--tall) + 6px);
+    margin-left: calc(-1 * var(--over));
+    border-radius: calc(var(--end) + 3px);
+    background: var(--bead);
+    color: var(--on-bead);
+    box-shadow: 0 0 0 2.5px var(--surface);
+  }
+
+  /* --- What crosses the rows ------------------------------------------------- */
+
+  .rows {
+    position: relative;
+  }
+
+  /* Under the bars, so nothing crosses out a number, and under the names of the cities too. */
+  .hands {
+    container-type: inline-size;
+    z-index: -1;
+    position: absolute;
+    inset: -4px 0 4px var(--label);
+    pointer-events: none;
+  }
+
+  .lane,
+  .line {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+  }
+
+  .lane {
+    z-index: -3;
+    left: calc(var(--from) / var(--hours) * 100%);
+    width: calc(var(--span) / var(--hours) * 100%);
+    background: var(--lane);
+  }
+
+  .line {
+    z-index: -2;
+    left: clamp(1.5px, var(--at) / var(--hours) * 100%, 100% - 1.5px);
+    width: 3px;
+    border-radius: 2px;
+    translate: -50%;
+    background: var(--now);
+  }
+
+  /* It stands at its own hour until somebody points at another one. What goes along the hours,
+   * this and the beads and the knob, is moved there and not placed there: to the browser, a
+   * place that changes by itself is a page that jumps. */
+  .line.string {
+    left: 0;
+    translate: calc(
+      clamp(1.5px, var(--near, var(--at)) / var(--hours) * 100cqi, 100cqi - 1.5px) -
+      50%
+    );
+    background: var(--ink);
+  }
+
+  [data-hour='now'] .line.string {
+    opacity: 0;
+  }
+
+  /* --- The ruler ---------------------------------------------------------------- */
+
+  .hours {
+    position: relative;
+  }
+
+  .ruler .track {
+    height: var(--head);
+  }
+
+  .ticks {
+    position: absolute;
+    inset: 0;
+  }
+
+  /* A number steps back for the knob, and whole: half covered by it, "12 PM" would read
+   * "2 PM". In hours, `--half` is half of the knob, which stops at the edges of the board, and
+   * `--cover` is half of it with half of a number. */
+  .tick {
+    --half: 3;
+    --cover: 4.6;
+    --spot: clamp(var(--half), var(--near), var(--hours) - var(--half));
+    --middle-of-it: calc(var(--from) + var(--span) / 2);
+    --away: max(var(--middle-of-it) - var(--spot), var(--spot) - var(--middle-of-it));
+    opacity: calc((var(--away) - var(--cover)) * 99);
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(var(--from) / var(--hours) * 100%);
+    width: calc(var(--span) / var(--hours) * 100%);
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    color: var(--ink-soft);
+    font-size: 0.875rem;
+    font-weight: 650;
+    line-height: 1.05;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tick small {
+    font-size: 0.625rem;
+    font-weight: 700;
+  }
+
+  /* "now" is shorter than any time. */
+  [data-hour='now'] .tick {
+    --half: 2;
+    --cover: 3.4;
+  }
+
+  .tick.minor {
+    visibility: hidden;
+  }
+
+  .shared {
+    position: absolute;
+    top: 3px;
+    bottom: 5px;
+    left: calc(var(--from) / var(--hours) * 100%);
+    width: calc(var(--span) / var(--hours) * 100%);
+    overflow: hidden;
+    border-radius: 13px;
+    background: var(--shared-hour);
+  }
+
+  .shared .ticks {
+    inset: -3px auto -5px calc(var(--from) / var(--span) * -100%);
+    width: calc(var(--hours) / var(--span) * 100%);
+  }
+
+  .shared .tick {
+    color: var(--on-shared-hour);
+  }
+
+  /* As wide as its longest time, so it can stop at the edges and never widens the page. */
+  .knob {
+    --half: 2.25rem;
+    position: absolute;
+    top: 50%;
+    left: 0;
+    z-index: 3;
+    translate: calc(
+        clamp(var(--half), var(--near, var(--at)) / var(--hours) * 100cqi, 100cqi - var(--half)) -
+        50%
+      )
+      -50%;
+    pointer-events: none;
+  }
+
+  .knob b {
+    position: relative;
+    display: block;
+    padding-inline: 0.625rem;
+    border-radius: 12px;
+    background: var(--ink);
+    color: var(--surface);
+    font-size: 0.875rem;
+    line-height: 2.25rem;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    box-shadow: 0 0 0 3px var(--surface);
+  }
+
+  /* What ties it to the string. */
+  .knob b::before {
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    width: 3px;
+    height: 12px;
+    translate: -50%;
+    background: inherit;
+  }
+
+  [data-hour='now'] .knob b {
+    background: var(--now);
+    color: var(--on-now);
+  }
+
+  /* It stands on the green of the ruler, so what is green here is the time: a green knob
+   * could not be told from the ruler. */
+  [data-hour='works'] .knob b {
+    background: var(--on-shared-hour);
+    color: var(--shared-hour);
+  }
+
+  .picking .track,
+  .board:not([data-example]) .track {
+    cursor: ew-resize;
+  }
+
+  /* For the keyboard and for screen readers. The knob shows what it says. */
+  .range {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border-radius: 13px;
+    appearance: none;
+    background: none;
+    pointer-events: none;
+  }
+
+  .range::-webkit-slider-thumb {
+    appearance: none;
+    opacity: 0;
+  }
+
+  .range::-moz-range-thumb {
+    opacity: 0;
+  }
+
+  /* --- Room for a number in every hour ------------------------------------------ */
+
+  @container (min-width: 40rem) {
+    .board .tick {
+      --half: 1.35;
+      --cover: 1.85;
+    }
+
+    .shared .tick {
+      font-weight: 800;
+    }
+
+    .tick.minor {
+      visibility: visible;
+    }
+  }
+
+  @container (min-width: 54rem) {
+    .board .tick {
+      --half: 1;
+      --cover: 1.35;
+    }
+  }
+}

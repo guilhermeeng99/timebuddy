@@ -1,0 +1,83 @@
+/* Takes away the looks that browsers give to what this app is made of, and nothing else. It is
+ * the part of Tailwind's own reset that the app needs: whole, that one is a tenth of its
+ * styles. The landing page uses the whole one. */
+*,
+::after,
+::before,
+::backdrop,
+::file-selector-button {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  border: 0 solid;
+}
+
+html {
+  line-height: 1.5;
+  -webkit-text-size-adjust: 100%;
+  tab-size: 4;
+  -webkit-tap-highlight-color: transparent;
+}
+
+h1,
+h2,
+h3,
+h4,
+pre,
+button,
+input,
+select {
+  font: inherit;
+}
+
+a {
+  color: inherit;
+  text-decoration: inherit;
+}
+
+small {
+  font-size: 80%;
+}
+
+ol,
+ul {
+  list-style: none;
+}
+
+svg {
+  display: block;
+  vertical-align: middle;
+}
+
+button,
+input,
+select {
+  border-radius: 0;
+  background-color: transparent;
+  color: inherit;
+  letter-spacing: inherit;
+  opacity: 1;
+}
+
+button {
+  appearance: button;
+}
+
+::-webkit-search-decoration {
+  appearance: none;
+}
+
+/* On an iPhone an empty date is otherwise lower than a full one, and always in the middle. */
+::-webkit-date-and-time-value {
+  min-height: 1lh;
+  text-align: inherit;
+}
+
+::-webkit-datetime-edit {
+  display: inline-flex;
+  padding-block: 0;
+}
+
+:-moz-ui-invalid {
+  box-shadow: none;
+}

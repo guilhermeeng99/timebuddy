@@ -1,15 +1,16 @@
-import { useEffect, useEffectEvent, useRef } from 'react';
+import { Plus } from 'lucide-react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { allCities, findCity, type SavedCity, savedName } from '../board/board';
 import { text } from '../text/app';
 import { doubtfulZones } from '../time/browser';
 import { zones } from '../time/zone-table';
 import { HOUR } from '../time/zones';
+import { ASK_ID } from './AskBox';
 import { CityLabel, rowId } from './CityLabel';
 import { Button } from './controls';
-import { DayBar } from './DayBar';
 import { followPointer } from './drag';
-import { focusIfLost } from './focus-later';
-import { HourDots } from './HourDots';
+import { focusIfLost, focusLater } from './focus-later';
+import { HourBars } from './HourBars';
 import { STEP } from './moment';
 import { Hands, RulerTrack } from './Ruler';
 import {
@@ -31,11 +32,10 @@ export function Board() {
   const visitor = useView((view) => view.visitor);
   const day = useShownDay();
   const boardRef = useRef<HTMLDivElement>(null);
-  const scrollerRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const isPreview = useView((view) => view.preview !== null);
-  usePointer(boardRef, scrollerRef, day);
-  useMomentInSight(boardRef, scrollerRef, day);
+  usePointer(boardRef, day);
+  usePlace(boardRef, day);
   useLines(boardRef, listRef);
   useRipple(boardRef, day);
   useVisitorUntilAdded();
@@ -43,39 +43,42 @@ export function Board() {
   const doubtful = useDoubtfulZones(lines);
   // Alone it has nowhere to go, and a shared board is not the person's to change.
   const canMove = lines.length > 1 && !isPreview;
+  const label = isPreview ? text.board.sharedLabel : text.board.label;
 
   return (
-    <section
-      aria-label={isPreview ? text.board.sharedLabel : text.board.label}
-      className="board-card"
-    >
-      <div ref={scrollerRef} className="board-scroll">
-        <div ref={boardRef} className="board">
-          <Hands />
-          <div className="board-line">
-            <div className="board-label">
-              <DayBar />
-            </div>
-            <RulerTrack />
-          </div>
-          <ul ref={listRef}>
-            {lines.map((city, i) => (
-              <Row
-                key={city.key}
-                city={city}
-                isHome={city === board.home}
-                isDoubtful={doubtful.has(city.zoneId)}
-                place={canMove ? i : null}
-              />
-            ))}
-            {visitor && <Visitor city={visitor} />}
-          </ul>
+    <section aria-label={label} className="board-card">
+      <div ref={boardRef} className="board">
+        <Hands />
+        <div className="board-line board-top">
+          <h2 className="board-title">{label}</h2>
+          <RulerTrack />
         </div>
+        <ul ref={listRef}>
+          {lines.map((city, i) => (
+            <Row
+              key={city.key}
+              city={city}
+              isHome={city === board.home}
+              isDoubtful={doubtful.has(city.zoneId)}
+              place={canMove ? i : null}
+            />
+          ))}
+          {visitor && <Visitor city={visitor} />}
+        </ul>
       </div>
+      {canMove && <AddCity />}
       <Heard />
     </section>
   );
 }
+
+/** The box does the adding, and this is where people look for it: after the last city. */
+const AddCity = () => (
+  <button type="button" className="board-add press-soft" onClick={() => focusLater(ASK_ID)}>
+    <Plus size={20} strokeWidth={2.6} aria-hidden />
+    {text.board.addCity}
+  </button>
+);
 
 /** Not a `status`, which here is always a notice that everybody sees. */
 const Heard = () => (
@@ -100,11 +103,9 @@ function Row({ city, isHome, isDoubtful, place }: RowProps) {
     >
       <CityLabel city={city} isHome={isHome} isDoubtful={isDoubtful} place={place} />
       {zones.has(city.zoneId) ? (
-        <HourDots city={city} name={name} />
+        <HourBars city={city} name={name} />
       ) : (
-        <p className="board-label board-unknown text-[15px] text-ink-soft">
-          {text.board.unknownZone}
-        </p>
+        <p className="board-unknown text-[15px] text-ink-soft">{text.board.unknownZone}</p>
       )}
     </li>
   );
@@ -116,15 +117,16 @@ function Visitor({ city }: { city: SavedCity }) {
   const addCity = useAddCity();
   return (
     <>
-      <li className="mt-3 flex items-center gap-3 border-line border-t pt-2">
-        <div className="board-label flex min-h-11 items-center justify-between gap-3">
-          <span className="board-label-text text-[15px] text-ink-soft">
-            {isPreview ? text.board.justToCompare : text.board.visitor}
-          </span>
-          {!isPreview && (
-            <Button onClick={() => addCity(city, true)}>{text.board.addVisitor}</Button>
-          )}
-        </div>
+      <li className="board-visitor">
+        <span className="font-semibold text-[15px] text-ink-soft">
+          {isPreview ? text.board.justToCompare : text.board.visitor}
+        </span>
+        {!isPreview && (
+          <Button look="solid" onClick={() => addCity(city, true)}>
+            <Plus size={18} aria-hidden />
+            {text.board.addVisitor}
+          </Button>
+        )}
       </li>
       <Row city={city} isHome={false} isDoubtful={false} place={null} />
     </>
@@ -158,78 +160,35 @@ function useDoubtfulZones(cities: SavedCity[]): Set<string> {
 
 type Ref = React.RefObject<HTMLDivElement | null>;
 
-function usePointer(boardRef: Ref, scrollerRef: Ref, { from, until }: ShownDay) {
+/** Narrower than this, a quarter of an hour is less than a finger can aim at. */
+const FINE_HOUR = 20;
+
+function usePointer(boardRef: Ref, { from, until }: ShownDay) {
   const { moment } = useServices();
   useEffect(() => {
     const ruler = boardRef.current?.querySelector<HTMLElement>('.board-ruler-track');
-    if (!boardRef.current || !scrollerRef.current || !ruler) return;
-    return followPointer(boardRef.current, { ruler, scroller: scrollerRef.current }, (place) => {
-      const steps = Math.round((place * (until - from)) / STEP);
-      moment.choose(Math.min(from + steps * STEP, until - STEP));
+    if (!boardRef.current || !ruler) return;
+    return followPointer(boardRef.current, ruler, (place, width) => {
+      const isFine = (width * HOUR) / (until - from) >= FINE_HOUR;
+      const step = isFine ? STEP : 2 * STEP;
+      const steps = Math.round((place * (until - from)) / step);
+      moment.choose(Math.min(from + steps * step, until - step));
     });
-  }, [boardRef, scrollerRef, from, until, moment]);
+  }, [boardRef, from, until, moment]);
 }
-
-/** Away for less than this, people find the hours where they left them. */
-const LONG_AWAY = HOUR;
 
 /**
- * On a narrow screen, opens at the present and follows a moment chosen out of sight. The
- * present itself moves too far to stay in sight when the day turns, or after a while in
- * the background.
+ * Tells the stylesheet where the moment is, from 0 at the left to 1 at the right, so that the
+ * numbers of the ruler make room for it. Not through React, which would draw the board again.
  */
-function useMomentInSight(boardRef: Ref, scrollerRef: Ref, { from, until }: ShownDay) {
+function usePlace(boardRef: Ref, { from, until }: ShownDay) {
   const { moment } = useServices();
-  const share = useEffectEvent(() => (moment.instant() - from) / (until - from));
-  useEffect(() => {
-    const scroller = scrollerRef.current;
-    const board = boardRef.current;
-    if (!scroller || !board) return;
-    // React may still have to draw the day that the moment is in.
-    const follow = () =>
-      requestAnimationFrame(() => bringIntoSight(scroller, board, share(), false));
-    bringIntoSight(scroller, board, share(), true);
-    let chosen = moment.chosen();
-    const stop = moment.subscribe(() => {
-      // The minute turning is no reason to take somebody away from what they look at.
-      if (chosen === moment.chosen()) return;
-      chosen = moment.chosen();
-      follow();
-    });
-    let leftAt = moment.instant();
-    const comeOrGo = () => {
-      if (document.hidden) leftAt = moment.instant();
-      else if (chosen === null && moment.instant() - leftAt >= LONG_AWAY) follow();
+  useLayoutEffect(() => {
+    const tell = () => {
+      const share = (moment.instant() - from) / (until - from);
+      boardRef.current?.style.setProperty('--place', `${share}`);
     };
-    document.addEventListener('visibilitychange', comeOrGo);
-    return () => {
-      stop();
-      document.removeEventListener('visibilitychange', comeOrGo);
-    };
-  }, [boardRef, scrollerRef, moment]);
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a new day is the reason to look again
-  useEffect(() => {
-    const scroller = scrollerRef.current;
-    const board = boardRef.current;
-    if (scroller && board && moment.chosen() === null) {
-      bringIntoSight(scroller, board, share(), false);
-    }
-  }, [boardRef, scrollerRef, moment, from]);
-}
-
-/** Goes by the share of the day and not by the handle, which may still be on its way. */
-function bringIntoSight(
-  scroller: HTMLElement,
-  board: HTMLElement,
-  share: number,
-  always: boolean,
-): void {
-  const hands = board.querySelector('.board-hands')?.getBoundingClientRect();
-  if (!hands) return;
-  const { left, right } = scroller.getBoundingClientRect();
-  // The city names stay put beside the hours, so the view starts after them.
-  const start = left + (hands.left - board.getBoundingClientRect().left);
-  const at = hands.left + share * hands.width;
-  if (always || at < start || at > right) scroller.scrollLeft += at - start - (right - start) / 3;
+    tell();
+    return moment.subscribe(tell);
+  }, [boardRef, from, until, moment]);
 }

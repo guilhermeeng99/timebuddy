@@ -1,19 +1,16 @@
-import { hourAround } from './pick';
+import { stir } from './marks';
+import { stretch } from './motion';
 
 /**
  * How the drawings feel a mouse or a finger. A finger only slides sideways here: up and
- * down it scrolls the page, which `touch-action` in picking.css leaves to the browser. A pen
+ * down it scrolls the page, which `touch-action` in track.css leaves to the browser. A pen
  * does as a finger.
  */
 
 const isFinger = ({ pointerType }: PointerEvent): boolean => pointerType !== 'mouse';
 
-/** Lets the dots swell around an hour of a drawing, counted from its start. Null rests them. */
-export function stir(drawing: HTMLElement | SVGElement, hour: number | null): void {
-  drawing.classList.toggle('stirred', hour !== null);
-  if (hour === null) drawing.style.removeProperty('--near');
-  else drawing.style.setProperty('--near', hour.toFixed(2));
-}
+/** A pen that only hovers points at nothing yet. */
+const isInTheAir = (event: PointerEvent): boolean => isFinger(event) && !event.buttons;
 
 /** No finger is still. The browser needs about as much to tell a scroll from a tap. */
 const SHAKE_PX = 12;
@@ -24,7 +21,7 @@ function isSideways(from: PointerEvent, to: PointerEvent): boolean {
 }
 
 /** What a mouse can point from. A finger has to be on the hours themselves. */
-const AREA = '.grid-lines, .picking';
+const AREA = '.grid';
 
 /** How far along the hours an event is, from 0 to 1, or null outside them. */
 function shareOf(box: HTMLElement, event: PointerEvent): number | null {
@@ -40,78 +37,155 @@ function shareOf(box: HTMLElement, event: PointerEvent): number | null {
 type How = 'slide' | 'tap';
 
 /**
- * Tells where on the hours somebody points, and null when they leave. A mouse only has to
- * pass over them. What a finger picked stays, so it can be read, until it taps something
- * else. `remember` gives back what takes a slide away again, for when it turns out to be the
- * page that moves.
+ * Tells when nobody points at these boxes any more. A mouse only has to leave. What a finger
+ * picked stays, so it can be read, until it taps something else.
  */
+function whenGone(boxes: readonly HTMLElement[], gone: (how: How) => void): void {
+  let isByMouse = false;
+  const note = (event: PointerEvent) => {
+    if (!isInTheAir(event)) isByMouse = !isFinger(event);
+  };
+  for (const box of boxes) {
+    box.addEventListener('pointerdown', note);
+    box.addEventListener('pointermove', note);
+    // Where a pen or a finger picked, the browser may still say that a mouse has left.
+    box.addEventListener('pointerleave', (event) => {
+      if (!isFinger(event) && isByMouse) gone('slide');
+    });
+  }
+  // The end of a touch and not its start: what scrolls the page has no such end.
+  document.addEventListener('pointerup', ({ target }) => {
+    if (target instanceof Node && !boxes.some((box) => box.contains(target))) gone('tap');
+  });
+}
+
+/**
+ * A finger on the hours may tap, slide along them, or turn out to scroll the page. `remember`
+ * gives back what takes a slide away again.
+ */
+function createFinger(remember: () => () => void) {
+  // Where it landed, until it goes sideways. Before that it may be about to scroll.
+  let landed: PointerEvent | null = null;
+  let takeBack: (() => void) | null = null;
+  const lift = () => {
+    [landed, takeBack] = [null, null];
+  };
+  return {
+    lift,
+    land(event: PointerEvent): void {
+      [landed, takeBack] = [event, null];
+    },
+    isSliding(event: PointerEvent): boolean {
+      if (!landed) return true;
+      if (!isSideways(landed, event)) return false;
+      landed = null;
+      takeBack = remember();
+      return true;
+    },
+    /** The browser took it to scroll or to zoom, maybe to read the clocks further down. */
+    lose(): void {
+      takeBack?.();
+      lift();
+    },
+  };
+}
+
+/**
+ * Tells each time that somebody points at something in a box. A mouse only has to pass over it.
+ * `remember` gives back what takes a slide away again, for when it turns out to be the page that
+ * moves.
+ */
+function followPointer(
+  box: HTMLElement,
+  tell: (event: PointerEvent, how: How) => void,
+  remember: () => () => void,
+): void {
+  const finger = createFinger(remember);
+  box.addEventListener('pointermove', (event) => {
+    // A second finger zooms.
+    if (isInTheAir(event) || !event.isPrimary) return;
+    if (!isFinger(event) || finger.isSliding(event)) tell(event, 'slide');
+  });
+  box.addEventListener('pointerdown', (event) => {
+    if (!isFinger(event)) tell(event, 'tap');
+    else if (event.isPrimary) finger.land(event);
+  });
+  box.addEventListener('pointerup', (event) => {
+    if (!isFinger(event) || !event.isPrimary) return;
+    finger.lift();
+    tell(event, 'tap');
+  });
+  box.addEventListener('pointercancel', ({ isPrimary }) => {
+    if (isPrimary) finger.lose();
+  });
+}
+
+/** Tells where on the hours somebody points, and null when they leave. */
 export function followHours(
   box: HTMLElement,
   pointed: (share: number | null, how: How) => void,
   remember: () => () => void,
 ): void {
-  const tell = (event: PointerEvent, how: How) => pointed(shareOf(box, event), how);
-  // Where a finger landed, until it goes sideways. Before that it may be about to scroll.
-  let landed: PointerEvent | null = null;
-  let takeBack: (() => void) | null = null;
-
-  function slide(event: PointerEvent): void {
-    // Neither a second finger, which zooms, nor a pen in the air.
-    if (isFinger(event) && !(event.isPrimary && event.buttons)) return;
-    if (landed) {
-      if (!isSideways(landed, event)) return;
-      landed = null;
-      takeBack = remember();
-    }
-    tell(event, 'slide');
-  }
-
-  box.addEventListener('pointermove', slide);
-  box.addEventListener('pointerdown', (event) => {
-    if (!isFinger(event)) tell(event, 'tap');
-    else if (event.isPrimary) [landed, takeBack] = [event, null];
-  });
-  box.addEventListener('pointerup', (event) => {
-    if (!isFinger(event) || !event.isPrimary) return;
-    [landed, takeBack] = [null, null];
-    tell(event, 'tap');
-  });
-  box.addEventListener('pointerleave', (event) => isFinger(event) || pointed(null, 'slide'));
-  // The browser took the finger to scroll or to zoom, maybe to read the clocks further down.
-  box.addEventListener('pointercancel', ({ isPrimary }) => {
-    if (!isPrimary) return;
-    takeBack?.();
-    [landed, takeBack] = [null, null];
-  });
-  // The end of a touch and not its start: what scrolls the page has no such end.
-  document.addEventListener('pointerup', ({ target }) => {
-    if (target instanceof Node && !box.contains(target)) pointed(null, 'tap');
-  });
+  followPointer(box, (event, how) => pointed(shareOf(box, event), how), remember);
+  whenGone([box], (how) => pointed(null, how));
 }
 
-/** Swells the dots of a drawing under the pointer, and lets them rest when it goes. */
-function swellUnder<Drawing extends HTMLElement | SVGElement>(
-  drawing: Drawing,
+interface Swelling {
+  told: (hour: number | null) => void;
+  remember: () => () => void;
+  /** What belongs to the same picture can be touched without letting the hour go. */
+  together?: readonly HTMLElement[];
+}
+
+/** Tells the hour under the pointer, and null when it is gone, for a drawing that swells there. */
+export function swellUnder(
+  drawing: HTMLElement,
   hourOf: (event: PointerEvent, box: DOMRect) => number,
+  { told, remember, together = [] }: Swelling,
 ): void {
-  const swell = (event: Event) => {
-    if (!(event instanceof PointerEvent)) return;
-    stir(drawing, hourOf(event, drawing.getBoundingClientRect()));
-  };
-  const rest = () => stir(drawing, null);
-  for (const name of ['pointerdown', 'pointermove']) drawing.addEventListener(name, swell);
-  for (const name of ['pointerleave', 'pointercancel']) drawing.addEventListener(name, rest);
+  followPointer(drawing, (event) => told(hourOf(event, drawing.getBoundingClientRect())), remember);
+  whenGone([drawing, ...together], () => told(null));
 }
 
-/** The rows and the wave that nobody picks from still answer. */
-export function wakeDrawings(): void {
-  for (const strip of document.querySelectorAll<HTMLElement>('.strip')) {
-    const hours = Number(strip.style.getPropertyValue('--hours'));
-    swellUnder(strip, ({ clientX }, { left, width }) => ((clientX - left) / width) * hours);
+/** For a drawing that only swells: what a slide that was no slide leaves is its rest. */
+function stirUnder(drawing: HTMLElement, hours: number): void {
+  const told = (hour: number | null) => stir(drawing, hour);
+  swellUnder(drawing, hoursAcross(hours), { told, remember: () => () => told(null) });
+}
+
+/**
+ * Tells when somebody chooses something whole: a mouse that comes over it, or the tap of a
+ * finger. A finger that lands may only be about to scroll, and then it never lifts here.
+ */
+export function whenChosen(thing: HTMLElement, chosen: () => void): void {
+  thing.addEventListener('pointerenter', (event) => {
+    if (!isFinger(event)) chosen();
+  });
+  thing.addEventListener('pointerup', (event) => {
+    if (isFinger(event) && event.isPrimary) chosen();
+  });
+}
+
+/** How far along a row of hours a pointer is, in hours. */
+const hoursAcross =
+  (hours: number) =>
+  ({ clientX }: PointerEvent, { left, width }: DOMRect): number =>
+    ((clientX - left) / width) * hours;
+
+/** The drawings that nobody picks from still answer, and so does any bar that is touched. */
+export function wakeBars(): void {
+  document.addEventListener('pointerdown', ({ target }) => {
+    const level = target instanceof Element && target.closest('.level');
+    if (level) stretch(level);
+  });
+  for (const skyline of document.querySelectorAll<HTMLElement>('.skyline')) {
+    stirUnder(skyline, skyline.childElementCount);
   }
-  const dial = document.querySelector<SVGElement>('.dial');
-  if (!dial) return;
-  swellUnder(dial, ({ clientX, clientY }, { left, top, width, height }) =>
-    hourAround(clientX - left - width / 2, clientY - top - height / 2),
-  );
+
+  for (const strips of document.querySelectorAll<HTMLElement>('.strips')) {
+    const hours = Number(strips.style.getPropertyValue('--hours'));
+    for (const strip of strips.querySelectorAll<HTMLElement>('.strip')) {
+      stirUnder(strip, hours);
+    }
+  }
 }

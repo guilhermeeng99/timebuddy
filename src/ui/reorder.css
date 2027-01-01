@@ -1,0 +1,41 @@
+/* A line in the air, and the others around it. It comes with the code that drags, after the
+ * board. */
+@layer components {
+  /* While one line is in the air, the others make room for it. */
+  .is-sorting .board-row {
+    z-index: 2;
+    transition: translate 0.36s var(--glide);
+  }
+
+  .is-sorting,
+  .is-sorting * {
+    cursor: grabbing;
+  }
+
+  /* Over the ruler too, where the page goes along with it. */
+  .is-sorting .board-row.is-lifted {
+    z-index: 7;
+    scale: 1.012;
+    transition: scale 0.35s var(--spring);
+  }
+
+  .is-sorting .is-lifted::before {
+    box-shadow: 0 16px 36px var(--shadow);
+  }
+
+  /* On the first place it would become the person's city, and it already looks the part. */
+  .is-sorting .board-row.is-leading {
+    --casing: var(--lead);
+  }
+
+  /* Over the label too, which would cover an outline of the line itself. */
+  .is-sorting .board-row.is-leading::after {
+    content: '';
+    position: absolute;
+    inset: 4px 0;
+    z-index: 5;
+    border: 2.5px solid var(--action);
+    border-radius: 24px;
+    pointer-events: none;
+  }
+}

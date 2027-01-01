@@ -1,11 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <!-- For 32 px and below, where the eight dots of icon.svg blur together. -->
-  <rect width="64" height="64" rx="16" fill="#CAB4F2"/>
-  <g fill="#24163F">
+  <!-- For 32 px and below, where the eight dots of src/ui/icon.svg blur together. -->
+  <rect width="64" height="64" rx="16" fill="#A2D8FF"/>
+  <g fill="#002535">
     <circle cx="12" cy="32" r="4.5"/>
     <circle cx="19" cy="48" r="6.5"/>
     <circle cx="37" cy="50" r="8.5"/>
     <circle cx="52" cy="36" r="6"/>
   </g>
-  <path d="M30 30L42 15" stroke="#C8234A" stroke-width="8" stroke-linecap="round"/>
+  <path d="M30 30L42 15" stroke="#F8532D" stroke-width="8" stroke-linecap="round"/>
 </svg>

@@ -1,282 +1,211 @@
-/* The board: a ruler, one line of dots per city, and two hands crossing them all.
- * Every horizontal position is a percentage of the day, so a day of 23 or 25 hours
- * and a city half an hour off need nothing special. */
+/* The board: a ruler, one card per city, and the string of the moment through them all. Every
+ * horizontal position is a percentage of the day, so a day of 23 or 25 hours and a city half an
+ * hour off need nothing special. The bars themselves are in hours.css.
+ *
+ * It has three widths, and all of the day is in sight in each. Narrow: short bars without
+ * numbers. Medium: numbers. Wide: the city beside its hours and not above them. */
 @layer components {
   .board-card {
-    --casing: var(--canvas);
-    /* The line of the person's own city stands out from the others. */
-    --home: var(--surface);
-    --label: 0px;
-    --row: 60px;
-    /* Where the ruler begins: below the date on a phone, beside it on a wide screen. */
-    --ruler: 44px;
-    /* What the board leaves free above and below its lines, inside itself. */
-    --above: 0px;
-    --below: 14px;
-    container-type: inline-size;
-    margin-inline: -16px;
-    margin-bottom: calc(-1 * var(--below));
-  }
-
-  .board-scroll {
-    /* A line dragged past the last one must not make the card scroll. */
-    overflow: auto hidden;
-    overscroll-behavior-x: contain;
-    scrollbar-width: thin;
-    scrollbar-color: var(--control) transparent;
+    container: board / inline-size;
+    /* Room for the shadow of a line in the air, which the board cuts at its edge. */
+    margin-inline: -12px;
   }
 
   .board {
-    --hour: 46px;
+    --casing: var(--surface);
+    --label: 0px;
+    --side: 14px;
+    --track: 44px;
+    --bead: var(--now);
+    --on-bead: var(--on-now);
+    /* How near the edge the middle of the knob goes, and how near it a number may be. */
+    --inset: 20px;
+    --reach: 42px;
     position: relative;
-    width: calc(24 * var(--hour));
-    margin-inline: 16px;
-    /* A line on its way out hangs below the others, and a focus would scroll down to it. The
-     * margins stay in sight: a dragged line goes a little past the end, and rings are drawn
-     * around things. */
-    padding-block: var(--above) var(--below);
-    overflow-y: clip;
+    isolation: isolate;
+    padding: 0 12px 14px;
+    /* A line on its way out must not make the page scroll. It is no scroller, or the ruler
+     * could not stick to the window. */
+    overflow: clip;
     user-select: none;
     -webkit-user-select: none;
   }
 
-  /* On a phone the label sits above its hours and stays put while they scroll. */
-  .board-label {
+  /* The colour of the string: now, an hour that was chosen, or one that works for everyone. */
+  .board:has(.board-handle-chosen) {
+    --bead: var(--ink);
+    --on-bead: var(--canvas);
+    /* A time is wider than "now". */
+    --inset: 28px;
+    --reach: 63px;
+  }
+
+  .board:has(.board-handle-good) {
+    --bead: var(--shared-hour);
+    --on-bead: var(--on-shared-hour);
+  }
+
+  .board-line {
+    padding-inline: var(--side);
+  }
+
+  /* Stays in sight while the cities go by under it. */
+  .board-top {
     position: sticky;
-    left: 16px;
-    z-index: 4;
-    width: calc(100cqw - 32px);
+    top: 0;
+    z-index: 6;
+    /* Over the shadow of the cards too. */
+    margin-inline: -12px;
+    padding: 4px calc(var(--side) + 12px) 2px;
+    background: var(--canvas);
   }
 
-  /* The label of the next row begins right below and would cut a ring drawn outside. */
-  .board-label fieldset :focus-visible {
-    outline-offset: -3px;
-  }
-
-  /* The hands pass behind the hours, never through a name. */
-  .board-unknown {
-    background: var(--casing);
-  }
-
-  .board-label-text {
-    justify-self: start;
-    max-width: 100%;
-    background: var(--casing);
+  .board-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 
   .board-track {
     position: relative;
-    height: var(--row);
-    overflow: hidden;
+    height: var(--track);
     cursor: ew-resize;
+    touch-action: pan-y;
+  }
+
+  .board-unknown {
+    position: relative;
+    z-index: 2;
+    display: grid;
+    align-items: center;
+    min-height: var(--track);
+    /* The frame of the person's own city goes on around it. */
+    padding-block: 3px;
+    background: var(--casing) content-box;
+  }
+
+  /* On a phone nothing stands beside it, so it covers the string down to the edge. */
+  @container board (width < 940px) {
+    .board-unknown {
+      padding-top: 0;
+    }
+
+    .board-row:not(.board-row-home) .board-unknown {
+      padding-block: 0;
+      background: var(--casing);
+      box-shadow: 0 6px 0 var(--casing);
+    }
+
+    .board-row:has(.board-unknown) .board-label {
+      border-radius: 14px;
+    }
   }
 
   .board-ruler-track {
-    height: 44px;
-    overflow: visible;
-    touch-action: none;
+    container-type: inline-size;
+    height: 46px;
   }
 
-  .board-ruler-number,
-  .board-hour {
+  .board-ruler-numbers {
+    position: absolute;
+    inset: 0;
+  }
+
+  /* It shrinks away whole when the knob comes near. Half covered, "12 PM" would read "2 PM". */
+  .board-ruler-number {
+    --knob: clamp(var(--inset), var(--place) * 100cqw, 100cqw - var(--inset));
+    --far: calc(var(--middle) * 1cqw - var(--knob));
     position: absolute;
     top: 0;
     bottom: 0;
     display: grid;
     place-items: center;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .board-ruler-number {
-    font-size: 13.5px;
+    align-content: center;
     color: var(--ink-soft);
+    font-size: clamp(0px, (max(var(--far), -1 * var(--far)) - var(--reach)) * 99, 13.5px);
+    font-weight: 600;
+    line-height: 1.05;
+    font-variant-numeric: tabular-nums;
+    transition: font-size 0.2s;
   }
 
+  .board-ruler-number small {
+    font-size: 0.7em;
+    font-weight: 700;
+  }
+
+  .board-ruler-minor {
+    visibility: hidden;
+  }
+
+  /* Narrow, a number is wider than its hour: the green is a line under them, to cut none. */
   .board-shared {
     position: absolute;
-    top: 8px;
-    bottom: 8px;
+    bottom: 0;
+    height: 6px;
     overflow: hidden;
-    border-radius: 9px;
+    border-radius: 3px;
     background: var(--shared-hour);
+  }
+
+  .board-shared .board-ruler-numbers {
+    display: none;
   }
 
   .board-shared .board-ruler-number {
     color: var(--on-shared-hour);
-    font-weight: 720;
-  }
-
-  /* AM and PM go under the numbers, and all of it moves up: the red dot stands at the foot
-   * of the ruler and would cover the letters. */
-  .board-ruler-number small {
-    font-size: 9.5px;
-    font-weight: 600;
-    letter-spacing: 0.02em;
-  }
-
-  .board-ruler-halves .board-ruler-number {
-    bottom: 9px;
-    align-content: center;
-    row-gap: 1px;
-    line-height: 1;
-  }
-
-  .board-ruler-halves .board-shared {
-    top: 3px;
-    bottom: 12px;
-  }
-
-  .board-ruler-halves .board-shared .board-ruler-number {
-    bottom: 0;
-  }
-
-  .board-hours {
-    z-index: 2;
-  }
-
-  .board-dot {
-    display: grid;
-    place-items: center;
-    border-radius: 50%;
-    font-size: 0;
-    line-height: 1;
-    font-weight: 660;
-    transition:
-      width 0.32s var(--spring),
-      height 0.32s var(--spring),
-      scale 0.4s var(--spring);
-  }
-
-  /* On a small laptop the hours get narrower than the disc, and it gives way. */
-  .board-dot-work {
-    width: min(38px, var(--hour) - 2px);
-    height: min(38px, var(--hour) - 2px);
-    font-size: 15.5px;
-    background: var(--band-work);
-    color: var(--on-band-work);
-  }
-
-  .board-dot-edge {
-    width: 28px;
-    height: 28px;
-    font-size: 13.5px;
-    background: var(--band-edge);
-    color: var(--on-band-edge);
-  }
-
-  .board-dot-off {
-    width: 9px;
-    height: 9px;
-    background: var(--band-off);
-  }
-
-  .board-dot-night {
-    width: 9px;
-    height: 9px;
-    background: var(--casing);
-    box-shadow: inset 0 0 0 1.6px var(--band-night);
-  }
-
-  /* The hour of a small dot shows when it is the current one, or under the mouse. */
-  .board-dot-open {
-    width: 28px;
-    height: 28px;
-    font-size: 13.5px;
-    background: var(--casing);
-    color: var(--ink);
-    box-shadow: inset 0 0 0 1.6px var(--band-night);
-  }
-
-  @media (hover: hover) {
-    .board-hour:hover .board-dot-off,
-    .board-hour:hover .board-dot-night {
-      width: 28px;
-      height: 28px;
-      font-size: 13.5px;
-      background: var(--casing);
-      color: var(--ink);
-      box-shadow: inset 0 0 0 1.6px var(--band-night);
-    }
-
-    /* The dots swell under the pointer, and the ones beside it a little. */
-    .board-hour:hover .board-dot {
-      scale: 1.18;
-    }
-
-    /* Not the open one: it comes last in the list, whatever its hour. */
-    .board-hour:hover + .board-hour:not([aria-hidden]) .board-dot,
-    .board-hour:has(+ .board-hour:not([aria-hidden]):hover) .board-dot {
-      scale: 1.08;
-    }
-
-    .board-hours:active .board-hour:hover .board-dot {
-      scale: 0.94;
-    }
-  }
-
-  /* A disc cut by the edge of the day would cut its number too. */
-  .board-hour-cut .board-dot {
-    font-size: 0 !important;
-  }
-
-  /* Where the hour begins. Left to itself, the cell would put it in the middle. */
-  .board-midnight {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: 0;
-    z-index: 1;
-    border-left: 1.5px solid var(--line);
-    padding-left: 4px;
-    font-size: 11.5px;
-    font-weight: 600;
-    line-height: 11px;
-    color: var(--ink-soft);
-    white-space: nowrap;
-    pointer-events: none;
-  }
-
-  .board-midnight span {
-    background: var(--casing);
-  }
-
-  /* No room left before the end of the day: the date goes to the other side of its line. */
-  .board-midnight-late span {
-    position: absolute;
-    right: 100%;
-    /* The width of the line, or the date covers the top of it. */
-    margin-right: 1.5px;
-    padding-right: 4px;
+    font-weight: 800;
   }
 
   .board-hands {
     position: absolute;
-    inset: var(--above) 0 var(--below) var(--label);
+    top: 46px;
+    bottom: 20px;
+    right: calc(var(--side) + 12px);
+    left: calc(var(--label) + var(--side) + 12px);
     z-index: 1;
     pointer-events: none;
   }
 
+  .board-lane,
   .board-hand {
     position: absolute;
+    top: 0;
     bottom: 0;
+  }
+
+  /* From the foot of the knob to the string, which begins under the ruler. */
+  .board-stem {
+    position: absolute;
+    top: 40px;
+    z-index: 4;
+    height: 9px;
+    background: var(--ink);
+  }
+
+  .board-lane {
+    background: var(--lane);
+  }
+
+  .board-hand,
+  .board-stem {
+    width: 3px;
+    border-radius: 2px;
     transform: translateX(-50%);
     transition:
       left 0.45s var(--glide),
       opacity 0.2s;
   }
 
-  .board-hand-now {
-    top: calc(var(--ruler) + 40px);
-    width: 2px;
+  .board-hand-now,
+  .board-handle-now + .board-stem {
     background: var(--now);
-    box-shadow: 0 0 0 1.5px var(--casing);
   }
 
   .board-hand-chosen {
-    top: calc(var(--ruler) + 22px);
-    width: 3px;
     background: var(--ink);
-    box-shadow: 0 0 0 1.5px var(--casing);
   }
 
   .board-hand-idle {
@@ -285,76 +214,66 @@
 
   .board-handle {
     position: absolute;
-    top: 0;
+    top: 1px;
     z-index: 3;
     display: grid;
     place-items: center;
-    width: 44px;
+    min-width: 44px;
     height: 44px;
     transform: translateX(-50%);
-    border-radius: 22px;
+    border-radius: 14px;
     cursor: grab;
+    /* A finger on it is there to drag it. Beside it the page still scrolls. */
+    touch-action: none;
     transition: left 0.45s var(--glide);
   }
 
   .board-handle span {
     position: relative;
+    padding-inline: 11px;
+    border-radius: 12px;
+    background: var(--ink);
+    color: var(--canvas);
+    font-family: var(--font-display);
+    font-size: 14px;
+    line-height: 34px;
+    white-space: nowrap;
+    box-shadow: 0 0 0 3px var(--canvas);
     transition:
       scale 0.35s var(--spring),
       background-color 0.2s,
       color 0.2s;
   }
 
-  /* At the foot of the ruler, so it does not cover the number of the hour. */
   .board-handle-now span {
-    align-self: end;
-    width: 13px;
-    height: 13px;
-    border-radius: 50%;
     background: var(--now);
-    box-shadow: 0 0 0 2.5px var(--casing);
+    color: var(--on-now);
   }
 
+  /* A ring that leaves it, once every few seconds. */
   .board-handle-now span::after {
     content: '';
     position: absolute;
     inset: 0;
-    border-radius: 50%;
+    z-index: -1;
+    border-radius: 12px;
     background: var(--now);
     animation: beat 3.2s ease-out infinite;
   }
 
-  .board-handle-chosen {
-    width: max-content;
-    min-width: 58px;
-  }
-
-  .board-handle-chosen span {
-    padding-inline: 10px;
-    border-radius: 9px;
-    background: var(--ink);
-    color: var(--canvas);
-    font-size: 14px;
-    font-weight: 650;
-    line-height: 28px;
-    white-space: nowrap;
-    font-variant-numeric: tabular-nums;
-  }
-
-  /* The hour works for everyone. It stands on the yellow of the ruler, so what is yellow
-   * here is the number: a yellow handle could not be told from the ruler. */
+  /* The hour works for everyone. It stands on the green of the ruler, so what is green
+   * here is the number: a green handle could not be told from the ruler. */
   .board-handle-good span {
     background: var(--on-shared-hour);
+    box-shadow: 0 0 0 3px var(--shared-hour);
     color: var(--shared-hour);
-  }
-
-  .board-ruler-halves .board-handle-chosen span {
-    translate: 0 -4.5px;
   }
 
   /* While it is dragged it keeps up with the pointer, and swells to be seen beside it. */
   .is-choosing .board-hand,
-  .is-choosing .board-handle {
+  .is-choosing .board-stem,
+  .is-choosing .board-handle,
+  .is-choosing .board-ruler-track {
     cursor: grabbing;
     transition-duration: 0s;
   }
@@ -364,33 +283,35 @@
   }
 
   .is-choosing .board-handle span {
-    scale: 1.18;
+    scale: 1.16;
   }
 
-  /* Room for the label beside the hours. */
-  @media (min-width: 720px) {
-    .board-card {
-      --casing: var(--surface);
-      --home: var(--canvas);
-      --label: 344px;
-      --ruler: 0px;
-      --above: 14px;
-      margin-inline: 0;
-      margin-bottom: 0;
-      border-radius: 24px;
-      border: 1px solid var(--line);
-      background: var(--surface);
-    }
-
-    .board-scroll {
-      border-radius: 24px;
-    }
-
+  @container board (min-width: 660px) {
     .board {
-      --hour: max(33px, (100cqw - var(--label) - 22px) / 24);
-      width: auto;
-      min-width: calc(var(--label) + 24 * 33px);
-      margin-inline: 0 20px;
+      --side: 18px;
+      --track: 54px;
+    }
+
+    .board-shared {
+      top: 2px;
+      bottom: 2px;
+      height: auto;
+      border-radius: 13px;
+    }
+
+    .board-shared .board-ruler-numbers {
+      display: block;
+    }
+
+    .board-ruler-minor {
+      visibility: visible;
+    }
+  }
+
+  @container board (min-width: 940px) {
+    .board {
+      --label: 346px;
+      --track: 84px;
     }
 
     .board-line {
@@ -399,38 +320,41 @@
       align-items: center;
     }
 
-    /* As tall as its row, or the hours show above and below the name as they scroll by. */
-    .board-label {
-      left: 0;
-      align-self: stretch;
-      align-content: center;
-      width: var(--label);
-      padding-inline: 20px;
-      background: var(--casing);
+    .board-top {
+      padding-block: 8px 4px;
     }
 
-    /* In the place of the hours: beside the name, however far they scroll. */
-    .board-unknown {
-      left: var(--label);
-      z-index: 3;
-      justify-self: start;
-      width: calc(100cqw - var(--label) - 22px);
-      padding-inline: 8px 0;
+    .board-hands {
+      top: 54px;
+    }
+
+    .board-title {
+      position: static;
+      width: auto;
+      height: auto;
+      overflow: visible;
+      clip-path: none;
+      font-family: var(--font-display);
+      font-size: 19px;
+      letter-spacing: -0.015em;
+    }
+
+    .board-stem {
+      height: 14px;
     }
   }
 
-  .board-legend .board-dot {
-    --casing: var(--canvas);
-    font-size: 0;
+  /* "United Kingdom" fits whole beside a difference, with the room of the house kept. Narrower
+   * than this, the numbers of the hours need it more. */
+  @container board (min-width: 1000px) {
+    .board {
+      --label: 378px;
+    }
   }
 
-  .board-legend .board-dot-work {
-    width: 20px;
-    height: 20px;
-  }
-
-  .board-legend .board-dot-edge {
-    width: 15px;
-    height: 15px;
+  @container board (min-width: 1240px) {
+    .board {
+      --label: 412px;
+    }
   }
 }

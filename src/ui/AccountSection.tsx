@@ -62,7 +62,7 @@ function SignedIn() {
       <div className="flex items-center gap-3">
         <span
           aria-hidden
-          className="grid size-11 shrink-0 place-items-center rounded-full bg-brand font-bold text-on-shared-hour text-lg"
+          className="grid size-11 shrink-0 place-items-center rounded-[34%] bg-brand font-display text-lg text-on-brand"
         >
           {(user?.name || user?.email || '?').charAt(0).toUpperCase()}
         </span>

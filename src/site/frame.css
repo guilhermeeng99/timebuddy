@@ -1,0 +1,206 @@
+/* What every part of the page is made of: tiles of flat colour, levels and buttons. The
+ * parts come after it, and change what they need. */
+@layer components {
+  /* The page is a wall of tiles, a hair apart. */
+  .page {
+    container: page / inline-size;
+    max-width: 1704px;
+    margin-inline: auto;
+    padding: 12px;
+  }
+
+  .page main {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .tile {
+    --round: clamp(28px, 3cqi, 44px);
+    --pad: clamp(18px, 3.6cqi, 60px);
+    position: relative;
+    isolation: isolate;
+    overflow: clip;
+    padding: var(--pad);
+    border-radius: var(--round);
+    background: var(--grain), var(--tile);
+    color: var(--on-tile);
+  }
+
+  .sky {
+    --tile: var(--brand);
+    --on-tile: var(--on-brand);
+  }
+
+  .white {
+    --tile: var(--surface);
+    --on-tile: var(--ink);
+    background: var(--tile);
+  }
+
+  .peach {
+    --tile: var(--sky-dusk);
+    --on-tile: var(--on-sky-dusk);
+    /* The grain is blue, and would make mud of it. */
+    background-blend-mode: overlay;
+  }
+
+  .ink {
+    --tile: var(--sky-night);
+    --on-tile: var(--on-sky-night);
+  }
+
+  /* On a tile of colour a bar is told from it by a dark edge, and work is white on the blue
+   * that is its own. */
+  .sky .level,
+  .peach .level {
+    --edge: var(--on-tile);
+  }
+
+  .sky .level[data-band='work'] {
+    --fill: var(--surface);
+  }
+
+  /* Empty, since its pale blue could hardly be told from that white. */
+  .sky .level[data-band='off'] {
+    --fill: transparent;
+  }
+
+  .piece {
+    display: inline-block;
+  }
+
+  .note {
+    font-size: 1rem;
+    text-wrap: balance;
+  }
+
+  .lead {
+    max-width: 34rem;
+    font-size: clamp(1.125rem, 1.6cqi, 1.5rem);
+    line-height: 1.4;
+  }
+
+  .icon {
+    flex-shrink: 0;
+    width: 1.5rem;
+    height: 1.5rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  /* --- What can be pressed ------------------------------------------------- */
+
+  .masthead {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1rem;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-family: var(--display);
+    font-size: 1.25rem;
+    letter-spacing: -0.015em;
+  }
+
+  @container page (max-width: 30rem) {
+    .masthead,
+    .brand {
+      gap: 0.5rem;
+    }
+
+    .brand img {
+      width: 2.5rem;
+      height: 2.5rem;
+    }
+  }
+
+  .button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 4rem;
+    /* With a very large font the text takes two lines, or it would widen the page. */
+    padding: 0.5rem min(1.625rem, 8vw);
+    border-radius: 20px;
+    background: var(--on-tile);
+    color: var(--tile);
+    font-size: 1.1875rem;
+    font-weight: 750;
+    line-height: 1.2;
+  }
+
+  /* Its own colour is the one of the tile, where a ring of it could not be seen. */
+  .button:focus-visible {
+    outline-color: var(--on-tile);
+  }
+
+  .button.small {
+    min-height: 3rem;
+    padding-inline: 1rem;
+    border-radius: 16px;
+    font-size: 1rem;
+  }
+
+  .act {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.875rem 1.25rem;
+  }
+
+  .act span {
+    font-size: 1rem;
+  }
+
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 1.5rem;
+    font-size: 1rem;
+    font-weight: 600;
+  }
+
+  /* Tall enough for a finger. */
+  .link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+  }
+
+  .link:hover {
+    text-decoration: underline 2px;
+    text-underline-offset: 0.25em;
+  }
+
+  .foot {
+    padding: 1.75rem clamp(8px, 3cqi, 48px) 1rem;
+  }
+
+  /* Paper leaves every background out, and the hours are drawn with them. */
+  @media print {
+    .bar,
+    .bead,
+    .lane,
+    .line,
+    .shared,
+    .knob b,
+    .knob b::before,
+    .answer mark,
+    .meter i,
+    .level::before,
+    .dial-kind {
+      print-color-adjust: exact;
+      -webkit-print-color-adjust: exact;
+    }
+  }
+}

@@ -11,35 +11,49 @@ const SHAPE = 3;
 const PAIRS: readonly [token: string, on: string, minimum: number][] = [
   ['ink', 'canvas', TEXT],
   ['ink', 'surface', TEXT],
+  ['ink', 'soft', TEXT],
   ['ink-soft', 'canvas', TEXT],
   ['ink-soft', 'surface', TEXT],
-  ['on-bar', 'bar', TEXT],
+  // The second line of the answer that Enter takes.
+  ['ink-soft', 'soft', TEXT],
   // The mark of the person's own city.
   ['on-brand', 'brand', TEXT],
-  // The notice at the foot of the screen, and the handle on the ruler.
+  ['on-brand', 'white', SHAPE],
+  // The notice at the foot of the screen, the knob of a chosen hour and its beads.
   ['canvas', 'ink', TEXT],
   ['action', 'canvas', TEXT],
   ['action', 'surface', TEXT],
   ['on-action', 'action', TEXT],
+  // The greeting and the clock, and the buttons that turn the two around.
+  ['on-sky-day', 'sky-day', TEXT],
+  ['on-sky-dusk', 'sky-dusk', TEXT],
+  ['on-sky-night', 'sky-night', TEXT],
   ['on-shared-hour', 'shared-hour', TEXT],
+  ['on-now', 'now', TEXT],
+  // Each hour has its number.
   ['on-band-work', 'band-work', TEXT],
   ['on-band-edge', 'band-edge', TEXT],
+  ['on-band-edge', 'band-edge-gap', TEXT],
+  ['on-band-off', 'band-off', TEXT],
+  ['on-band-night', 'band-night', TEXT],
   ['control', 'canvas', SHAPE],
   ['control', 'surface', SHAPE],
   ['now', 'canvas', SHAPE],
   ['now', 'surface', SHAPE],
-  // On a phone the hours sit on the canvas, on a computer on the surface.
-  ['band-off', 'canvas', SHAPE],
-  ['band-off', 'surface', SHAPE],
-  ['band-night', 'canvas', SHAPE],
-  ['band-night', 'surface', SHAPE],
+  // On a phone the hours have no number, and it is this line that tells them from the card.
+  ['band-outline', 'surface', SHAPE],
+  ['band-night-line', 'surface', SHAPE],
   // The line in the air over the first place. Its outline is what tells it from the others.
+  ['ink', 'lead', TEXT],
   ['ink-soft', 'lead', TEXT],
   ['action', 'lead', SHAPE],
   ['control', 'lead', SHAPE],
   ['now', 'lead', SHAPE],
-  ['band-off', 'lead', SHAPE],
-  ['band-night', 'lead', SHAPE],
+  ['band-outline', 'lead', SHAPE],
+  ['band-night-line', 'lead', SHAPE],
+  // The legend stands on the page itself.
+  ['band-outline', 'canvas', SHAPE],
+  ['band-night-line', 'canvas', SHAPE],
 ];
 
 /**

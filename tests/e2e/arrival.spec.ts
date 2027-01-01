@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { ask, box, clockOf, handle, LISBON, notice, openApp, row, SAO_PAULO } from './board';
-import { expect, test } from './open-page';
+import { expect, expectNoSidewaysScroll, test } from './open-page';
 
 test.use({ locale: 'en-GB', timezoneId: 'America/Sao_Paulo' });
 
@@ -75,17 +75,14 @@ for (const [when, now] of [
   ['starts', '2026-12-30T03:02:00Z'],
   ['ends', '2026-12-31T02:58:00Z'],
 ] as const) {
-  test(`the dot of now touches its line when the day ${when}`, async ({ page }) => {
+  test(`the knob of now touches its line when the day ${when}`, async ({ page }) => {
     await openApp(page, { cities: [SAO_PAULO, LISBON], now });
-    const dot = await handle(page).locator('span').boundingBox();
+    const knob = await handle(page).locator('span').boundingBox();
     const hand = await page.locator('.board-hand-now').boundingBox();
-    if (!dot || !hand) throw new Error('nothing to measure');
+    if (!knob || !hand) throw new Error('nothing to measure');
     const middle = hand.x + hand.width / 2;
-    expect(dot.x).toBeLessThanOrEqual(middle + 2.5);
-    expect(dot.x + dot.width).toBeGreaterThanOrEqual(middle);
-    const extra = await page
-      .locator('.board-scroll')
-      .evaluate((node) => node.scrollWidth - node.clientWidth);
-    if (test.info().project.name === 'desktop') expect(extra).toBe(0);
+    expect(knob.x).toBeLessThanOrEqual(middle + 2.5);
+    expect(knob.x + knob.width).toBeGreaterThanOrEqual(middle);
+    await expectNoSidewaysScroll(page);
   });
 }

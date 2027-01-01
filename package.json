@@ -18,7 +18,8 @@
     "verify": "npm run typecheck && npm run lint && npm test && npm run e2e"
   },
   "dependencies": {
-    "@fontsource-variable/hanken-grotesk": "^6.0.2",
+    "@fontsource-variable/figtree": "^6.0.1",
+    "@fontsource/dela-gothic-one": "^6.0.1",
     "firebase": "^13.5.1",
     "lucide-react": "^1.97.0",
     "react": "^19.3.1",

@@ -12,14 +12,14 @@ const HEAD_START = 1500;
  * The part of the screen that arrives after the board: nobody needs it to read the
  * hours. When it cannot arrive (no connection, or a newer version was published over
  * this one) the board stays, the person hears what to do, and every panel they open
- * tries again.
+ * tries again. `hasPlace` is for what shows on the page without being asked for.
  */
-export function usePanels(panel: Panel | null, hasLeftovers: boolean): Panels | null {
+export function usePanels(panel: Panel | null, hasPlace: boolean): Panels | null {
   const { view } = useServices();
   const [panels, setPanels] = useState<Panels | null>(null);
   const [hasFailed, setFailed] = useState(false);
-  // The leftovers wait on their own, and once is enough to hear that they cannot come.
-  const isAwaited = panel !== null || (hasLeftovers && !hasFailed);
+  // What has its place on the page waits on its own, and once is enough to hear that it cannot come.
+  const isAwaited = panel !== null || (hasPlace && !hasFailed);
   // biome-ignore lint/correctness/useExhaustiveDependencies: each panel is a new object, so opening one again, while it is still missing, runs this again
   useEffect(() => {
     if (panels) return;

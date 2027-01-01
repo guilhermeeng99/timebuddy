@@ -1,5 +1,6 @@
 import type { AddProblem } from '../board/board';
 import type { HourBand } from '../time/band';
+import type { PartOfDay } from '../time/sky';
 
 /** Joins names the way people say them: "a, b and c". */
 export const list = (names: string[]): string =>
@@ -13,6 +14,34 @@ export const text = {
   bar: {
     share: 'Share',
     settings: 'Settings',
+  },
+
+  sky: {
+    greeting: {
+      morning: 'Good morning,',
+      afternoon: 'Good afternoon,',
+      evening: 'Good evening,',
+      night: 'Good night,',
+    } satisfies Record<PartOfDay, string>,
+    /** When nobody knows the zone of the home city, there is nobody to greet. */
+    utc: 'The time in',
+  },
+
+  talk: {
+    label: 'Who can talk',
+    /** The number before it is drawn apart, much larger. */
+    some: (total: number) => `of ${total} can talk`,
+    all: 'Everyone can talk',
+    both: 'Both can talk',
+    best: 'Best hour for everyone',
+    bestFor: (count: number, total: number) => `Best for ${count} of ${total}`,
+    /** For cities that are never at work together: one of them is, and as few as possible sleep. */
+    kindest: 'Kindest hour',
+    atTomorrow: (time: string) => `tomorrow, ${time}`,
+    send: 'Send this hour',
+    /** Only for a screen reader, after the best hour was chosen. */
+    chosen: (time: string, city: string, ready: number, total: number) =>
+      `${time} in ${city}: ${ready} of ${total} can talk.`,
   },
 
   ask: {
@@ -80,9 +109,9 @@ export const text = {
     visitor: 'Not on your board',
     justToCompare: 'Just to compare',
     addVisitor: 'Add',
+    addCity: 'Add a city',
     unknownHome: 'We do not know the time zone of your city, so the hours at the top are in UTC.',
     empty: 'Which cities do you talk to?',
-    emptyHint: 'Type one at the top, or start with one of these:',
     skipped: (time: string, city: string) => `The clock in ${city} jumps over ${time} on that day.`,
     hourAfter: 'This is the hour right after.',
     twice: (time: string, city: string) =>

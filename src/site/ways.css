@@ -1,0 +1,338 @@
+/* "One screen is enough": four tiles that fit into each other, and no two alike. */
+@layer components {
+  .ways {
+    display: grid;
+    gap: 12px;
+  }
+
+  .ways-title {
+    padding: clamp(3rem, 7cqi, 6.5rem) clamp(8px, 3cqi, 48px) clamp(1.25rem, 2.6cqi, 2.5rem);
+  }
+
+  .bento {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .bento > .tile {
+    display: grid;
+    align-content: space-between;
+    gap: clamp(1.5rem, 3cqi, 2.75rem);
+  }
+
+  /* The two widest tiles speak louder. */
+  .look h3,
+  .pick h3 {
+    font-size: clamp(1.75rem, 4.3cqi, 4.25rem);
+    line-height: 1;
+    letter-spacing: -0.03em;
+  }
+
+  .tile-words p {
+    max-width: 27rem;
+    margin-top: 0.75rem;
+    font-size: clamp(1.0625rem, 1.35cqi, 1.25rem);
+    line-height: 1.4;
+    text-wrap: balance;
+  }
+
+  /* --- Just look --------------------------------------------------------------- */
+
+  .clocks {
+    display: grid;
+    gap: 0.75rem;
+  }
+
+  .clocks li {
+    display: grid;
+    align-items: center;
+  }
+
+  .big-clocks .clocks {
+    gap: 1.25rem;
+  }
+
+  /* Each level is as tall as its clock and its city together. */
+  .big-clocks li {
+    --stands: clamp(4.75rem, 8.2cqi, 8rem);
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: clamp(0.875rem, 1.3cqi, 1.25rem);
+    justify-items: start;
+  }
+
+  .big-clocks .level {
+    grid-row: 1 / 3;
+    width: calc(var(--stands) * 0.24);
+    height: var(--stands);
+  }
+
+  .big-clocks .level::before {
+    border-width: 2px;
+    border-radius: calc(var(--stands) * 0.1);
+  }
+
+  .big-clocks time {
+    align-self: end;
+    font-size: clamp(2.25rem, 15cqi, 4.5rem);
+    line-height: 0.95;
+    letter-spacing: -0.05em;
+    white-space: nowrap;
+  }
+
+  .big-clocks small {
+    font-size: 0.36em;
+    letter-spacing: 0;
+  }
+
+  .big-clocks .city {
+    align-self: start;
+    margin-top: 0.3em;
+    font-size: clamp(1.0625rem, 1.6cqi, 1.5rem);
+    font-weight: 600;
+    line-height: 1.2;
+  }
+
+  .big-clocks .note {
+    margin-top: 1rem;
+  }
+
+  /* --- Or type it ------------------------------------------------------------------ */
+
+  .asking {
+    display: grid;
+    gap: 1.25rem;
+  }
+
+  .typed {
+    display: flex;
+    align-items: center;
+    min-height: 4rem;
+    padding: 0.5rem 1.375rem;
+    border: 1.5px solid transparent;
+    border-radius: 20px;
+    background: var(--surface);
+    color: var(--ink);
+    font-size: clamp(1.25rem, 2cqi, 1.75rem);
+    font-weight: 600;
+  }
+
+  /* The caret of somebody who has just typed it. */
+  .typed::after {
+    content: '';
+    width: 3px;
+    height: 1.2em;
+    margin-left: 4px;
+    border-radius: 2px;
+    background: var(--ink);
+  }
+
+  .asking .clocks li {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    column-gap: 0.875rem;
+  }
+
+  .asking .city {
+    grid-area: 1 / 2;
+    font-weight: 650;
+    overflow-wrap: anywhere;
+  }
+
+  .asking time {
+    grid-area: 1 / 3;
+    font-size: clamp(1.375rem, 2.4cqi, 2rem);
+    line-height: 1;
+    letter-spacing: -0.03em;
+    white-space: nowrap;
+  }
+
+  .asking small {
+    font-size: 0.5em;
+    letter-spacing: 0;
+  }
+
+  /* --- Or let it choose --------------------------------------------------------------- */
+
+  /* Each bar has its mark on the card, so the two rows begin and part at the same places. */
+  .best {
+    --inset: 1.375rem;
+    --apart: clamp(0.5rem, 1cqi, 0.875rem);
+    display: grid;
+  }
+
+  /* They stand behind the card, and the night still looks over it. */
+  .best-bars {
+    --stands: clamp(7.5rem, 11cqi, 10rem);
+    --behind: 1.25rem;
+    display: flex;
+    gap: var(--apart);
+    margin-bottom: calc(-1 * var(--behind));
+    padding-inline: var(--inset);
+  }
+
+  .best-bars .level {
+    position: relative;
+    flex: 1;
+    align-items: end;
+    height: var(--stands);
+  }
+
+  .best-bars .level::before {
+    border-radius: 20px 20px 0 0;
+  }
+
+  /* Tall enough here for a number over the card, and still the lowest of the four. */
+  .best-bars [data-band='night'] {
+    --share: 38%;
+  }
+
+  /* The hour it is in that city: near the top of its bar, or in the middle of what the card
+   * leaves of a low one. Its box is as tall as the tallest bar, so a share of one is a share of
+   * the other. */
+  .best-bars b {
+    --size: 1.1875rem;
+    --up: max(var(--share) - 2 * var(--size), (var(--behind) + var(--share) - var(--size)) / 2);
+    position: absolute;
+    inset: 0;
+    display: grid;
+    align-items: end;
+    translate: 0 calc(-1 * var(--up));
+    color: var(--on-band-work);
+    font-family: inherit;
+    font-size: var(--size);
+    font-weight: 750;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+  }
+
+  .best-bars [data-band='off'] b {
+    color: var(--on-band-off);
+  }
+
+  .best-bars [data-band='night'] b {
+    --size: 0.9375rem;
+    color: var(--on-band-night);
+  }
+
+  .best-card {
+    z-index: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 0.875rem;
+    padding: 1.125rem var(--inset) 1.375rem;
+    border-radius: 24px;
+    background: var(--surface);
+    color: var(--ink);
+  }
+
+  .best.is-all .best-card {
+    background: var(--grain), var(--shared-hour);
+    color: var(--on-shared-hour);
+  }
+
+  /* In one line on any phone, or the tile would change its height while it looks. */
+  .best-count,
+  .best time {
+    font-family: var(--display);
+    font-size: min(4.6cqi, clamp(1.0625rem, 1.7cqi, 1.5rem));
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+  }
+
+  .best small {
+    font-size: 0.6em;
+  }
+
+  .meter {
+    grid-column: 1 / -1;
+    display: flex;
+    gap: var(--apart);
+  }
+
+  .meter i {
+    flex: 1;
+    height: 14px;
+    border: 1.5px solid var(--control);
+    border-radius: 7px;
+  }
+
+  .meter .is-ready {
+    border-color: var(--on-shared-hour);
+    background: var(--shared-hour);
+  }
+
+  .is-all .meter .is-ready {
+    background: var(--on-shared-hour);
+  }
+
+  /* --- How they fit --------------------------------------------------------------------- */
+
+  @container page (min-width: 42rem) {
+    .bento {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+    }
+
+    .look,
+    .pick {
+      grid-column: 1 / -1;
+    }
+
+    .type,
+    .choose {
+      grid-column: span 6;
+    }
+
+    /* One beside the other, and small enough for 10:44 AM next to 12:44 PM. */
+    .big-clocks .clocks {
+      grid-template-columns: repeat(3, auto);
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .big-clocks time {
+      font-size: 5.7cqi;
+    }
+
+    /* From one side of the page to the other, half light and half heavy. */
+    .ways-title h2 {
+      font-size: 9.2cqi;
+      white-space: nowrap;
+    }
+
+    .ways-title b {
+      display: inline;
+    }
+  }
+
+  /* Side by side, "Or type it" is the taller one: the drawing grows into the room it leaves. */
+  @container page (min-width: 42rem) and (max-width: 63.99rem) {
+    .best {
+      --inset: 1.5rem;
+    }
+
+    .best-card {
+      gap: 1.25rem;
+      padding-block: 1.5rem;
+    }
+
+    .best .meter i {
+      height: 1.5rem;
+      border-radius: 0.75rem;
+    }
+  }
+
+  @container page (min-width: 64rem) {
+    .pick {
+      grid-column: 1 / 8;
+      grid-row: 2 / 4;
+    }
+
+    .type,
+    .choose {
+      grid-column: 8 / -1;
+    }
+  }
+}

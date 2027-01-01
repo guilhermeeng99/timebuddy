@@ -22,10 +22,7 @@ export function Question({ title, children, confirm, onConfirm, onCancel }: Ques
   };
   // Marked as disabled, and not disabled: that would take the focus away from the button.
   return (
-    <fieldset
-      aria-labelledby={titleId}
-      className="rounded-3xl bg-canvas p-4 [&_button]:scroll-my-8"
-    >
+    <fieldset aria-labelledby={titleId} className="rounded-3xl bg-soft p-4 [&_button]:scroll-my-8">
       <h4 id={titleId} className="font-bold">
         {title}
       </h4>

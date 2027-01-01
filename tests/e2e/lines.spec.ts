@@ -27,7 +27,7 @@ import {
   undo,
   waitForDragging,
 } from './lines';
-import { expect, test } from './open-page';
+import { expect, expectNoSidewaysScroll, test } from './open-page';
 
 test.use({ locale: 'en-GB', timezoneId: 'America/Sao_Paulo' });
 
@@ -74,8 +74,8 @@ test.describe('dragging a line', () => {
 
   test('lands where it is let go, also when the screen is slow to follow', async ({ page }) => {
     await openApp(page, { cities: CITIES });
-    const { x, y } = await middleOf(row(page, 'Lisbon'));
     await carry(page, grip(page, 'Tokyo'), row(page, 'Mumbai'));
+    const { x, y } = await middleOf(row(page, 'Lisbon'));
     // With the clock stopped no frame comes between the last move and letting go.
     await page.clock.pauseAt('2026-12-30T13:21:00Z');
     await page.mouse.move(x, y);
@@ -96,52 +96,47 @@ test.describe('dragging a line', () => {
     await expectOrder(page, NAMES);
   });
 
-  test('shows the whole outline of a line over the first place', async ({ page, isMobile }) => {
-    test.skip(isMobile, 'there it is as wide as the day, and goes on beyond the screen');
+  test('shows the whole outline of a line over the first place', async ({ page }) => {
     await openApp(page, { cities: CITIES });
     await carry(page, grip(page, 'Mumbai'), row(page, 'São Paulo'));
     await expect(lifted(page)).toHaveClass(/is-leading/);
-    await expect(lifted(page)).toHaveCSS('scale', '1.015');
-    const [seen, card] = [await lifted(page).boundingBox(), page.locator('.board-scroll')];
-    expect(seen?.x).toBeGreaterThanOrEqual((await card.boundingBox())?.x ?? Number.NaN);
+    await expect(lifted(page)).toHaveCSS('scale', '1.012');
+    const [seen, width] = [await boxOf(lifted(page)), page.viewportSize()?.width ?? 0];
+    expect(seen.x).toBeGreaterThanOrEqual(3);
+    expect(seen.x + seen.width).toBeLessThanOrEqual(width - 3);
     await page.keyboard.press('Escape');
     await page.mouse.up();
   });
 
-  test('is never cut, however far it is pulled past the end', async ({ page }) => {
+  test('is never cut, however far it is pulled past an end', async ({ page }) => {
     await openApp(page, { cities: CITIES });
     await carry(page, grip(page, 'Mumbai'), row(page, 'Tokyo'));
     const { x, y } = await middleOf(lifted(page));
     await page.mouse.move(x, y + 300, { steps: 6 });
     await nextFrame(page);
-    const [seen, card] = [await boxOf(lifted(page)), await boxOf(page.locator('.board'))];
-    expect(seen.y + seen.height).toBeLessThanOrEqual(card.y + card.height);
+    // Both at once: at the edge of the window the page is going along.
+    const room = await lifted(page).evaluate((line) => {
+      const end = line.closest('.board')?.getBoundingClientRect().bottom ?? 0;
+      return end - line.getBoundingClientRect().bottom;
+    });
+    expect(room).toBeGreaterThanOrEqual(0);
+    await page.mouse.move(x, y - 700, { steps: 6 });
+    await nextFrame(page);
+    // At the other end is the ruler, and the line goes over it.
+    const isOnTop = await lifted(page).evaluate((line) => {
+      const { left, top, width } = line.getBoundingClientRect();
+      return line.contains(document.elementFromPoint(left + width / 2, top + 6));
+    });
+    expect(isOnTop).toBe(true);
     await page.keyboard.press('Escape');
     await page.mouse.up();
   });
 
-  test('makes the board no wider when it is home that is lifted', async ({ page, isMobile }) => {
-    test.skip(isMobile, 'there it scrolls sideways anyway');
+  test('makes the page no wider when it is home that is lifted', async ({ page }) => {
     await openApp(page, { cities: CITIES });
     await carry(page, grip(page, 'São Paulo'), row(page, 'Lisbon'));
-    await expect(lifted(page)).toHaveCSS('scale', '1.015');
-    const room = await page
-      .locator('.board-scroll')
-      .evaluate(({ scrollWidth, clientWidth }) => scrollWidth - clientWidth);
-    expect(room).toBe(0);
-    await page.keyboard.press('Escape');
-    await page.mouse.up();
-  });
-
-  test('keeps its name over the hours, also where they are scrolled', async ({ page }) => {
-    await page.setViewportSize({ width: 760, height: 1000 });
-    await openApp(page, { cities: CITIES });
-    const card = page.locator('.board-scroll');
-    await card.evaluate((node) => node.scrollTo({ left: 9999, behavior: 'instant' }));
-    await carry(page, grip(page, 'Tokyo'), row(page, 'Mumbai'));
-    await expect(lifted(page)).toHaveCSS('scale', '1.015');
-    const [label, edge] = [await boxOf(lifted(page).locator('.board-label')), await boxOf(card)];
-    expect(label.x).toBeLessThanOrEqual(edge.x + 0.5);
+    await expect(lifted(page)).toHaveCSS('scale', '1.012');
+    await expectNoSidewaysScroll(page);
     await page.keyboard.press('Escape');
     await page.mouse.up();
   });

@@ -12,7 +12,7 @@ export const focusLater = (id: string, isFollowed = true): void => {
     flushSync(() => undefined);
     const element = document.getElementById(id);
     element?.focus({ preventScroll: true });
-    // This one waits its turn: the board first brings a chosen hour well into sight.
+    // In the next frame: by then what the action brought has its place on the page.
     if (isFollowed) requestAnimationFrame(() => element?.scrollIntoView({ block: 'nearest' }));
   });
 };

@@ -1,12 +1,12 @@
 import { isStill, moveOnce } from './motion';
 
-/** What moves as it comes into sight: words rise, and drawings open dot by dot. */
+/** What moves as it comes into sight: tiles and words rise, and drawings open. */
 const ARRIVING = [
-  '.ways h2, .way, .picking',
-  '.size-title, .dial, .legend dl > div, .legend > p',
+  '.ways-title, .bento > .tile',
+  '.dial, .size-words h2, .size-words .lead, .legend > div, .size-words .note',
   '.care h2, .strip-row, .reasons > div',
-  '.pair h2, .bubble, .pair li',
-  '.closing h2, .closing .act, .closing .strip',
+  '.pair h2, .bubble, .crowd, .points li',
+  '.closing h2, .closing .act, .skyline',
 ].join();
 
 const APART_MS = 70;

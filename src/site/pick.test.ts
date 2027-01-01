@@ -3,7 +3,7 @@ import { formatClock } from '../time/format';
 import { zones } from '../time/zone-table';
 import { HOUR } from '../time/zones';
 import { buildBoard, place } from './live-board';
-import { dotAt, hourAround, newDigits, quarterAt, STEP } from './pick';
+import { bandAt, beadOf, hourAround, newDigits, quarterAt, STEP } from './pick';
 
 const winter = Date.UTC(2026, 11, 30, 15, 37);
 const boardOf = (utcInstant: number) =>
@@ -36,25 +36,36 @@ describe('quarterAt', () => {
   });
 });
 
-describe('dotAt', () => {
+describe('beadOf', () => {
   const { day, rows } = boardOf(winter);
   const [london, mumbai] = rows.map(({ hours }) => hours);
   if (!london || !mumbai) throw new Error('two rows were asked for');
 
-  it('finds the hour of the city itself', () => {
-    expect(dotAt(london, day, day.from + 9 * HOUR)).toBe(9);
-    expect(dotAt(london, day, day.from + 10 * HOUR - STEP)).toBe(9);
+  it('stands on the hour of the city itself', () => {
+    expect(beadOf(london, day, day.from + 9 * HOUR)).toEqual({ from: 9, hour: 9 });
+    expect(beadOf(london, day, day.from + 10 * HOUR - STEP)).toEqual({ from: 9, hour: 9 });
   });
 
   it('turns half an hour later in a half-hour zone', () => {
-    // 05:30 to 06:30 in Mumbai is the hour 5 and then the hour 6.
-    const first = dotAt(mumbai, day, day.from);
-    expect(dotAt(mumbai, day, day.from + 2 * STEP)).toBe(first + 1);
+    // 12:00 in London is 17:30 in Mumbai, in the middle of its hour.
+    expect(beadOf(mumbai, day, day.from + 12 * HOUR)).toEqual({ from: 11.5, hour: 17 });
+    expect(beadOf(mumbai, day, day.from + 12 * HOUR + 2 * STEP)).toEqual({ from: 12.5, hour: 18 });
   });
 
-  it('has none for an instant outside the day', () => {
-    expect(dotAt(london, day, day.until)).toBe(-1);
+  it('stays whole inside the day, also over an hour that the day cuts', () => {
+    expect(beadOf(mumbai, day, day.from)).toEqual({ from: 0, hour: 5 });
+    expect(beadOf(mumbai, day, day.until - STEP)).toEqual({ from: 23, hour: 5 });
   });
+
+  it('keeps to the last hour for an instant outside the day', () => {
+    expect(beadOf(london, day, day.until)).toEqual({ from: 23, hour: 23 });
+  });
+});
+
+it('tells what kind of hour it is there', () => {
+  const { day, rows } = boardOf(winter);
+  const [london, mumbai] = rows.map(({ hours }) => bandAt(hours, day.from + 12 * HOUR));
+  expect([london, mumbai]).toEqual(['work', 'edge']);
 });
 
 it('reads a dial with midnight at the top and noon at the foot', () => {

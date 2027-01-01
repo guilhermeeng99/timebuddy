@@ -1,62 +1,49 @@
 /* The lines of the board as things that can be moved: the one of home, what lifts them, and
  * how they make room for the one in the air. Where the hours go is in board.css. */
 @layer components {
+  /* The space between two cards is inside the line, so that where a line lands goes by heights
+   * alone. */
   .board-row {
     position: relative;
+    padding-block: 12px;
   }
 
-  .board-row-home {
-    --casing: var(--home);
-  }
-
-  /* Under the hands, which the lines themselves are over. */
-  .board-row-home::before {
+  .board-row::before {
     content: '';
     position: absolute;
-    /* The margins of the board, so the stripe goes from one side to the other. */
-    inset: 0 -16px;
+    inset: 4px 0;
     z-index: 0;
-    background: var(--home);
+    border-radius: 24px;
+    background: var(--casing);
   }
 
-  @media (min-width: 720px) {
-    .board-row-home::before {
-      inset: 0 -20px 0 0;
-    }
+  /* The card of the person's own city has a frame. */
+  .board-row-home::before {
+    box-shadow: inset 0 0 0 2.5px var(--brand);
+  }
 
-    .board-row .board-label {
-      padding-left: 14px;
+  @container board (min-width: 940px) {
+    .board-row {
+      padding-block: 4px;
     }
   }
 
-  /* What a line is lifted by. As tall as the label, and wide enough for a finger: the hit
-   * area runs over the edge of the page beside it. */
+  /* What a line is lifted by: its bar, with the dots that say so beside it. The name comes near,
+   * since half of the width is only for a finger. */
   .board-grip {
     position: relative;
     z-index: 1;
-    display: grid;
-    place-items: center;
+    display: flex;
+    align-items: center;
+    gap: 4px;
     flex-shrink: 0;
-    align-self: stretch;
-    width: 24px;
-    min-height: 44px;
-    margin-left: -6px;
-    border-radius: 10px;
+    width: 44px;
+    min-height: 48px;
+    margin-inline: -8px;
+    border-radius: 16px;
     color: var(--control);
     cursor: grab;
     touch-action: none;
-  }
-
-  .board-grip::before {
-    content: '';
-    position: absolute;
-    inset: 0 -6px 0 -12px;
-  }
-
-  .board-grip svg {
-    transition:
-      scale 0.35s var(--spring),
-      color 0.2s;
   }
 
   .board-grip:focus-visible {
@@ -67,8 +54,26 @@
     color: var(--ink);
   }
 
-  .board-grip:hover svg {
+  .board-grip > :first-child {
+    transition:
+      scale 0.35s var(--spring),
+      color 0.2s;
+  }
+
+  .board-grip .level {
+    transition: scale 0.4s var(--spring);
+  }
+
+  .board-grip:hover > :first-child {
     scale: 1.25;
+  }
+
+  .board-grip:hover .level {
+    scale: 1.1;
+  }
+
+  .board-grip:active .level {
+    scale: 0.92;
   }
 
   .home-mark {
@@ -76,15 +81,15 @@
     z-index: 1;
     display: inline-flex;
     align-items: center;
-    gap: 4px;
+    gap: 3px;
     min-height: 24px;
-    margin-top: 2px;
-    padding-inline: 8px 6px;
-    border-radius: 12px;
+    margin-top: 3px;
+    padding-inline: 9px 6px;
+    border-radius: 9px;
     background: var(--brand);
     color: var(--on-brand);
     font-size: 13px;
-    font-weight: 640;
+    font-weight: 700;
     line-height: 1;
     white-space: nowrap;
   }
@@ -93,7 +98,7 @@
   .home-mark::before {
     content: '';
     position: absolute;
-    inset: -8px;
+    inset: -7px -8px -9px;
   }
 
   .make-home {
@@ -104,7 +109,7 @@
     flex-shrink: 0;
     width: 32px;
     height: 32px;
-    border-radius: 50%;
+    border-radius: 11px;
     color: var(--ink-soft);
   }
 
@@ -112,8 +117,13 @@
   @media (hover: hover) and (min-width: 720px) {
     .make-home {
       display: grid;
+      width: 28px;
+      height: 28px;
+      margin-inline: -4px;
+      background: var(--ink);
+      color: var(--canvas);
       opacity: 0;
-      scale: 0.6;
+      scale: 0.5;
       transition:
         opacity 0.15s,
         scale 0.4s var(--spring),
@@ -141,47 +151,46 @@
     }
   }
 
-  /* While one line is in the air, the others make room for it. */
-  .is-sorting .board-row {
+  .board-add {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: calc(100% - 24px);
+    min-height: 56px;
+    margin: -8px 12px 0;
+    border: 2px dashed var(--control);
+    border-radius: 24px;
+    color: var(--ink);
+    font-size: 16px;
+    font-weight: 700;
+  }
+
+  .board-add:hover {
+    border-style: solid;
+    border-color: var(--ink);
+    background: var(--soft);
+  }
+
+  .board-add svg {
+    transition: rotate 0.5s var(--spring);
+  }
+
+  .board-add:hover svg {
+    rotate: 90deg;
+  }
+
+  .board-visitor {
+    position: relative;
     z-index: 2;
-    transition: translate 0.36s var(--glide);
-  }
-
-  .is-sorting,
-  .is-sorting * {
-    cursor: grabbing;
-  }
-
-  .is-sorting .board-row.is-lifted {
-    z-index: 5;
-    border-radius: 18px;
-    background: var(--casing);
-    box-shadow: 0 16px 36px color-mix(in srgb, var(--ink) 26%, transparent);
-    scale: 1.015;
-    transition:
-      scale 0.35s var(--spring),
-      box-shadow 0.25s,
-      background-color 0.25s;
-  }
-
-  /* In the air it has a background of its own, and the stripe would be wider than the card. */
-  .is-sorting .board-row-home.is-lifted::before {
-    right: 0;
-  }
-
-  /* On the first place it would become the person's city, and it already looks the part. */
-  .is-sorting .board-row.is-leading {
-    --casing: var(--lead);
-  }
-
-  /* Over the label too, which would cover an outline of the line itself. */
-  .is-sorting .board-row.is-leading::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: 5;
-    border: 2.5px solid var(--action);
-    border-radius: inherit;
-    pointer-events: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 52px;
+    margin-top: 6px;
+    padding-inline: 14px 4px;
+    /* The lines of the hours pass behind its words. */
+    background: var(--canvas);
   }
 }

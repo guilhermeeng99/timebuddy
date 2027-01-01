@@ -50,6 +50,8 @@ export default defineConfig({
   appType: 'mpa',
   plugins: [packedCities, landingPage, react({ compiler: true }), tailwindcss()],
   build: {
+    // Every browser that runs this knows modulepreload, and it weighs on the first load.
+    modulePreload: { polyfill: false },
     rolldownOptions: { input: ['index.html', 'app/index.html'] },
   },
   test: {

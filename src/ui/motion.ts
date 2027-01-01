@@ -1,6 +1,6 @@
 /**
  * Movement played on top of the page. It goes through the browser's own animations and not
- * through styles or React: nothing is left behind, the dots are not drawn again for it, and
+ * through styles or React: nothing is left behind, the bars are not drawn again for it, and
  * whoever asked their system for less motion gets none.
  */
 export const isStill = (): boolean => matchMedia('(prefers-reduced-motion: reduce)').matches;

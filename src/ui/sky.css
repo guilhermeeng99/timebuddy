@@ -1,0 +1,253 @@
+/* The top of the screen: the sky over the person's own city, with its clock and who can talk.
+ * Its colours follow the hour on the screen. */
+@layer components {
+  .page {
+    max-width: 1504px;
+    margin-inline: auto;
+    padding: 12px;
+  }
+
+  [data-sky] {
+    --sky: var(--sky-day);
+    --on-sky: var(--on-sky-day);
+  }
+
+  [data-sky='dusk'] {
+    --sky: var(--sky-dusk);
+    --on-sky: var(--on-sky-dusk);
+  }
+
+  [data-sky='night'] {
+    --sky: var(--sky-night);
+    --on-sky: var(--on-sky-night);
+  }
+
+  .sky {
+    position: relative;
+    /* Over the board, or the answers of the box would open under it. */
+    z-index: 20;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+    margin-bottom: 14px;
+    padding: 14px 16px 16px;
+    border-radius: 30px;
+    background: var(--grain), var(--sky);
+    color: var(--on-sky);
+    transition:
+      background-color 0.7s,
+      color 0.4s;
+  }
+
+  /* On the sky itself. What is white on it keeps the ring of everywhere else. */
+  .sky :focus-visible {
+    outline-color: var(--on-sky);
+  }
+
+  .sky .talk :focus-visible,
+  .sky .day-bar :focus-visible {
+    outline-color: var(--ink);
+  }
+
+  .sky .talk-all :focus-visible {
+    outline-color: var(--on-shared-hour);
+  }
+
+  /* Inside the white, or at night it would be dark on dark. */
+  .day-bar :focus-visible {
+    outline-offset: -3px;
+  }
+
+  .sky-bar {
+    position: relative;
+    z-index: 3;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 14px;
+  }
+
+  /* The same as icon.svg, which is for whoever cannot draw it. */
+  .sky-mark {
+    flex-shrink: 0;
+    width: 44px;
+    height: 44px;
+    border-radius: 28%;
+    background: var(--white);
+    fill: var(--on-brand);
+    stroke-linecap: round;
+  }
+
+  .sky-mark path {
+    stroke: var(--now);
+    stroke-width: 5;
+  }
+
+  .sky-tools {
+    display: flex;
+    gap: 8px;
+    margin-left: auto;
+  }
+
+  .ask {
+    position: relative;
+    order: 1;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .sky-hero {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  /* The clock is as large as its own column lets the widest time be. */
+  .sky-now {
+    container-type: inline-size;
+  }
+
+  /* The place of the way back is always there: choosing an hour moves nothing. */
+  .sky-day {
+    display: grid;
+    grid-template-columns: minmax(0, 256px) 44px;
+    gap: 8px;
+  }
+
+  .day-bar {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    height: 44px;
+    border-radius: 16px;
+    background: var(--surface);
+    color: var(--ink);
+  }
+
+  .sky-greeting {
+    margin-top: 14px;
+    font-size: 20px;
+    line-height: 1.15;
+  }
+
+  .sky-greeting span {
+    display: block;
+    overflow: hidden;
+    font-size: min(22px, 7.7cqi);
+    text-overflow: ellipsis;
+  }
+
+  /* One line for the words and one for the name, whatever they are: the greeting changes with
+   * the hour, and it must not push the board. */
+  .sky-greeting,
+  .sky-greeting span {
+    white-space: nowrap;
+  }
+
+  .sky-clock {
+    --size: min(calc(100cqi / 4.3), var(--largest, 120px));
+    display: flex;
+    align-items: baseline;
+    margin-top: 2px;
+    font-family: var(--font-display);
+    font-size: var(--size);
+    line-height: var(--size);
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+  }
+
+  .sky-clock small {
+    margin-left: 0.14em;
+    font-size: 0.27em;
+    line-height: 1;
+    letter-spacing: 0;
+  }
+
+  /* With the seconds, which go away when an hour is chosen: smaller, and in a line as tall. */
+  .sky-clock-long {
+    font-size: calc(var(--size) * 0.69);
+    letter-spacing: -0.045em;
+  }
+
+  @media (max-width: 359px) {
+    .sky-bar {
+      column-gap: 8px;
+    }
+
+    .sky-mark {
+      width: 36px;
+      height: 36px;
+    }
+
+    .sky-tools {
+      gap: 6px;
+    }
+  }
+
+  @media (min-width: 640px) {
+    .sky {
+      gap: 24px;
+      padding: 20px 24px 24px;
+      border-radius: 34px;
+    }
+
+    .sky-bar {
+      flex-wrap: nowrap;
+    }
+
+    .ask {
+      order: 0;
+      max-width: 560px;
+      margin-inline: auto;
+    }
+
+    .sky-tools {
+      margin-left: 0;
+    }
+
+    .sky-hero {
+      gap: 20px 24px;
+    }
+
+    .sky-day {
+      grid-template-columns: 256px 150px;
+      justify-items: start;
+    }
+
+    .day-bar {
+      width: 100%;
+    }
+
+    .sky-greeting {
+      overflow: hidden;
+      margin-top: 18px;
+      /* "Good afternoon, Bandar Seri Begawan" is the longest there is. */
+      font-size: min(25px, 4.85cqi);
+      text-overflow: ellipsis;
+    }
+
+    .sky-greeting span {
+      display: inline;
+      font-size: inherit;
+    }
+  }
+
+  /* Room for the clock and the card side by side. */
+  @media (min-width: 900px) {
+    .sky-hero:has(.talk) {
+      grid-template-columns: minmax(0, 1fr) 340px;
+      align-items: end;
+    }
+
+    .sky-clock {
+      --largest: 144px;
+    }
+  }
+
+  @media (min-width: 1160px) {
+    .sky-hero:has(.talk) {
+      grid-template-columns: minmax(0, 1fr) 372px;
+    }
+  }
+}

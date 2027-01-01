@@ -18,11 +18,13 @@ import { searchCities } from '../cities/search';
 import { text } from '../text/app';
 import { panelText } from '../text/panels';
 import { formatClock, formatDay, formatDifference, formatOffset } from '../time/format';
+import { skyAt } from '../time/sky';
 import { zones } from '../time/zone-table';
 import { DAY } from '../time/zones';
 import { rowId } from './CityLabel';
 import { Button } from './controls';
 import { Dialog } from './Dialog';
+import { Digits } from './Digits';
 import { inputLook } from './fields';
 import { focusIfLost, focusLater } from './focus-later';
 import {
@@ -71,7 +73,7 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex items-baseline justify-between gap-4 border-line border-b py-2.5 last:border-0">
       <dt className="text-ink-soft">{label}</dt>
-      <dd className="text-right font-semibold tabular-nums">{children}</dd>
+      <dd className="text-right font-bold even-figures">{children}</dd>
     </div>
   );
 }
@@ -85,14 +87,17 @@ function Facts({ city, home }: { city: SavedCity; home: SavedCity }) {
   const local = zones.localAt(city.zoneId, instant);
   const offset = zones.offsetAt(city.zoneId, instant);
   const difference = formatDifference(offset - zones.offsetAt(gridZone, instant));
-  const day = formatDay(local, locale, today, 'long');
+  const [time = '', half] = formatClock(local, clock).split(' ');
   return (
     <div>
-      <p className="-mt-3 mb-2 text-ink-soft">
-        {[savedPlace(city), panelText.city.now(formatClock(local, clock), day)]
-          .filter(Boolean)
-          .join(' · ')}
-      </p>
+      <div className="city-sky mb-2" data-sky={skyAt(local.hour)}>
+        <p className="truncate font-semibold">{savedPlace(city)}</p>
+        <p className="city-clock">
+          <Digits time={time} />
+          {half && <small>{half}</small>}
+        </p>
+        <p className="font-semibold">{formatDay(local, locale, today, 'long')}</p>
+      </div>
       <dl>
         {city.key !== home.key && zones.has(home.zoneId) && (
           <Fact label={panelText.city.difference(savedName(home))}>
@@ -220,7 +225,7 @@ function Nickname({ city }: { city: SavedCity }) {
   const id = useId();
   return (
     <div>
-      <label htmlFor={id} className="mb-1.5 block font-semibold">
+      <label htmlFor={id} className="mb-1.5 block font-bold">
         {panelText.city.nickname}
       </label>
       <input

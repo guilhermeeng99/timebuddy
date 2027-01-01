@@ -1,118 +1,195 @@
-/* Windows' high contrast throws away every background and shadow, and this page is
- * drawn with them. The same shapes come back in the person's own colours, as they do in
- * the app: filled where the dot was full, and an edge where there was only a surface. */
+/* Windows' high contrast throws away every background and shadow, and this page is drawn with
+ * them. The same shapes come back in the person's own colours, as they do in the app. */
 @media (forced-colors: active) {
-  .dot,
+  .grid,
+  .strips {
+    --bead: LinkText;
+    --on-bead: Canvas;
+  }
+
+  [data-hour='picked'] .grid {
+    --bead: Highlight;
+    --on-bead: HighlightText;
+  }
+
+  [data-hour='works'] .grid {
+    --bead: Mark;
+    --on-bead: MarkText;
+  }
+
+  /* The tiles are told from the page by their colour alone. */
+  .tile,
+  .bubble,
+  .asking .typed,
+  .best-card,
+  .legend > div,
+  .reasons > div,
+  .button,
+  .brand img,
+  .dial-kind {
+    border: 1px solid;
+  }
+
+  .bar,
+  .bead,
+  .lane,
+  .line,
   .shared,
-  .tick.hit,
-  .now,
-  .picked,
-  .flag,
-  .yellow,
+  .knob b,
+  .knob b::before,
+  .answer mark,
+  .meter i,
+  .level,
   .typed::after {
     forced-color-adjust: none;
   }
 
-  .dot.work,
-  .dot.off {
+  /* Full, or only an outline: with the heights, each of the four is still itself. */
+  .bar.work,
+  .bar.night {
+    --edge: CanvasText;
     background: CanvasText;
-  }
-
-  .dot.work {
     color: Canvas;
   }
 
-  .dot.edge {
-    border: 2px solid CanvasText;
+  .bar.edge,
+  .bar.off {
+    --edge: CanvasText;
     background: Canvas;
     color: CanvasText;
   }
 
-  .dot.night {
-    border-color: CanvasText;
+  .level,
+  .tile .level {
+    --edge: CanvasText;
+    --fill: Canvas;
+    color: CanvasText;
   }
 
-  /* The hour of now, or the one picked, open to show its number. On a phone it stays as small as the rest. */
-  @container (min-width: 38.01rem) {
-    .track > .dot.off:is(.marked, .open),
-    .track > .dot.night:is(.marked, .open) {
-      border-color: CanvasText;
-      background: Canvas;
-      color: CanvasText;
-    }
+  .tile .level[data-band='work'],
+  .tile .level[data-band='night'] {
+    --fill: CanvasText;
+    color: Canvas;
   }
 
-  /* The wave at the end of the page has no numbers. */
-  .closing .dot {
-    color: transparent;
+  .skyline .level::before {
+    border: 1px solid CanvasText;
+  }
+
+  .crowd .mine {
+    outline-color: CanvasText;
+  }
+
+  .bar {
+    border-block-width: 1px;
+  }
+
+  .bar.first {
+    border-left-width: 1px;
+  }
+
+  .bar.last {
+    border-right-width: 1px;
+  }
+
+  .bead {
+    box-shadow: 0 0 0 2.5px Canvas;
   }
 
   .shared,
-  .yellow {
+  .answer mark {
     background: Mark;
     color: MarkText;
   }
 
-  .tick.hit {
+  .shared .tick {
     color: MarkText;
   }
 
-  .now,
-  .board li:first-child .now::before {
+  .lane {
+    background: Mark;
+    opacity: 0.4;
+  }
+
+  .line {
     background: LinkText;
   }
 
-  .picked,
-  .flag {
-    background: Highlight;
-    color: HighlightText;
+  .line.string,
+  .strip .line,
+  .picking .line {
+    background: CanvasText;
   }
 
-  .works .flag {
-    background: Mark;
-    color: MarkText;
+  .knob b,
+  .knob b::before {
+    background: Highlight;
+    color: HighlightText;
+    box-shadow: 0 0 0 3px Canvas;
+  }
+
+  .knob b::before {
+    box-shadow: none;
+  }
+
+  [data-hour='now'] .knob b,
+  [data-hour='now'] .knob b::before {
+    background: LinkText;
+    color: Canvas;
   }
 
   .typed::after {
+    background: CanvasText;
+  }
+
+  .meter i {
+    border: 1px solid CanvasText;
+    background: Canvas;
+  }
+
+  .meter .is-ready {
     background: CanvasText;
   }
 
   /* The browser puts a plate behind each line of text, which cuts the letters that hang
    * from the line above when the two are this close. */
   h1,
-  h2 {
-    line-height: 1.2;
-  }
-
-  .button,
-  .board,
-  .bubble {
-    border: 1.5px solid;
+  h2,
+  h3 {
+    line-height: 1.25;
   }
 
   /* A drawing keeps the colours of the page, which the person's canvas may swallow. */
-  .dial .work,
-  .dial .off,
-  .dial .on-edge,
-  .dial-word {
-    fill: CanvasText;
-  }
-
-  .dial .on-work {
-    fill: Canvas;
-  }
-
-  .dial .edge {
+  .dial-bar path {
     fill: Canvas;
     stroke: CanvasText;
     stroke-width: 2;
   }
 
-  .dial .night {
-    stroke: CanvasText;
+  .dial-bar.work path,
+  .dial-bar.night path {
+    fill: CanvasText;
   }
 
-  .dial path {
+  .dial-bar text {
+    fill: CanvasText;
+  }
+
+  .dial-bar.work text,
+  .dial-bar.night text {
+    fill: Canvas;
+  }
+
+  .dial-bar.is-now path {
+    fill: LinkText;
     stroke: LinkText;
+  }
+
+  .dial-bar.is-now text {
+    fill: Canvas;
+  }
+
+  .best-bars .level b {
+    color: inherit;
   }
 }

@@ -1,4 +1,4 @@
-import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Calendar, ChevronLeft, ChevronRight } from 'lucide-react';
 import { type ChangeEvent, type FocusEvent, useEffect, useRef, useState } from 'react';
 import { text } from '../text/app';
 import { addDays, dateLimits, daysBetween, fromIsoDate, toIsoDate } from '../time/dates';
@@ -18,12 +18,12 @@ export function DayBar() {
   // Said to be disabled, and not made so: the browser would take the focus away.
   const isFirst = daysBetween(first, date) <= 0;
   const isLast = daysBetween(date, last) <= 0;
-  // Widths in px, as the column is: with a larger font, rem would take the room of the date.
+  // In px, as the bar is: with a larger font, rem would take the room of the date.
   return (
-    <fieldset className="flex h-11 min-w-0 items-center" aria-label={text.day.label}>
+    <fieldset className="day-bar" aria-label={text.day.label}>
       <IconButton
         label={text.day.previous}
-        className="press-left -ml-[12px] w-[44px]"
+        className="press-left h-[44px] w-[44px]"
         aria-disabled={isFirst}
         onClick={() => isFirst || show(addDays(date, -1))}
       >
@@ -32,7 +32,7 @@ export function DayBar() {
       <DatePicker date={date} first={first} last={last} onPick={show} />
       <IconButton
         label={text.day.next}
-        className="press-right w-[44px]"
+        className="press-right h-[44px] w-[44px]"
         aria-disabled={isLast}
         onClick={() => isLast || show(addDays(date, 1))}
       >
@@ -111,9 +111,9 @@ function DatePicker({ date, first, last, onPick }: DatePickerProps) {
   };
 
   return (
-    <div className="relative flex min-h-11 min-w-0 flex-1 items-center justify-center gap-[8px] rounded-full px-[8px] font-semibold text-[15px] has-focus-visible:outline-3 has-focus-visible:outline-action has-focus-visible:-outline-offset-3">
+    <div className="relative flex min-h-11 min-w-0 flex-1 items-center justify-center gap-[8px] rounded-xl px-[2px] font-bold text-[15px]">
       {date.year === today.year && (
-        <CalendarDays size={18} className="shrink-0 text-ink-soft" aria-hidden />
+        <Calendar size={18} className="shrink-0 text-ink-soft" aria-hidden />
       )}
       <span className="truncate" aria-live="polite">
         <span key={isoDate} className={`block truncate ${way}`}>
@@ -124,7 +124,7 @@ function DatePicker({ date, first, last, onPick }: DatePickerProps) {
         ref={input}
         type="date"
         aria-label={text.day.pick}
-        className={`absolute inset-0 size-full cursor-pointer rounded-full bg-surface px-3 outline-none ${isTyping ? '' : 'opacity-0'}`}
+        className={`absolute inset-0 size-full cursor-pointer rounded-xl bg-surface px-3 ${isTyping ? '' : 'opacity-0'}`}
         defaultValue={isoDate}
         min={toIsoDate(first)}
         max={toIsoDate(last)}

@@ -1,0 +1,53 @@
+/* What is around the board: the box with its answers, and the tiles. */
+@layer components {
+  .ask-frame {
+    transition:
+      box-shadow 0.25s,
+      scale 0.45s var(--spring);
+  }
+
+  .ask-frame:focus-within {
+    box-shadow: 0 0 0 3px var(--ink);
+    scale: 1.012;
+  }
+
+  .ask-frame > svg {
+    transition:
+      rotate 0.45s var(--spring),
+      scale 0.45s var(--spring);
+  }
+
+  .ask-frame:focus-within > svg {
+    rotate: -12deg;
+    scale: 1.15;
+  }
+
+  .ask-list {
+    transform-origin: top;
+    animation: unroll 0.34s var(--glide);
+  }
+
+  .ask-option {
+    animation: rise-little 0.36s calc(var(--i, 0) * 32ms) var(--spring) backwards;
+    transition: background-color 0.15s;
+  }
+
+  .ask-option:active {
+    scale: 0.98;
+  }
+
+  .tile {
+    border-radius: 24px;
+    background: var(--surface);
+  }
+
+  /* Times one under the other line up. */
+  .even-figures {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Over the page: the answers of the box, and a notice. */
+  .floating {
+    box-shadow: 0 18px 40px var(--shadow);
+  }
+}

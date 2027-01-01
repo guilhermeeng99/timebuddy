@@ -34,8 +34,10 @@ export function Leftovers() {
     focusLater(rowId(home.key));
   };
   return (
-    <div className="grid gap-3 rounded-3xl border border-line bg-surface p-5">
-      <p>{panelText.account.leftovers(leftovers.map((city) => savedName(city)))}</p>
+    <div className="tile flex flex-wrap items-center justify-between gap-x-6 gap-y-4 p-5">
+      <p className="font-semibold">
+        {panelText.account.leftovers(leftovers.map((city) => savedName(city)))}
+      </p>
       <div className="flex flex-wrap gap-2.5">
         <Button look="solid" onClick={add}>
           {panelText.account.addLeftovers}

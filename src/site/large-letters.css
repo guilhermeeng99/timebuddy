@@ -1,0 +1,198 @@
+/* A phone whose browser writes everything much larger. The page then sets most sizes by the
+ * width of the screen: the letters still grow, and no word is cut or written over another.
+ * A container counts in the letters of the page itself, so this hears the browser's setting and
+ * also whoever enlarges the page in another way. A media query would only hear the first. */
+@layer components {
+  @container page (max-width: 18rem) {
+    .tile {
+      --pad: 16px;
+    }
+
+    .pitch,
+    .closing,
+    .size,
+    .chat,
+    .asking,
+    .reasons,
+    .legend,
+    .bento > .tile,
+    .pair > .tile {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    h2,
+    .pair h2 {
+      font-size: 12.5cqi;
+    }
+
+    .strips {
+      min-width: 660px;
+      margin-inline: -48px;
+    }
+
+    .strip-row p {
+      padding-left: 48px;
+      font-size: 5.5cqi;
+    }
+
+    .reasons .fact {
+      font-size: 6.5cqi;
+    }
+
+    h1 .last {
+      margin-top: 0.1em;
+    }
+
+    h3,
+    .look h3,
+    .pick h3,
+    .reasons h3,
+    .legend dt {
+      font-size: 11cqi;
+    }
+
+    .brand {
+      font-size: 8cqi;
+    }
+
+    .button {
+      max-width: 100%;
+      font-size: 7.5cqi;
+    }
+
+    .button .icon {
+      display: none;
+    }
+
+    /* --- Cities and their clocks, one under the other --- */
+
+    .date {
+      font-size: 7.2cqi;
+      white-space: nowrap;
+    }
+
+    .who {
+      gap: 10px;
+    }
+
+    .words {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .picking .words {
+      row-gap: 8px;
+    }
+
+    .words strong,
+    .words span {
+      font-size: 7.5cqi;
+    }
+
+    .words time {
+      grid-area: auto;
+      margin-top: 4px;
+      font-size: 10.5cqi;
+      text-align: left;
+    }
+
+    .tick {
+      font-size: 5cqi;
+    }
+
+    .board .tick {
+      --half: 3.9;
+      --cover: 5.9;
+    }
+
+    .tick small {
+      font-size: 3.6cqi;
+    }
+
+    .tick.third {
+      visibility: hidden;
+    }
+
+    .knob {
+      --half: 40px;
+    }
+
+    .knob b {
+      padding-inline: 8px;
+      font-size: 15px;
+      line-height: 36px;
+    }
+
+    .big-clocks li {
+      --stands: 76px;
+      column-gap: 14px;
+    }
+
+    .big-clocks time {
+      font-size: 15cqi;
+    }
+
+    .big-clocks .city {
+      font-size: 7cqi;
+    }
+
+    .asking .clocks li {
+      grid-template-columns: auto minmax(0, 1fr);
+    }
+
+    .asking .city {
+      font-size: 7cqi;
+    }
+
+    .asking time {
+      grid-area: 2 / 2;
+      font-size: 9cqi;
+    }
+
+    .typed {
+      padding-inline: 14px;
+      font-size: 7cqi;
+    }
+
+    .best {
+      --inset: 16px;
+      --apart: 8px;
+    }
+
+    .best-bars {
+      --stands: 130px;
+      --behind: 20px;
+    }
+
+    .best-bars b {
+      --size: 19px;
+    }
+
+    .best-bars [data-band='night'] b {
+      --size: 15px;
+    }
+
+    .best-card {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .best-count,
+    .best time {
+      font-size: 7.5cqi;
+    }
+
+    .bubble {
+      padding: 14px;
+      font-size: 6cqi;
+    }
+
+    .legend > div,
+    .reasons > div {
+      padding: 16px;
+    }
+
+    .legend .level {
+      width: 38px;
+      height: 58px;
+    }
+  }
+}

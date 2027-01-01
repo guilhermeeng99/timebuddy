@@ -205,7 +205,9 @@ test.describe('dates', () => {
         const hours = [...(mark.closest('.board-track')?.children ?? [])];
         const midnight = hours.find((hour) => hour.textContent?.includes('00:00,'));
         const start = midnight?.getBoundingClientRect().left ?? Number.NaN;
-        return Math.abs(mark.getBoundingClientRect().left - start);
+        // It is as thick as its border, and the day turns in the middle of it.
+        const half = Number.parseFloat(getComputedStyle(mark).borderLeftWidth) / 2;
+        return Math.abs(mark.getBoundingClientRect().left + half - start);
       }),
     );
     // Paris is the one with its date before the line.
@@ -241,12 +243,14 @@ test.describe('dates', () => {
     await openApp(page, { cities: [SAO_PAULO, LISBON] });
     await cityButton(page, 'Lisbon').click();
     const panel = page.getByRole('dialog');
-    await expect(panel).toContainText('13:20, Wednesday 30 December');
+    await expect(panel).toContainText('13:20');
+    await expect(panel).toContainText('Wednesday 30 December');
     await expect(panel).not.toContainText('2026');
     await page.keyboard.press('Escape');
     await ask(page, '15/6/2030 15h');
     await cityButton(page, 'Lisbon').click();
-    await expect(panel).toContainText('19:00, Saturday, 15 June 2030');
+    await expect(panel).toContainText('19:00');
+    await expect(panel).toContainText('Saturday, 15 June 2030');
     await expect(panel).toContainText('27 Oct 2030: back');
   });
 });

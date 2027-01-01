@@ -5,17 +5,20 @@ import { expect, type Locator, type Page } from '@playwright/test';
 // 12:37 in São Paulo, 15:37 in Lisbon, 18:37 in Nairobi and 21:07 in Mumbai.
 export const NOW = new Date('2026-12-30T15:37:20Z');
 
-/** Where a piece of a row is drawn, in hours since the row's midnight. */
-export const hourOf = (page: Page, row: number, dot: string) =>
-  page
-    .locator('#board li')
-    .nth(row)
-    .locator(dot)
-    .evaluate((element) => {
-      const track = element.parentElement?.getBoundingClientRect();
-      const { left, width } = element.getBoundingClientRect();
-      return track ? ((left + width / 2 - track.left) / track.width) * 24 : Number.NaN;
-    });
+/** Where the middle of something is drawn, in hours since midnight at home. */
+const hourOf = (mark: Locator) =>
+  mark.evaluate((element) => {
+    const track = document.querySelector('#board li .track')?.getBoundingClientRect();
+    const { left, width } = element.getBoundingClientRect();
+    return track ? ((left + width / 2 - track.left) / track.width) * 24 : Number.NaN;
+  });
+
+/** Where the bead of a row is. */
+export const beadAt = (page: Page, row: number) =>
+  hourOf(page.locator('#board li').nth(row).locator('.bead'));
+
+/** Where the line of the present is. */
+export const nowAt = (page: Page) => hourOf(page.locator('#board .line.now'));
 
 export const clocksOf = (page: Page): Locator => page.locator('#board li time');
 export const NOW_CLOCKS = ['12:37', '15:37', '18:37', '21:07'];
@@ -27,7 +30,13 @@ export async function openAtNow(page: Page): Promise<void> {
   await page.clock.setFixedTime(NOW);
   await page.goto('./');
   await expect(clocksOf(page)).toHaveCount(4);
+  // A font that comes late moves what a test is about to point at.
+  await page.evaluate(() => document.fonts.ready.then(() => null));
 }
+
+/** The kind of hour of each level that a selector finds, in order. */
+export const bandsOf = (page: Page, levels: string) =>
+  page.locator(levels).evaluateAll((all) => all.map((level) => level.getAttribute('data-band')));
 
 export const IN_SAO_PAULO = { timezoneId: 'America/Sao_Paulo', locale: 'en-GB' };
 

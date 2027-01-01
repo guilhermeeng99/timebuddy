@@ -41,9 +41,7 @@ export function SharePanel() {
         </CopyButton>
       </Section>
       <Section title={panelText.share.text}>
-        <pre className="select-all whitespace-pre-wrap rounded-2xl bg-canvas p-4 font-sans text-[15px] tabular-nums">
-          {times}
-        </pre>
+        <pre className="bubble select-all whitespace-pre-wrap font-sans even-figures">{times}</pre>
         <CopyButton value={times}>{panelText.share.copyText}</CopyButton>
       </Section>
       <CalendarSection details={times} />

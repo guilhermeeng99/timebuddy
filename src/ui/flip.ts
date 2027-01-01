@@ -3,6 +3,8 @@ import { leave, play } from './motion';
 interface Seen {
   row: HTMLElement;
   top: number;
+  left: number;
+  width: number;
 }
 
 /** A line that can change places, by its city. The one of a visitor is not part of them. */
@@ -29,7 +31,12 @@ export function createFlip(board: HTMLElement) {
     seen = new Map(
       linesOf(board).map((row) => [
         keyOf(row),
-        { row, top: row.getBoundingClientRect().top - top },
+        {
+          row,
+          top: row.getBoundingClientRect().top - top,
+          left: row.offsetLeft,
+          width: row.offsetWidth,
+        },
       ]),
     );
     // Good for the change that follows, and wrong once the page has scrolled or grown.
@@ -87,10 +94,10 @@ const arrive = (row: HTMLElement) =>
     { opacity: 1, translate: '0 0', scale: 1 },
   ]);
 
-const fade = (board: HTMLElement, { row, top }: Seen) =>
+const fade = (board: HTMLElement, { row, top, left, width }: Seen) =>
   leave(
     row,
     board,
-    { style: { position: 'absolute', top: `${top}px`, left: '0', width: '100%' } },
+    { style: { position: 'absolute', top: `${top}px`, left: `${left}px`, width: `${width}px` } },
     { opacity: 0, scale: 0.94, translate: '32px 0' },
   );

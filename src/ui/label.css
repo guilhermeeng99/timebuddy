@@ -1,0 +1,201 @@
+/* What stands before the hours of a line: how good the hour is, the name, the place and the clock. */
+@layer components {
+  .board-label {
+    position: relative;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 52px;
+    /* The string passes behind the names, and never through one. It is not seen above them
+     * either, where there is room only for a stub of it, nor down their side at midnight. */
+    border-radius: 14px 14px 0 0;
+    background: var(--casing);
+    box-shadow:
+      0 -4px 0 var(--casing),
+      -2px 0 0 var(--casing),
+      2px 0 0 var(--casing);
+  }
+
+  /* Its zone is unknown, so nobody can say how it is there. */
+  .level-lost {
+    flex-shrink: 0;
+    width: 12px;
+    color: var(--ink-soft);
+    font-family: var(--font-display);
+    font-size: 20px;
+    text-align: center;
+  }
+
+  .board-name {
+    display: -webkit-box;
+    max-width: 100%;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow-wrap: anywhere;
+    font-family: var(--font-display);
+    font-size: 16px;
+    line-height: 1.15;
+    letter-spacing: -0.015em;
+    text-align: left;
+  }
+
+  /* Clear of the ruler at the top and of a notice at the foot. */
+  .board-name,
+  .board-grip,
+  .home-mark,
+  .make-home {
+    scroll-margin-block: 72px 88px;
+  }
+
+  .board-place {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    margin-top: 3px;
+    font-size: 13.5px;
+    line-height: 20px;
+    color: var(--ink-soft);
+  }
+
+  .board-difference {
+    flex-shrink: 0;
+    padding-inline: 7px;
+    border-radius: 10px;
+    background: var(--soft);
+    color: var(--ink);
+    font-size: 12.5px;
+    font-weight: 700;
+  }
+
+  /* It keeps the room of the widest time there is, or a long name would go from one row to
+   * two and back as the hour changes, and move the lines below. */
+  .board-clock {
+    min-width: 115px;
+    font-family: var(--font-display);
+    font-size: 25px;
+    line-height: 1;
+    letter-spacing: -0.03em;
+    white-space: nowrap;
+  }
+
+  .board-clock-long {
+    font-size: 19px;
+  }
+
+  /* AM and PM go under the time where there is no room beside it: with seconds, on a phone and
+   * beside the hours of a board that is not very wide. */
+  .board-clock small {
+    display: block;
+    margin-top: 2px;
+    font-size: 11px;
+    letter-spacing: 0;
+  }
+
+  /* The figures of the font have each its own width, and look best so. Only the seconds need
+   * them alike, or the whole time would tremble. */
+  .board-clock-long .digits,
+  .sky-clock-long .digits {
+    font-variant-numeric: tabular-nums;
+  }
+
+  @container board (411px < width < 940px) {
+    .board-clock:not(.board-clock-long) small {
+      display: inline;
+      margin: 0 0 0 4px;
+      font-size: 12px;
+    }
+  }
+
+  /* A name as long as "Johannesburg" stays in one piece in every width. */
+  @container board (max-width: 411px) {
+    .board-label {
+      min-height: 56px;
+    }
+
+    .board-clock {
+      min-width: 92px;
+      font-size: 24px;
+    }
+
+    .board-clock-long {
+      font-size: 16px;
+    }
+  }
+
+  @container board (max-width: 379px) {
+    .board-label {
+      gap: 8px;
+    }
+
+    .board-name {
+      font-size: 15px;
+    }
+  }
+
+  @container board (max-width: 345px) {
+    .board-label {
+      gap: 6px;
+    }
+
+    .board-grip {
+      margin-right: -6px;
+    }
+
+    .board-name {
+      font-size: 13.5px;
+      letter-spacing: -0.035em;
+      word-spacing: 0.1em;
+    }
+
+    .board-clock {
+      min-width: 84px;
+      font-size: 22px;
+    }
+
+    .board-clock-long {
+      font-size: 14.5px;
+    }
+  }
+
+  @container board (min-width: 940px) {
+    .board-label {
+      padding-right: 20px;
+      background: none;
+      box-shadow: none;
+    }
+  }
+
+  @container board (940px <= width < 1240px) {
+    .board-clock {
+      min-width: 96px;
+    }
+
+    .board-clock-long {
+      font-size: 16.5px;
+    }
+  }
+
+  @container board (min-width: 1240px) {
+    .board-name {
+      font-size: 17px;
+    }
+
+    .board-clock {
+      min-width: 123px;
+      font-size: 27px;
+    }
+
+    .board-clock-long {
+      font-size: 21px;
+    }
+
+    .board-clock:not(.board-clock-long) small {
+      display: inline;
+      margin: 0 0 0 4px;
+      font-size: 12px;
+    }
+  }
+}

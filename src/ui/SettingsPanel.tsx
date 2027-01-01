@@ -1,4 +1,3 @@
-import { House } from 'lucide-react';
 import { useEffect, useId } from 'react';
 import { savedName } from '../board/board';
 import type { Preferences } from '../preferences/preferences';
@@ -49,11 +48,11 @@ export function SettingsPanel() {
         options={panelText.settings.clocks}
         onChange={(clock) => change({ clock })}
       />
-      <label className="flex min-h-11 cursor-pointer items-center justify-between gap-4 font-semibold">
+      <label className="flex min-h-11 cursor-pointer items-center justify-between gap-4 font-bold">
         {panelText.settings.seconds}
         <input
           type="checkbox"
-          className="size-6 accent-action"
+          className="toggle"
           checked={current.showSeconds}
           onChange={(event) => change({ showSeconds: event.target.checked })}
         />
@@ -69,15 +68,12 @@ export function SettingsPanel() {
 function HomeField({ onChange }: { onChange: () => void }) {
   const { home } = useOwnBoard().board;
   return (
-    <div className="flex items-center justify-between gap-4">
-      <p className="min-w-0">
-        <span className="block font-semibold">{panelText.settings.home}</span>
+    <div className="flex items-center gap-3">
+      <p className="mr-auto min-w-0">
+        <span className="block font-bold">{panelText.settings.home}</span>
         <span className="block truncate text-ink-soft">{savedName(home)}</span>
       </p>
-      <Button onClick={onChange}>
-        <House size={18} aria-hidden />
-        {panelText.settings.changeHome}
-      </Button>
+      <Button onClick={onChange}>{panelText.settings.changeHome}</Button>
     </div>
   );
 }
@@ -104,7 +100,7 @@ function WorkingHoursFields({ value, onChange }: WorkingHoursProps) {
   };
   return (
     <fieldset aria-describedby={hintId}>
-      <legend className="mb-1.5 font-semibold">{panelText.settings.working}</legend>
+      <legend className="mb-1.5 font-bold">{panelText.settings.working}</legend>
       <div className="grid gap-2.5 min-[400px]:grid-cols-2">
         <HourField
           label={panelText.settings.from}

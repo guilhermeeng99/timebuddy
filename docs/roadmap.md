@@ -11,6 +11,10 @@
   day. The same day it became English only, lost the sentence at the top, and
   gained cities that are dragged into place, a mark on the person's own city, and movement
   in everything that is touched.
+* **1 January 2027.** A new look, the one in
+  [specs/design_system.md](specs/design_system.md): hours as bars that are taller the
+  better they are, a sky that follows the hour, and a button that goes to the best time to talk. The whole day fits on
+  a phone, without scrolling sideways.
 
 ## Ideas, not promises
 

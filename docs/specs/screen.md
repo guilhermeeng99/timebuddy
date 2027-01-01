@@ -21,34 +21,70 @@ Colours, sizes and contrast are in [design_system.md](design_system.md).
    English, "31 Dec" in London and "Dec 31" in Chicago. A browser in any other language
    gets plain English, "Dec 31".
 6. "Back to now", `Esc` on the handle, or typing "now" returns to the present. The button
-   sits beside the box, and is there only while an hour is chosen. **Choosing an hour never
+   sits beside the date, and is there only while an hour is chosen. **Choosing an hour never
    moves the board**, or it would slip from under the finger that is choosing.
 7. A notice about one moment ("01:30 happens twice in London on that day") goes away when
    the screen leaves that moment. Others, such as "Undo", stay their time.
-8. On a phone the hours are wider than the screen. It opens at the present and follows a
-   moment chosen out of sight. The present alone brings it back when the day turns, or
-   when somebody returns after an hour or more. Sooner than that, the hours are where they
-   were left.
+8. **All of the day is always in sight**, on a phone too. Nothing in the board scrolls
+   sideways, so there is no hour to go and look for.
+
+## The sky
+
+The top of the screen is the home city at the moment on the screen.
+
+1. It greets by the hour there: "Good morning, Dublin". With the zone of that city unknown it
+   says "The time in UTC".
+2. Its colour is the sky at that hour: night, day, or the hour around sunrise and sunset. It
+   goes by the clock (`skyAt` in `src/time/sky.ts`) and not by the real sun, which would need
+   to know where the city is.
+3. The clock is as large as its column lets the widest time be, so it never changes size with
+   the hour. Only the seconds make it smaller, in a line as tall.
+
+## Who can talk
+
+A card in the sky, as soon as there are two cities whose zones we know.
+
+1. It counts who is at work or one hour from it at the moment on the screen: "2 of 3 can
+   talk", and "Everyone can talk" on green. With two cities it is "Both can talk". A bar has
+   one piece for each, in the order of the board.
+2. **Its button proposes the best hour and goes there.** Best is where the most people can
+   talk, then where the fewest would be woken up, then where the most are at work and not an
+   hour from it, then the longest. Shorter than half an hour it is no time to meet, and each
+   of these questions counts only an answer that lasts that long without a break.
+   * "Best hour for everyone", "Best for 2 of 3", or "Kindest hour" when they are never at work
+     together: one of them is, and as few as possible are asleep.
+   * Today it looks at what is left of the day. It looks at tomorrow too when more can talk
+     then, and when nobody else can on either day but tomorrow wakes fewer people up. On any
+     other date it looks at that date.
+   * The half hour is counted over the whole time in which that many can talk, also when
+     who they are changes in the middle of it.
+   * It goes to the start of that stretch. When the stretch has already begun, that is now.
+3. When the moment on the screen is as good as the best one, the button is "Send this hour",
+   which opens Share.
+4. The card keeps its height whatever it says, so the board does not move.
 
 ## The board
 
 1. The ruler shows the hours of the home city. Each row shows its own city's hours
-   over the same stretch of time, so a city half an hour off has its dots half a step
+   over the same stretch of time, so a city half an hour off has its bars half a step
    to the side.
 2. A day has the hours it has: 23 on the day London springs forward.
-3. A dot's size says how good the hour is. Small dots show their number when they are
-   the current hour, under the mouse, or after a touch. A screen reader hears the
-   hour and the band of every one.
-4. A disc cut by the edge of the day does not show its number.
+3. The height of a bar says how good the hour is, and the small one beside the name says it for
+   the moment on the screen. A zone nobody knows gets a question mark and no
+   bar. A screen reader hears the hour and the band of every bar.
+   On a board narrower than 660 px the bars have no numbers, and the ruler only every third
+   one: the hour is read on the clock of each line.
+4. A bar cut by the edge of the day does not show its number.
 5. A thin line with the date marks midnight inside a row, exactly where the hour 00
    begins. Near the end of the day the date goes before the line, and the line stays.
-6. **Yellow on the ruler** marks where every city is at work or one hour from it. A
-   board with one city has no yellow: it would always agree with itself. A city whose zone
-   nobody knows is not counted, and its line asks to pick the city again. While the moment
-   is in the yellow, a screen reader hears "works for everyone" on the handle.
-7. The ruler and the dots follow the chosen format, like the clocks. In 12 hours the ruler
-   says AM or PM under every number, and a dot has only its number, from 1 to 12: there is
-   no room in it for letters large enough to read. Its row's clock and its size tell which
+6. **A green lane**, on the ruler and through the lines, marks where every city is at work
+   or one hour from it. A board with one city has none: it would always agree with itself. A city whose zone
+   nobody knows is not counted, and its line asks to pick the city again. On a phone, where
+   the bars have no room beside them, the lane is also a green line under the numbers of the
+   ruler. While the moment is in the green, a screen reader hears "works for everyone" on the handle.
+7. The ruler and the bars follow the chosen format, like the clocks. In 12 hours the ruler
+   says AM or PM under every number, and a bar has only its number, from 1 to 12: there is
+   no room in it for letters large enough to read. Its row's clock and its height tell which
    half of the day it is.
 8. A row says when its clock changes within 14 days of the date on the screen, and all
    through the day in which it changed.
@@ -63,20 +99,29 @@ Colours, sizes and contrast are in [design_system.md](design_system.md).
    It also says when the browser disagrees with a table older than 30 days.
 9. With the hour of the home city in UTC because nobody knows its zone, every sentence
    says UTC and never the name of that city.
+10. The ruler stays at the top of the window while the cities go by under it. The numbers
+    go away whole where its knob is, so none is read by half.
+11. The last line is "Add a city", which takes the focus to the box. With one city alone the
+    board offers up to eight to begin with, each with its bar and its time. They load with
+    the panels.
+12. Choosing an hour changes the height of nothing. Each clock keeps the room of the widest
+    time there is, so a long name does not go from one row to two. Where there is little room,
+    and where seconds are on, AM and PM go under the time, and no name of a city is broken
+    inside a word.
 
 ## Your city
 
 The first line is the city the person is in, and it has to be found at a glance.
 
-1. Its line has its own background, from one side of the board to the other, and a mark
-   that says "Your city". It is the only one without a country or a difference: the others
+1. Its card has a blue frame, and a mark that says "Your city". It is the only one without a country or a difference: the others
    are measured from it.
 2. **The mark opens "Which city is yours?"**: the cities on the board, the one of this
    device when no line has its time zone, and a search for any other. The search finds the
    lines by their nicknames too. One click chooses and closes. The settings have a row for
    it as well.
-3. With a mouse, a house appears on the line under the pointer and makes that city home in
-   one click. It is in the panel of the city for everybody else.
+3. With a mouse, and from 720 px of window, a house appears on the line under the pointer, or on
+   the one the keyboard is in, and makes that city home in one click. It is in the panel of the
+   city for everybody else.
 4. The line travels to the top, dots fly from the mark when it gets there, and a notice
    says "Lisbon is your city now", with Undo. The focus goes along with the line, and back
    to the old one with Undo. Undo gives the old home the lead again even when its line was
@@ -85,16 +130,17 @@ The first line is the city the person is in, and it has to be found at a glance.
 
 ## Order
 
-1. **Every line has a grip**, and dragging it moves the line, with a mouse, a pen or a
+1. **The small bar of a city is its grip**, with six dots beside it, and dragging it moves
+   the line, with a mouse, a pen or a
    finger. A mouse can also pull the line by its name. A finger or a pen can too, after
    resting on it for a third of a second: before that, sliding over a name scrolls the page.
    The mark of home and the house have their own click, so they lift nothing.
 2. The others make room as the line passes their middle. Over the first place the line gets
-   an outline and some lilac, because there it becomes the person's own city. One whose zone
+   an outline and some blue, because there it becomes the person's own city. One whose zone
    we do not know cannot, so it gets neither, goes back, and a notice says why.
 3. When the pointer goes to the top or the bottom of the window, the page goes along. One
    that lifts a line already there and stays scrolls nothing. Past the first or the last
-   place the line resists, and is never cut.
+   place the line resists, and is never cut: it goes over the ruler.
 4. `Esc`, or a call that arrives in the middle, puts it back where it was. So does a change
    that comes from another tab or from the account. A second finger on the screen neither
    leads the line nor drops it, and a press that ends beside the board is over.
@@ -110,14 +156,17 @@ The first line is the city the person is in, and it has to be found at a glance.
 | | How |
 | --- | --- |
 | Mouse | Click or drag anywhere over the hours |
-| Touch | Tap an hour, or drag the ruler. Sliding over the hours scrolls them |
+| Touch | Tap an hour, or slide sideways over the hours or the ruler. Up and down it scrolls the page |
 | Keyboard | On the handle: arrows 15 min, Page Up and Down 1 h, Home and End |
 | Typing | "3pm in Lisbon", below |
 
-Moving the moment must not draw the dots again. A browser test watches for it.
+The moment goes in steps of 15 minutes. A pointer on a board where an hour is narrower than
+20 px goes in steps of 30, which is what a finger can aim at.
 
-As the moment enters another hour, the dot of that hour gives a small jump in every line. When
-the hour starts to work for everyone, its number turns yellow and dots fly from it. While it
+Moving the moment must not draw the bars again. A browser test watches for it.
+
+A bead stands on the hour in every line, and gives a small jump as it enters another one. When
+the hour starts to work for everyone, the beads turn green and dots fly from the knob. While it
 goes on working, nothing else flies.
 
 ## The box
@@ -159,7 +208,7 @@ countries too: `15h`, `15h30`, `15:30`, `3pm`, `24h`, `3/4`, `+2h`. Code: `src/a
     the first and offers the second.
 11. "What time is it in Lisbon now" leaves the chosen moment.
 12. A city that was asked about and is not on the board gets a temporary line, with a
-    button to keep it. It does not count for the yellow. When it joins the board by
+    button to keep it. It does not count for the green. When it joins the board by
     another way, such as another tab, the temporary line goes away. On a shared board, a
     city that is only compared takes the focus and the screen to its line.
 13. `/` jumps to the box. Enter takes the first suggestion, and arrows walk the list.
@@ -185,8 +234,7 @@ countries too: `15h`, `15h30`, `15:30`, `3pm`, `24h`, `3/4`, `+2h`. Code: `src/a
 
 ## Working with everything
 
-* No mouse needed, no keyboard needed, and nothing but the hours scrolls sideways at
-  320 px.
+* No mouse needed, no keyboard needed, and nothing scrolls sideways at 320 px.
 * The focus never falls off the page: when a button goes away with the click, it moves on
   to the line or the handle that the click was about. When a shared board hides that line,
   it moves to the first one on the screen, and a notice says what happened. A button that
@@ -195,8 +243,8 @@ countries too: `15h`, `15h30`, `15:30`, `3pm`, `24h`, `3/4`, `+2h`. Code: `src/a
 * The X of a notice gives the focus to the handle when it was pressed on a keyboard. After
   a mouse or a finger it stays on the page and nothing scrolls: there the arrows and Page
   Down are for reading on, and not for choosing an hour.
-* With the browser's own font size at 200%, the date is whole and nothing but the hours
-  scrolls sideways on a 390 px screen.
+* With the browser's own font size at 200%, the date is whole and nothing scrolls
+  sideways on a 390 px screen.
 * Alt, Ctrl or Cmd with an arrow on the handle is left to the browser.
 * On a phone, a notice whose text does not fit beside its button gives the text the whole
   width, with the button and the X together in the row below.

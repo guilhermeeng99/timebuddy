@@ -1,8 +1,8 @@
+import type { HourBand } from '../time/band';
 import type { LocalHour, Span } from '../time/hours';
-import { MINUTE } from '../time/zones';
-import { drawnHours } from './track';
+import { HOUR, MINUTE } from '../time/zones';
 
-/** What an hour under the pointer means. The part that touches the page is board-screen.ts. */
+/** What an hour under the pointer means. The part that touches the page is marks.ts. */
 
 /** The step of the app's own ruler. */
 export const STEP = 15 * MINUTE;
@@ -13,12 +13,33 @@ export function quarterAt(share: number, { from, until }: Span): number {
   return Math.min(until - STEP, Math.max(from, from + quarters * STEP));
 }
 
-/** Which of the dots drawn for a row holds an instant, or -1 when it falls outside them. */
-export const dotAt = (hours: readonly LocalHour[], drawn: Span, utcInstant: number): number =>
-  drawnHours(hours, drawn).findIndex((hour) => holds(hour, utcInstant));
-
 export const holds = ({ from, until }: Span, utcInstant: number): boolean =>
   from <= utcInstant && utcInstant < until;
+
+/** The hour of a city that holds an instant. Outside the hours drawn, the nearest end. */
+function hourHolding(hours: readonly LocalHour[], utcInstant: number): LocalHour {
+  const found = hours.find((hour) => holds(hour, utcInstant)) ?? hours.at(-1);
+  if (!found) throw new RangeError('a row needs at least one hour');
+  return found;
+}
+
+export const bandAt = (hours: readonly LocalHour[], utcInstant: number): HourBand =>
+  hourHolding(hours, utcInstant).band;
+
+/**
+ * Where the bead of a row stands, in hours from the start of what is drawn, and the hour it
+ * shows. It is always one hour wide, so an hour cut by the edge of the day still has room
+ * for its number.
+ */
+export function beadOf(
+  hours: readonly LocalHour[],
+  drawn: Span,
+  utcInstant: number,
+): { from: number; hour: number } {
+  const { from, hour } = hourHolding(hours, utcInstant);
+  const start = Math.min(drawn.until - HOUR, Math.max(drawn.from, from));
+  return { from: (start - drawn.from) / HOUR, hour };
+}
 
 /** The hour of a dial with midnight at the top, for a point counted from its centre. */
 export function hourAround(right: number, down: number): number {

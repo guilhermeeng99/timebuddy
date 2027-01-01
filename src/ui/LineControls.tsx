@@ -3,6 +3,7 @@ import type { KeyboardEvent } from 'react';
 import type { SavedCity } from '../board/board';
 import { text } from '../text/app';
 import { LINES } from './flip';
+import { ZoneLevel } from './Level';
 import { isStill } from './motion';
 import { useServices } from './services';
 import { HOME_MARK, useArrange, useMakeHome } from './use-arrange';
@@ -15,8 +16,8 @@ interface LineProps {
 const STEPS: Record<string, number> = { ArrowUp: -1, ArrowDown: 1 };
 
 /**
- * What a line is lifted by. reorder.ts follows the drag, and the arrows do the same one
- * place at a time. A plain click opens the city, which has buttons for it too.
+ * How good the hour is in a city, and what its line is lifted by. reorder.ts follows the drag, and the
+ * arrows do the same one place at a time. A plain click opens the city, which has buttons for it too.
  */
 export function Grip({ city, name, place }: LineProps & { place: number }) {
   const { view } = useServices();
@@ -38,7 +39,8 @@ export function Grip({ city, name, place }: LineProps & { place: number }) {
       onKeyDown={step}
       onClick={() => view.setState({ panel: { kind: 'city', key: city.key } })}
     >
-      <GripVertical size={18} aria-hidden />
+      <GripVertical size={16} aria-hidden />
+      <ZoneLevel zoneId={city.zoneId} />
     </button>
   );
 }
@@ -65,7 +67,6 @@ export function HomeMark({ name }: { name: string }) {
       aria-label={text.board.changeHome(name)}
       onClick={() => view.setState({ panel: { kind: 'home' } })}
     >
-      <House size={13} strokeWidth={2.6} aria-hidden />
       {text.board.home}
       <ChevronDown size={13} strokeWidth={2.6} aria-hidden />
     </button>

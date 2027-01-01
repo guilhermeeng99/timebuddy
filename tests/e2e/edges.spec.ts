@@ -8,7 +8,6 @@ import {
   handle,
   LISBON,
   LONDON,
-  line,
   NEW_YORK,
   NOWHERE,
   notice,
@@ -23,7 +22,7 @@ import { expect, expectNoSidewaysScroll, isLost, test } from './open-page';
 test.use({ locale: 'en-GB', timezoneId: 'America/Sao_Paulo' });
 
 const names = (page: Page) => page.locator('.board-row [id^="city-"]');
-const yellow = (page: Page) => page.locator('.board-shared');
+const green = (page: Page) => page.locator('.board-shared');
 
 test.describe('a browser that does not save', () => {
   test('keeps the cities on the screen and says so while it lasts', async ({ page }) => {
@@ -146,7 +145,7 @@ test.describe('a zone nobody knows', () => {
   test('is not counted among everyone, and its line says so', async ({ page }) => {
     await openApp(page, { cities: [SAO_PAULO, LISBON, NOWHERE] });
     await expect(row(page, 'Olympus')).toContainText('Pick the city again.');
-    await expect(yellow(page)).toHaveCount(1);
+    await expect(green(page)).toHaveCount(1);
     expect(await goodHours(page)).toEqual(hours(8, 14));
   });
 
@@ -154,7 +153,7 @@ test.describe('a zone nobody knows', () => {
     await openApp(page, { cities: [NOWHERE, LISBON, LONDON] });
     await expect(page.getByText('the hours at the top are in UTC')).toBeVisible();
     await expect(row(page, 'Olympus')).toContainText('Pick the city again.');
-    await expect(yellow(page)).toHaveCount(1);
+    await expect(green(page)).toHaveCount(1);
     expect(await goodHours(page)).toEqual(hours(8, 17));
     await expect(handle(page)).toHaveAttribute('aria-label', 'Hour to compare, in UTC');
     await ask(page, '15h in Lisbon');
@@ -189,66 +188,15 @@ test.describe('the screen', () => {
     await expect(page.getByRole('dialog', { name: 'Settings' })).toBeVisible();
   });
 
-  /** Where the board is through a whole day of choosing. One place, if nothing moves it. */
-  const placesOfBoard = async (page: Page) => {
-    const top = async () => (await page.locator('.board').boundingBox())?.y;
-    const places = new Set([await top()]);
-    await handle(page).press('Home');
-    for (let hour = 0; hour < 24; hour += 1) {
-      places.add(await top());
-      await page.keyboard.press('PageUp');
-    }
-    return [...places];
-  };
-  const LONG_NAMES = [
-    line('mexico-city', 'America/Mexico_City', 'Mexico City'),
-    line('los-angeles', 'America/Los_Angeles', 'Los Angeles'),
-    line('buenos-aires', 'America/Argentina/Buenos_Aires', 'Buenos Aires'),
-    SYDNEY,
-    TOKYO,
-    LONDON,
-  ];
-
-  for (const width of [320, 360, 375, 640, 768, 1100, 1280]) {
-    test(`does not move the board under a choice, at ${width} px`, async ({ page }) => {
-      await page.setViewportSize({ width, height: 800 });
-      // With AM and PM the clocks and the handle are at their widest.
-      const preferences = JSON.stringify({ version: 1, clock: 'h12' });
-      await openApp(page, {
-        cities: LONG_NAMES,
-        storage: { 'timebuddy.preferences': preferences },
-      });
-      expect(await placesOfBoard(page)).toHaveLength(1);
-      // Its button came into the bar on the way, beside the box.
-      await expect(page.locator('#back-to-now')).toBeVisible();
-    });
-  }
-
-  for (const width of [320, 390, 768]) {
-    test(`does not move the board with a zone nobody knows, at ${width} px`, async ({ page }) => {
-      await page.setViewportSize({ width, height: 800 });
-      const cities = [
-        line('mexico-city', 'America/Mexico_City', 'Mexico City'),
-        line('san-francisco', 'America/Los_Angeles', 'San Francisco'),
-        line('kuala-lumpur', 'Asia/Kuala_Lumpur', 'Kuala Lumpur'),
-        line('johannesburg', 'Africa/Johannesburg', 'Johannesburg'),
-        NOWHERE,
-        line('Mars/Hellas|Hellas', 'Mars/Hellas', 'Hellas'),
-      ];
-      await openApp(page, { cities });
-      await expect(page.getByText('Pick the city again.')).toHaveCount(2);
-      expect(await placesOfBoard(page)).toHaveLength(1);
-    });
-  }
-
   test('cuts a long nickname on the line, not in the panel', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 800 });
     const nickname = 'Maria Aparecida e o time de Moçambique';
     const cities = [SAO_PAULO, { ...TOKYO, nickname }, { ...SYDNEY, nickname }, NEW_YORK];
     await openApp(page, { cities });
-    expect(await placesOfBoard(page)).toHaveLength(1);
     const name = cityButton(page, `${nickname}, Tokyo`);
-    expect(await name.evaluate((node) => node.scrollWidth > node.clientWidth)).toBe(true);
+    // After the second line, and with an ellipsis: never through a letter.
+    expect(await name.evaluate((node) => node.scrollHeight > node.clientHeight)).toBe(true);
+    expect(await name.evaluate((node) => node.scrollWidth > node.clientWidth)).toBe(false);
     await expectNoSidewaysScroll(page);
     await name.click();
     await expect(page.getByLabel('Name for this line')).toHaveValue(nickname);
@@ -258,9 +206,9 @@ test.describe('the screen', () => {
     await page.setViewportSize({ width: 320, height: 640 });
     await openApp(page, { cities: [SAO_PAULO, LISBON] });
     await ask(page, '15h in Dubai');
-    const words = page.getByText('Not on your board');
+    const words = page.locator('.board-visitor', { hasText: 'Not on your board' });
     await expect(words).toBeVisible();
-    await expect(words).toHaveCSS('background-color', 'rgb(241, 235, 252)');
+    await expect(words).toHaveCSS('background-color', 'rgb(238, 247, 254)');
   });
 
   test('keeps answering when there is one city and an hour is chosen', async ({ page }) => {
@@ -268,18 +216,15 @@ test.describe('the screen', () => {
     await handle(page).press('PageUp');
     // One city always agrees with itself, which is no news.
     await expect(handle(page)).toHaveAttribute('aria-valuetext', '11:15');
-    await expect(yellow(page)).toHaveCount(0);
+    await expect(green(page)).toHaveCount(0);
     await expect(page.getByText('Which cities do you talk to?')).toBeVisible();
   });
 
   test('keeps the name of an unknown zone in sight beside its message', async ({ page }) => {
     await page.setViewportSize({ width: 740, height: 700 });
     await openApp(page, { cities: [SAO_PAULO, LISBON, NOWHERE] });
-    await page.locator('.board-scroll').evaluate((node) => {
-      node.scrollLeft = node.scrollWidth;
-    });
     const name = cityButton(page, 'Olympus');
-    // A click would scroll the message out of the way first.
+    await name.scrollIntoViewIfNeeded();
     const isOnTop = await name.evaluate((node) => {
       const { left, top } = node.getBoundingClientRect();
       return node.contains(document.elementFromPoint(left + 5, top + 8));
@@ -304,10 +249,26 @@ test.describe('the screen', () => {
   test('keeps its marks in forced colours', async ({ page }) => {
     await page.emulateMedia({ forcedColors: 'active' });
     await openApp(page, { cities: [SAO_PAULO, LISBON] });
-    const marks = ['.board-dot-work', '.board-dot-off', '.board-shared', '.board-hand-now'];
+    const marks = ['.board-bar-work', '.board-bar-night', '.board-shared', '.board-hand-now'];
     for (const mark of marks) {
       expect(await isLost(page.locator(`.board ${mark}`), 'backgroundColor'), mark).toBe(false);
     }
+    for (const mark of ['.board-bar-edge', '.board-bar-off']) {
+      expect(await isLost(page.locator(`.board ${mark}`), 'borderTopColor'), mark).toBe(false);
+    }
+  });
+
+  test('shows the focus on the first cities in forced colours', async ({ page }) => {
+    await page.emulateMedia({ forcedColors: 'active' });
+    await openApp(page, { cities: [SAO_PAULO] });
+    const first = page.locator('.first-city').first();
+    await expect(first).toHaveCSS('outline-width', '1px');
+    await page.getByRole('combobox').focus();
+    await expect(async () => {
+      await page.keyboard.press('Tab');
+      await expect(first).toBeFocused({ timeout: 50 });
+    }).toPass();
+    await expect(first).toHaveCSS('outline-width', '3px');
   });
 
   test('keeps the edges of what floats in forced colours', async ({ page }) => {

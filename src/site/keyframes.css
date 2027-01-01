@@ -1,0 +1,91 @@
+/* The steps of each movement of motion.css, which says who takes them and when. */
+@layer components {
+  @keyframes grow {
+    from {
+      scale: 1 0.16;
+    }
+  }
+
+  @keyframes open {
+    from {
+      scale: 0;
+    }
+  }
+
+  /* From outside the middle of the dial, where its words are. */
+  @keyframes unfold {
+    from {
+      opacity: 0;
+      scale: 0.72;
+    }
+  }
+
+  @keyframes highlight {
+    from {
+      background: linear-gradient(var(--shared-hour), var(--shared-hour)) 0 0 / 0 100% no-repeat;
+    }
+
+    to {
+      background: linear-gradient(var(--shared-hour), var(--shared-hour)) 0 0 / 100% 100% no-repeat;
+    }
+  }
+
+  @keyframes appear {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes rise {
+    from {
+      translate: 0 34px;
+      scale: 0.96;
+    }
+  }
+
+  /* From closer than a pop of the app: past its end it would touch the edge of a phone. */
+  @keyframes say {
+    from {
+      opacity: 0;
+      scale: 0.76;
+    }
+  }
+
+  @keyframes become-now {
+    from {
+      fill: var(--own);
+    }
+  }
+
+  @keyframes half-step {
+    from {
+      translate: 50% -50%;
+    }
+  }
+
+  @keyframes cheer {
+    30% {
+      scale: 1.05;
+      rotate: -1.2deg;
+    }
+  }
+
+  @keyframes caret {
+    50% {
+      opacity: 0;
+    }
+  }
+
+  @keyframes beat {
+    0% {
+      opacity: 0.5;
+      scale: 1;
+    }
+
+    45%,
+    100% {
+      opacity: 0;
+      scale: 1.5 1.9;
+    }
+  }
+}

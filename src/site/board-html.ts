@@ -1,4 +1,5 @@
 import { siteText as text } from '../text/site';
+import { DEFAULT_WORKING_HOURS, hourBand } from '../time/band';
 import { daysBetween } from '../time/dates';
 import {
   type ClockFormat,
@@ -8,9 +9,10 @@ import {
   formatHour,
   halfOfDay,
 } from '../time/format';
-import type { LocalHour, Span } from '../time/hours';
-import { HOUR, MINUTE, type Zones } from '../time/zones';
-import { each, escapeHtml, short } from './html';
+import type { Span } from '../time/hours';
+import { MINUTE, type Zones } from '../time/zones';
+import { levelHtml } from './art';
+import { each, escapeHtml } from './html';
 import {
   type BoardPlace,
   type BoardRow,
@@ -18,15 +20,25 @@ import {
   longestSpan,
   workSpans,
 } from './live-board';
-import { STEP } from './pick';
-import { dotsHtml, flagHtml, hoursInto, lineHtml, stretchHtml, trackHtml } from './track';
+import { bandAt, STEP } from './pick';
+import {
+  barsHtml,
+  beadHtml,
+  gridHtml,
+  knobHtml,
+  lineHtml,
+  placeOf,
+  rowsHtml,
+  stretchHtml,
+  trackHtml,
+} from './track';
 
 export interface BoardLook {
   zones: Zones;
   clock: ClockFormat;
   /**
    * The present, or null for the example written at build time. The example shows no
-   * clock and no red hand: a page that cannot know the hour does not pretend to.
+   * clock and no hand: a page that cannot know the hour does not pretend to.
    */
   now: number | null;
   /** The hour somebody picked on the live board. Its clocks show it instead of the present. */
@@ -35,27 +47,36 @@ export interface BoardLook {
 
 /** The board of the first screen, as the app draws it. */
 export function boardHtml(board: LiveBoard, look: BoardLook): string {
-  const { now } = look;
   const isVisitor = board.rows[0]?.code === null;
   const liveNote = isVisitor ? text.board.liveNote : text.board.liveNoteElsewhere;
-  // The stretch and the comma after it move to the next line together.
-  const answer = answerHtml(board, look).replace(
-    /<mark>.*<\/mark>,?/,
-    '<span class="piece">$&</span>',
-  );
-  return `<p class="answer">${answer}</p>
-<div class="grid-lines">
-${rulerHtml(board, look)}
-<ul role="list">${each(board.rows, (row) => rowHtml(row, board, look))}</ul>
-</div>
-<p class="note">${now === null ? text.board.exampleNote : liveNote}</p>`;
+  return `<p class="answer">${answerHtml(board, look)}</p>
+${hoursHtml(board, look)}
+<p class="note">${look.now === null ? text.board.exampleNote : liveNote}</p>`;
 }
 
-/** The three clocks beside "Just look". */
+/** The ruler and one row for each city, with what crosses them all. */
+function hoursHtml(board: LiveBoard, look: BoardLook): string {
+  const { rows, day, meeting } = board;
+  const { now } = look;
+  const lanes = each(meeting.spans, (span) => stretchHtml('lane', span, day));
+  // The dark one waits on the present, unseen, so it sets out from there.
+  const lines = now === null ? '' : lineHtml('now', now, day) + lineHtml('string', now, day);
+  const cities = each(rows, (row) => rowHtml(row, board, look));
+  return gridHtml(
+    day,
+    look.clock,
+    `${rulerHtml(board, look)}
+${rowsHtml(lanes + lines, cities)}`,
+  );
+}
+
+/** Cities with their level and a clock: in "Just look" and under the question that is typed. */
 export function clocksHtml(rows: readonly BoardPlace[], look: BoardLook, utcInstant: number) {
   return each(rows, (row) => {
+    const { hour } = look.zones.localAt(row.zoneId, utcInstant);
+    const level = levelHtml(hourBand(hour, DEFAULT_WORKING_HOURS));
     const time = timeHtml(row.zoneId, utcInstant, look);
-    return `<li>${time}<span>${escapeHtml(nameOf(row))}</span></li>`;
+    return `<li>${level}${time}<span class="city">${escapeHtml(nameOf(row))}</span></li>`;
   });
 }
 
@@ -64,62 +85,58 @@ function answerHtml({ rows, day, meeting }: LiveBoard, look: BoardLook): string 
   if (!home) return '';
   const whose = whoseTime(home);
   const mark = (span: Span) => `<mark>${spanText(span, home.zoneId, look)}</mark>`;
-  const shared = longestSpan(meeting);
-  if (shared) return text.board.shared(mark(shared), whose);
-  return meeting.best
-    ? text.board.best(mark(meeting.best), whose, meeting.best.count, rows.length)
-    : text.board.best(mark(day), whose, 0, rows.length);
+  const { shared, best } = text.board;
+  const span = longestSpan(meeting);
+  const [lead, rest] = span
+    ? [shared.lead, shared.rest(mark(span), whose)]
+    : [
+        best.lead,
+        best.rest(mark(meeting.best ?? day), whose, meeting.best?.count ?? 0, rows.length),
+      ];
+  // The stretch moves to the next line whole.
+  return `<b>${lead}</b> ${rest.replace(/<mark>.*<\/mark>/, '<span class="piece">$&</span>')}`;
 }
 
-function rulerHtml({ rows, day, meeting }: LiveBoard, look: BoardLook): string {
+function rulerHtml(board: LiveBoard, look: BoardLook): string {
+  const { rows, day, meeting } = board;
   const [home] = rows;
   if (!home) return '';
-  const date =
-    look.now === null ? '' : formatDate(look.zones.localAt(home.zoneId, look.now), 'en', 'long');
-  const ticks = each(home.hours, (hour) => tickHtml(hour, meeting.spans, day, look.clock));
-  const yellow = each(meeting.spans, (span) => stretchHtml('shared', span, day));
-  const flag = look.now === null ? '' : flagHtml(look.now, '', day, look.clock);
-  const range = look.now === null ? '' : rangeHtml(day);
-  return `<div class="row ruler"><p class="date">${date}</p><div class="hours">${trackHtml(day, yellow + ticks + flag)}${range}</div></div>`;
+  const { now, zones } = look;
+  const date = now === null ? '' : formatDate(zones.localAt(home.zoneId, now), 'en', 'long');
+  const numbers = `<span class="ticks">${ticksHtml(home, day, look.clock)}</span>`;
+  // Each carries its own copy of the numbers, so one half covered in green stays readable.
+  const shared = each(meeting.spans, (span) => stretchHtml('shared', span, day, numbers));
+  const knob = now === null ? '' : knobHtml(now, text.board.now, day);
+  const range = now === null ? '' : rangeHtml(day);
+  return `<div class="row ruler"><p class="date">${date}</p><div class="hours">${trackHtml(numbers + shared + knob)}${range}</div></div>`;
 }
 
 /**
  * Picks an hour with the keyboard, or with the gestures of a screen reader. Nobody sees it:
- * the flag on the ruler shows what it says, and a mouse or a finger goes to the dots.
+ * the knob on the ruler shows what it says, and a mouse or a finger goes to the bars.
  */
 const rangeHtml = ({ from, until }: Span): string =>
   `<input type="range" class="range" aria-label="${text.ways.pick.title}" min="0" max="${(until - from - STEP) / MINUTE}" step="${STEP / MINUTE}" />`;
 
-/**
- * On a phone there is room for one number in six, plus the one where the yellow
- * begins. A number that would touch that one gives way to it, and with a very large font
- * so does the next one.
- */
-function tickHtml(hour: LocalHour, shared: readonly Span[], day: Span, clock: ClockFormat): string {
-  const middle = (hour.from + hour.until) / 2;
-  const isShared = shared.some(({ from, until }) => hour.from >= from && hour.until <= until);
-  const opens = shared.some(({ from }) => hour.from <= from && from < hour.until);
-  const nearest = Math.min(...shared.map(({ from }) => Math.abs(hour.from - from)));
-  const crowded = !opens && nearest < 2 * HOUR;
-  // Three places from it, and the yellow may begin late in its hour.
-  const close = !opens && nearest < 4 * HOUR;
-  const always = opens || (hour.hour % 6 === 0 && !crowded);
-  const name = `tick${isShared ? ' hit' : ''}${always ? ' always' : ''}${always && close ? ' close' : ''}`;
-  const at = short(hoursInto(day, middle));
-  const half = clock === 'h12' ? `<small>${halfOfDay(hour.hour)}</small>` : '';
-  return `<span class="${name}" style="--at:${at}">${formatHour(hour.hour, clock)}${half}</span>`;
-}
+/** On a phone there is room for one number in three, and for one in six in very large letters. */
+const ticksHtml = ({ hours }: BoardRow, day: Span, clock: ClockFormat): string =>
+  each(hours, (hour) => {
+    const rank = hour.hour % 3 ? ' minor' : hour.hour % 6 ? ' third' : '';
+    const half = clock === 'h12' ? `<small>${halfOfDay(hour.hour)}</small>` : '';
+    return `<span class="tick${rank}" style="${placeOf(hour, day)}">${formatHour(hour.hour, clock)}${half}</span>`;
+  });
 
-function rowHtml(row: BoardRow, { rows, day, meeting }: LiveBoard, look: BoardLook): string {
+/** One city: who it is, and its bars. */
+function rowHtml(row: BoardRow, board: LiveBoard, look: BoardLook): string {
+  const { rows, day, meeting } = board;
   const [home = row] = rows;
-  const { now } = look;
-  const lanes = each(meeting.spans, (span) => stretchHtml('lane', span, day));
-  // The dark one waits on the present, unseen, so it sets out from there.
-  const hands = now === null ? '' : lineHtml('now', now, day) + lineHtml('picked', now, day);
-  const dots = dotsHtml(row.hours, day, look.clock, now);
+  const shown = look.picked ?? look.now;
+  const bead = shown === null ? '' : beadHtml(row.hours, day, shown, look.clock);
+  // The example is at an hour that works, which is what its sentence talks about.
+  const band = bandAt(row.hours, shown ?? longestSpan(meeting)?.from ?? day.from);
   const spans = workSpans(row, day).map((span) => spanText(span, home.zoneId, look));
-  return `<li class="row"><div class="who">${whoHtml(row, home, day, look)}</div>
-${trackHtml(day, lanes + hands + dots)}
+  return `<li class="row"><div class="who">${levelHtml(band)}<div class="words">${whoHtml(row, home, day, look)}</div></div>
+${trackHtml(barsHtml(row.hours, day, look.clock) + bead)}
 <span class="sr-only">${text.board.works(spans, whoseTime(home))}</span></li>`;
 }
 

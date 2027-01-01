@@ -21,7 +21,7 @@ export function formatClock(
 }
 
 /**
- * The number of an hour on the ruler and in the dots, always in the format of the clocks
+ * The number of an hour on the ruler and in the bars, always in the format of the clocks
  * beside them. On 12 hours it needs `halfOfDay` somewhere near.
  *
  * ```ts

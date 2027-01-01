@@ -61,7 +61,7 @@ export function Dialog({ title, onClose, children }: DialogProps) {
       <div className="grid grid-cols-1 gap-5 px-5 pb-5 sm:px-6 sm:pb-6">
         {/* Stays in sight, so a long panel on a phone always shows the way out. */}
         <div className="sticky top-0 z-10 -mx-5 -mb-2 flex items-start justify-between gap-3 bg-surface px-5 pt-5 pb-2 sm:-mx-6 sm:px-6 sm:pt-6">
-          <h2 id={titleId} className="pt-1.5 font-bold text-2xl leading-tight tracking-tight">
+          <h2 id={titleId} className="pt-1.5 font-display text-[23px] leading-tight">
             {title}
           </h2>
           <IconButton label={text.close} className="-mt-1 -mr-2" onClick={onClose}>

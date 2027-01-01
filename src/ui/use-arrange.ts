@@ -15,6 +15,7 @@ import { text } from '../text/app';
 import { burst } from './burst';
 import { rowId } from './CityLabel';
 import { focusLater } from './focus-later';
+import { afresh } from './heard';
 import { useServices } from './services';
 
 /** The mark on the line of the person's own city. */
@@ -78,12 +79,11 @@ export function useArrange(): (key: string, place: number) => boolean {
   };
 }
 
-/** "Tokyo: line 4 of 5." The same words twice in a row would not be read again. */
+/** "Tokyo: line 4 of 5." */
 function tellPlace(board: Board, key: string, last: string): string {
   const lines = allCities(board);
   const at = lines.findIndex((city) => city.key === key);
-  const said = text.board.moved(nameOf(lines[at] ?? board.home), at + 1, lines.length);
-  return said === last ? `${said}\u00a0` : said;
+  return afresh(text.board.moved(nameOf(lines[at] ?? board.home), at + 1, lines.length), last);
 }
 
 /** Makes a city the person's own, whether or not it is on the board yet, and goes to it. */

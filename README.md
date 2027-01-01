@@ -6,8 +6,9 @@ city you care about, and find an hour that works for all of them.
 **<https://guilhermeeng99.github.io/timebuddy/>**
 
 - Type "3pm in Lisbon" and see that moment in every city.
-- Hours are dots that swell inside working hours, and yellow marks the ones that work
-  for everyone.
+- The day of every city is a row of bars. The taller an hour, the better it is to call, and
+  green marks the ones that work for everyone.
+- One button goes to the best hour of the day for all of them.
 - Your own city leads the board, and the others go wherever you drag them.
 - Time zone rules come from the IANA files and are checked every day.
 - No account needed. With one, your cities follow you to other devices.

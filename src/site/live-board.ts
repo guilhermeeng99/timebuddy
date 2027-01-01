@@ -1,12 +1,6 @@
 import { DEFAULT_WORKING_HOURS } from '../time/band';
-import {
-  dayOf,
-  type LocalHour,
-  localHours,
-  type Meeting,
-  type Span,
-  sharedHours,
-} from '../time/hours';
+import { dayOf, type LocalHour, localHours, type Span } from '../time/hours';
+import { type Meeting, sharedHours } from '../time/meeting';
 import { HOUR, type Zones } from '../time/zones';
 import { COMPANY, COMPANY_SETS, SITE_CITIES, type SiteCityCode } from './cities';
 

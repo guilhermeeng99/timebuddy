@@ -1,39 +1,132 @@
-/* What opens over the board: the answers of the box and the panels. */
+/* What comes after the first load: what opens over the board, and the cities a first visit
+ * is offered under it. */
 @layer components {
-  .ask-frame {
-    transition:
-      box-shadow 0.25s,
-      scale 0.45s var(--spring);
+  /* The sky over one city, in its panel. */
+  .city-sky {
+    padding: 18px 20px;
+    border-radius: 24px;
+    background: var(--grain), var(--sky);
+    color: var(--on-sky);
+    transition: background-color 0.7s;
   }
 
-  .ask-frame:focus-within {
-    box-shadow: 0 0 0 5px color-mix(in srgb, var(--action) 30%, transparent);
-    scale: 1.012;
+  .city-clock {
+    font-family: var(--font-display);
+    font-size: 54px;
+    line-height: 1.12;
+    letter-spacing: -0.035em;
+    white-space: nowrap;
   }
 
-  .ask-frame > svg {
-    transition:
-      rotate 0.45s var(--spring),
-      scale 0.45s var(--spring);
+  .city-clock small {
+    margin-left: 6px;
+    font-size: 18px;
+    letter-spacing: 0;
   }
 
-  .ask-frame:focus-within > svg {
-    rotate: -12deg;
+  /* What a first visit offers, in the place of a board. */
+  .first-city {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 80px;
+    padding: 12px 16px;
+    border-radius: 24px;
+    background: var(--surface);
+    text-align: left;
+  }
+
+  /* In one line and in px, or an hour with one figure more would make its tile taller. */
+  .first-city-clock {
+    display: block;
+    margin-top: 4px;
+    color: var(--ink-soft);
+    font-size: 14px;
+    line-height: 20px;
+    white-space: nowrap;
+  }
+
+  @media (max-width: 359px) {
+    .first-city {
+      gap: 8px;
+      padding-inline: 10px;
+    }
+  }
+
+  .first-city .level {
+    transition: scale 0.5s var(--spring);
+  }
+
+  .first-city:hover .level {
     scale: 1.15;
   }
 
-  .ask-list {
-    transform-origin: top;
-    animation: unroll 0.34s var(--glide);
+  /* A city that could be the person's own. */
+  .home-offer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 12px;
+    width: 100%;
+    min-height: 56px;
+    padding: 6px 8px 6px 14px;
+    border-radius: 18px;
+    text-align: left;
   }
 
-  .ask-option {
-    animation: rise-little 0.36s calc(var(--i, 0) * 32ms) var(--spring) backwards;
-    transition: background-color 0.15s;
+  .home-offer-name {
+    flex: 1 1 6em;
+    min-width: 0;
   }
 
-  .ask-option:active {
-    scale: 0.98;
+  /* The times as they are going to be read: a message in a chat. */
+  .bubble {
+    position: relative;
+    padding: 16px 18px;
+    border-radius: 24px 24px 24px 6px;
+    background: var(--brand);
+    color: var(--on-brand);
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  .toggle {
+    position: relative;
+    flex-shrink: 0;
+    width: 54px;
+    height: 32px;
+    border: 2px solid var(--control);
+    border-radius: 12px;
+    background: var(--surface);
+    appearance: none;
+    cursor: pointer;
+    transition:
+      background-color 0.2s,
+      border-color 0.2s;
+  }
+
+  .toggle::before {
+    content: '';
+    position: absolute;
+    top: 4px;
+    left: 4px;
+    width: 20px;
+    height: 20px;
+    border-radius: 7px;
+    background: var(--control);
+    transition:
+      translate 0.4s var(--spring),
+      background-color 0.2s;
+  }
+
+  .toggle:checked {
+    border-color: var(--action);
+    background: var(--action);
+  }
+
+  .toggle:checked::before {
+    background: var(--on-action);
+    translate: 22px 0;
   }
 
   .veil {
@@ -53,7 +146,7 @@
     overscroll-behavior: contain;
     /* Only seen in forced colours, which have no background to tell it from the page. */
     border: 1px solid transparent;
-    border-radius: 26px 26px 0 0;
+    border-radius: 34px 34px 0 0;
     background: var(--surface);
     color: var(--ink);
     animation: rise 0.5s var(--spring);
@@ -84,7 +177,25 @@
   @media (min-width: 560px) {
     .dialog {
       margin: auto;
-      border-radius: 26px;
+      border-radius: 34px;
     }
   }
+
+  .choice:has(:checked) {
+    animation: settle 0.45s var(--spring);
+  }
+}
+
+@keyframes settle {
+  from {
+    scale: 0.88;
+  }
+}
+
+/* The other theme comes in as a circle that grows from where it was asked for: see
+ * theme-change.ts. The browser would only fade it. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
 }

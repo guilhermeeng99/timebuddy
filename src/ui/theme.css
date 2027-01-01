@@ -1,15 +1,28 @@
 @import './font.css';
-/* Only the app's own files are scanned for class names. Left to itself, Tailwind
+/* The parts of Tailwind by name, for two reasons. Its reset is four times the one below. And
+ * `inline` writes each size in its class, instead of a variable and a sum. Together that is
+ * 1 KB of the first load.
+ *
+ * Only the app's own files are scanned for class names. Left to itself, Tailwind
  * reads the whole repository and turns words from the docs into CSS. */
-@import 'tailwindcss' source(none);
+@layer theme, base, components, utilities;
+@import 'tailwindcss/theme' layer(theme) theme(inline);
+@import './reset.css' layer(base);
+@import 'tailwindcss/utilities' layer(utilities) source(none);
 @import './tokens.css';
+@import './level.css';
+@import './sky.css';
+@import './talk.css';
 @import './board.css';
+@import './label.css';
+@import './hours.css';
 @import './lines.css';
-@import './panels.css';
+@import './tiles.css';
 @import './motion.css';
-@import './forced-colors.css';
 @source '../../app/index.html';
 @source './**/*.tsx';
+/* An attribute of SVG, and not the class: that one brings a dozen variables along. */
+@source not inline('transform');
 
 @theme inline {
   /* Tailwind's own palette is switched off, so a class can only name a token. */
@@ -24,19 +37,15 @@
   --color-ink-soft: var(--ink-soft);
   --color-action: var(--action);
   --color-on-action: var(--on-action);
-  --color-bar: var(--bar);
-  --color-on-bar: var(--on-bar);
+  --color-soft: var(--soft);
+  --color-sky: var(--sky);
+  --color-on-sky: var(--on-sky);
   --color-shared-hour: var(--shared-hour);
-  --color-on-shared-hour: var(--on-shared-hour);
   --color-now: var(--now);
-  --color-band-work: var(--band-work);
-  --color-on-band-work: var(--on-band-work);
-  --color-band-edge: var(--band-edge);
-  --color-on-band-edge: var(--on-band-edge);
-  --color-band-off: var(--band-off);
-  --color-band-night: var(--band-night);
 
-  --font-sans: 'Hanken Grotesk Variable', system-ui, sans-serif;
+  --font-sans: 'Figtree Variable', system-ui, sans-serif;
+  --font-display: 'Dela Gothic One', 'Arial Black', system-ui, sans-serif;
+  --font-display--letter-spacing: -0.015em;
 }
 
 @layer base {

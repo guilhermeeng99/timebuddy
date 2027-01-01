@@ -32,13 +32,13 @@ const halfOf = (page: Page, name: string) =>
     .locator('.board-label')
     .getByText(/^[AP]M$/);
 
-/** Where the yellow begins and ends on the ruler, in hours of the home city. */
+/** Where the green begins and ends on the ruler, in hours of the home city. */
 async function sharedHours(page: Page): Promise<number[]> {
   const ruler = await page.locator('.board-ruler-track').boundingBox();
-  const yellow = await page.locator('.board-shared').boundingBox();
-  if (!ruler || !yellow) throw new Error('no yellow on the ruler');
+  const green = await page.locator('.board-shared').boundingBox();
+  if (!ruler || !green) throw new Error('no green on the ruler');
   const hourAt = (x: number) => Math.round(((x - ruler.x) / ruler.width) * 240) / 10;
-  return [hourAt(yellow.x), hourAt(yellow.x + yellow.width)];
+  return [hourAt(green.x), hourAt(green.x + green.width)];
 }
 
 test.describe('the first visit', () => {
@@ -60,23 +60,17 @@ test.describe('the first visit', () => {
       await expect(halfOf(page, 'São Paulo')).toHaveText('AM');
     });
 
-    test('counts the hours like the clocks, on the ruler and in the dots', async ({ page }) => {
+    test('counts the hours like the clocks, on the ruler and in the bars', async ({ page }) => {
       await openApp(page, { cities: [SAO_PAULO, TOKYO] });
-      const ruler = page
-        .locator('.board-ruler-track > div')
-        .first()
-        .locator('> .board-ruler-number');
+      const ruler = page.locator(
+        '.board-ruler-track > div > .board-ruler-numbers > .board-ruler-number',
+      );
       const half = (name: string) =>
         ['12', ...Array.from({ length: 11 }, (_, i) => `${i + 1}`)].map((hour) => hour + name);
       await expect(ruler).toHaveText([...half('AM'), ...half('PM')]);
-      const work = row(page, 'São Paulo').locator('.board-dot-work');
+      const work = row(page, 'São Paulo').locator('.board-bar-work');
       await expect(work).toHaveText(['9', '10', '11', '12', '1', '2', '3', '4']);
-      await expect(row(page, 'Tokyo').locator('.board-dot-open')).toHaveText('10');
-      // The red dot stands on the edge of the ruler, below the letters.
-      const letters = await ruler.nth(10).locator('small').boundingBox();
-      const dot = await handle(page).locator('span').boundingBox();
-      if (!letters || !dot) throw new Error('nothing on the ruler');
-      expect(dot.y).toBeGreaterThan(letters.y + letters.height);
+      await expect(row(page, 'Tokyo').locator('.board-bead')).toHaveText('10');
     });
   });
 });
@@ -101,7 +95,7 @@ test.describe('the hours', () => {
     await expect(row(page, 'London')).toContainText('clock changed today');
   });
 
-  test('are yellow where everybody can talk, and the handle says so', async ({ page }) => {
+  test('are green where everybody can talk, and the handle says so', async ({ page }) => {
     await openApp(page, { cities: [SAO_PAULO, LISBON] });
     await expect(page.locator('.board-shared')).toHaveCount(1);
     expect(await sharedHours(page)).toEqual([8, 15]);
@@ -145,13 +139,15 @@ test.describe('choosing a moment', () => {
     await expect(clockOf(page, 'Lisbon')).toHaveText(/^13:20:\d\d$/);
   });
 
-  test('works with a touch or a click on a small dot, which shows its hour', async ({ page }) => {
+  test('works with a touch or a click on a low bar, and the bead shows its hour', async ({
+    page,
+  }) => {
     await openApp(page, { cities: [SAO_PAULO, TOKYO] });
     const hour = row(page, 'São Paulo').locator('.board-hour', { hasText: '07:00, off hours' });
     const isPhone = test.info().project.name === 'phone';
     await (isPhone ? hour.tap() : hour.click());
     await expect(clockOf(page, 'São Paulo')).toHaveText('07:30');
-    await expect(row(page, 'São Paulo').locator('.board-dot-open')).toHaveText('07');
+    await expect(row(page, 'São Paulo').locator('.board-bead')).toHaveText('07');
     await expect(handle(page)).toHaveAttribute('aria-valuetext', '07:30');
     await page.getByRole('button', { name: 'Back to now' }).click();
     await expect(clockOf(page, 'São Paulo')).toHaveText('10:20');
@@ -292,7 +288,7 @@ test.describe('settings', () => {
   test('start light even when the system is dark', async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'dark' });
     await openApp(page);
-    await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(241, 235, 252)');
+    await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(238, 247, 254)');
   });
 });
 
@@ -408,7 +404,7 @@ test('asks nothing from other sites, and fits the budget', async ({ page, baseUR
         [...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.family),
       ),
     )
-    .toContain('Hanken Grotesk Variable');
+    .toEqual(expect.arrayContaining(['Dela Gothic One', 'Figtree Variable']));
   const total = sizes.reduce((sum, size) => sum + size, 0);
   test
     .info()
@@ -418,21 +414,24 @@ test('asks nothing from other sites, and fits the budget', async ({ page, baseUR
   expect(outside).toEqual([]);
 });
 
-test('keeps the page still at 320 px, where only the hours scroll', async ({ page }) => {
+test('keeps the whole day on the screen at 320 px', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await openApp(page, { cities: [SAO_PAULO, LISBON, MUMBAI] });
   await expectNoSidewaysScroll(page);
   await expect(handle(page)).toBeInViewport();
+  const day = await page.locator('.board-ruler-track').boundingBox();
+  expect(day?.x).toBeGreaterThanOrEqual(0);
+  expect((day?.x ?? 0) + (day?.width ?? 0)).toBeLessThanOrEqual(320);
 });
 
-test('moving the hour does not draw the dots again', async ({ page }) => {
-  // The dots jump as the hour comes to them, and that has to leave them as they are too.
+test('moving the hour does not draw the bars again', async ({ page }) => {
+  // The beads jump as the hour comes to them, and that has to leave the bars as they are too.
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await openApp(page, { cities: [SAO_PAULO, LISBON, MUMBAI, TOKYO] });
   await handle(page).press('ArrowRight');
   const changed = await page.evaluate(async () => {
-    const dots = [...document.querySelectorAll('.board-hour:not([aria-hidden])')];
-    const kept = new WeakSet(dots);
+    const bars = [...document.querySelectorAll('.board-hour:not([aria-hidden])')];
+    const kept = new WeakSet(bars);
     let touched = 0;
     const observer = new MutationObserver((records) => {
       for (const { target } of records) {

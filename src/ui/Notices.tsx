@@ -68,7 +68,7 @@ function NoticeCard({ notice }: { notice: Notice }) {
       ref={box}
       // The border is only seen in forced colours, which have no background to show.
       // On a phone, a text that does not fit beside its button takes the whole width.
-      className={`pointer-events-auto flex max-w-xl items-center rounded-3xl border border-transparent bg-ink py-1.5 pr-1.5 pl-5 text-canvas shadow-ink/25 shadow-lg ${notice.action ? 'gap-x-4 max-[480px]:flex-wrap' : 'gap-x-2'}`}
+      className={`pointer-events-auto flex max-w-xl items-center rounded-[22px] border border-transparent bg-ink py-1.5 pr-1.5 pl-5 text-canvas floating ${notice.action ? 'gap-x-4 max-[480px]:flex-wrap' : 'gap-x-2'}`}
       onPointerEnter={() => hold(true)}
       onPointerLeave={() => hold(false)}
       onFocus={() => hold(true)}
@@ -80,7 +80,7 @@ function NoticeCard({ notice }: { notice: Notice }) {
         {notice.action && (
           <button
             type="button"
-            className="press -ml-3 min-h-11 rounded-full px-3 font-bold underline underline-offset-4 focus-visible:outline-canvas"
+            className="press -ml-3 min-h-11 rounded-xl px-3 font-bold underline underline-offset-4 focus-visible:outline-canvas"
             onClick={() => {
               close();
               notice.action?.run();
@@ -134,7 +134,7 @@ export function UnsavedWarning() {
   const { unsaved, untouched } = useOwnBoard();
   if (!unsaved && (untouched || !board.isTemporary)) return null;
   return (
-    <p role="alert" className="rounded-3xl border-[1.5px] border-control bg-surface px-5 py-3">
+    <p role="alert" className="tile px-5 py-3 font-semibold">
       {text.notice.unsaved}
     </p>
   );
@@ -153,10 +153,10 @@ export function PreviewBanner() {
   return (
     <section
       aria-label={text.preview.title}
-      className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-3xl border border-line bg-surface p-5"
+      className="tile flex flex-wrap items-center justify-between gap-x-6 gap-y-4 p-5"
     >
       <div>
-        <h2 className="font-bold text-lg leading-snug">{text.preview.title}</h2>
+        <h2 className="font-display text-lg leading-snug">{text.preview.title}</h2>
         <p className="text-ink-soft">{text.preview.body}</p>
       </div>
       <div className="flex flex-wrap gap-2.5">

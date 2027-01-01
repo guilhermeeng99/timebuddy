@@ -9,7 +9,7 @@ export function Digits({ time }: { time: string }) {
   return (
     <>
       <span className="sr-only">{time}</span>
-      <span aria-hidden className="tabular-nums">
+      <span aria-hidden className="digits">
         {[...time].map((digit, place) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: the place is what a digit is, and a new one there has to be a new element
           <Digit key={`${place}${digit}`}>{digit}</Digit>
