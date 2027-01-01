@@ -61,8 +61,9 @@ The page at the root of the site. Code: `index.html` and `src/site/`. Its string
       `Esc`, or leaving it, goes back to now. A screen reader hears the time, and that it
       works for everyone.
     * The minute that turns in the meantime takes away neither the hour nor the focus.
-12. The **sky** behind the question follows the hour shown at home: blue by day, peach at dusk
-    and dawn, ink at night.
+12. The tile of the question is **sky blue at every hour**. It followed the hour for a day, and
+    the owner, who opened it in the evening, did not want it peach. Only the app has a sky that
+    changes.
 
 ## Addresses
 
@@ -77,9 +78,22 @@ The page at the root of the site. Code: `index.html` and `src/site/`. Its string
 
 ## Look
 
-16. The page is a wall of large round tiles, 12 px apart, in flat colours: sky, white, peach and
-    ink, with a little grain. Titles begin light and end heavy. Nothing stands behind the words.
+16. The page is made of large round tiles, the cards 12 px apart, in flat colours: sky, white,
+    peach and ink, with a little grain. Titles begin light and end heavy. Nothing stands behind
+    the words.
     **Everything that is drawn is an hour.** See [design_system.md](design_system.md).
+    **The titles and the drawings speak.** What stands under them is one short line, or nothing
+    when the drawing already says it. The owner found the page with twice as many words too
+    wordy. A drawing that is hidden from a screen reader has a sentence only for it.
+    **Words and cards keep to a column of 1120 px**, or 70 of the page's own letters, as on the
+    owner's portfolio. On a narrower window the column leaves a margin that shrinks with it,
+    down to 12 px on a phone. Only colour goes on, to 12 px from the edges of the window: the
+    tile of the question, the dark one and the last one. What is written on them begins where
+    the cards begin, but on a phone it has the 18 px that every tile has inside. The dark one
+    and the last one stand further from the cards than the cards from each other, up to 52 px.
+    The sizes on the page follow the column and not the window, so nothing grows with a wider
+    screen. The one exception is the day at the end: from a window of 1280 px on, its 24 bars
+    go as far as the colour they stand on, and get a little taller as they get wider.
 17. On a window of 1440 x 900 and on a phone of 390 x 844, the first screen has the whole
     question, the button and the beginning of the live board. There is one large button in
     sight, never two: the one in the header is small and quiet, and a phone does not have it.
@@ -93,13 +107,13 @@ The page at the root of the site. Code: `index.html` and `src/site/`. Its string
 
 | Part | What is in it |
 | --- | --- |
-| The sky | The question, as large as the tile allows, and under it one row: what the app does, and the way in. On a phone they go one under the other |
-| The live board | A white card over the lower edge of the sky |
-| "One screen is enough" | Four tiles of different sizes: look, pick an hour, type it, let it choose. The first has three very large clocks, each with its level, and on a phone they are a list. The last has four large bars behind a green card, one for each city, with the hour it is there. Each has its mark under it, on the card |
+| The question | Large, on sky blue, and under it one row: what the app does, in one line, and the way in. On a phone they go one under the other |
+| The live board | A white card over the lower edge of that tile, as wide as the column. On a phone it is 8 px narrower on each side |
+| "One screen is enough" | Four tiles of different sizes: look, pick an hour, type it, let it choose. None has more words than its title and its drawing. The first has three very large clocks, each with its level, and on a phone they are a list. The last has four large bars behind a green card, one for each city, with the hour it is there. Each has its mark under it, on the card |
 | "The taller the hour, the better" | A day as a round clock of 24 bars, with midnight at the top. The length and the fill of a bar say the kind of hour, and the bar of now is apricot. In the middle is an hour and the name of its kind. On a phone the bars have an outline, and no number is under 11 px. Beside it, the four kinds and what they mean. Without JavaScript the middle has an hour of the example, and no bar is the one of now |
-| "Time zones are odd" | Two rows half an hour apart, and three reasons to trust the page |
+| "Time zones are odd" | Two rows half an hour apart, and three reasons to trust the page, with one line each |
 | "Send the time" and "Your cities" | The text that the app copies and its answer, as two bubbles of a chat. Then a bar for each of the twenty cities that fit and one more, the person's own, which has a ring around it |
-| "Which cities do you talk to?" | The way in again, and a whole day as 24 bars that stand on the lower edge of the tile |
+| "Which cities do you talk to?" | The way in again, and a whole day as 24 bars that stand on the lower edge of the tile, on a wide window from one side of it to the other |
 
 ## Movement
 
@@ -110,7 +124,7 @@ time is in `motion.ts`, both in `src/site/`.
 | What | How it moves |
 | --- | --- |
 | The live board, on opening | Every bar starts as low as the night, and the day opens from morning to night. The green of the sentence is drawn like a marker, and then green dots fly from the ruler, once |
-| An hour under the pointer | The ribbon it is in swells, in every row, and whole: one that swelled in parts would look broken. The string keeps up with a mouse and glides to a tap, whose beads jump from the top row down. The sky takes the colour of that hour |
+| An hour under the pointer | The ribbon it is in swells, in every row, and whole: one that swelled in parts would look broken. The string keeps up with a mouse and glides to a tap, whose beads jump from the top row down. |
 | A level | Springs to its new height when its kind of hour changes, one row a little after the other. It stretches when it is touched |
 | An hour that works for everyone | Dots fly from the knob as it enters one. While it goes on working, nothing else flies |
 | A clock | Only the digits that changed roll in |

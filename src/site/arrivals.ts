@@ -3,7 +3,7 @@ import { isStill, moveOnce } from './motion';
 /** What moves as it comes into sight: tiles and words rise, and drawings open. */
 const ARRIVING = [
   '.ways-title, .bento > .tile',
-  '.dial, .size-words h2, .size-words .lead, .legend > div, .size-words .note',
+  '.dial, .size-words h2, .legend > div, .size-words .note',
   '.care h2, .strip-row, .reasons > div',
   '.pair h2, .bubble, .crowd, .points li',
   '.closing h2, .closing .act, .skyline',

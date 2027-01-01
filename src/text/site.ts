@@ -3,7 +3,8 @@ import type { SiteCityCode } from '../site/cities';
 /**
  * What the landing page says. The app's own texts are in app.ts and panels.ts.
  *
- * A title is in two pieces: the first is written light and the second heavy.
+ * A title is in two pieces: the first is written light and the second heavy. The titles and the
+ * drawings speak: what stands under them has one short line, or none.
  */
 export const siteText = {
   meta: {
@@ -21,7 +22,7 @@ export const siteText = {
   hero: {
     /** One piece for each line of a phone. On a wide screen the last two share a line. */
     title: ['When can', 'everyone', 'talk?'],
-    body: 'Put your cities on one screen and see, hour by hour, when it is a good time to call.',
+    body: 'Your cities on one screen, hour by hour.',
   },
 
   board: {
@@ -46,31 +47,23 @@ export const siteText = {
     sameHour: 'same time',
     yesterday: 'yesterday',
     tomorrow: 'tomorrow',
-    liveNote: 'Live, from where you are. Here everyone works 9 to 5. In the app, you choose.',
-    liveNoteElsewhere: 'Live. Here everyone works 9 to 5. In the app, you choose.',
-    exampleNote:
-      'An example, on a day in January, with everyone working 9 to 5. In the app, you choose.',
+    liveNote: 'With everyone working 9 to 5.',
+    exampleNote: 'An example, on a day in January, with everyone working 9 to 5.',
   },
 
   ways: {
     title: ['One screen', 'is enough'],
-    look: {
-      title: 'Just look',
-      body: 'It is a world clock. Every city has its time, always in sight.',
-      example: 'An example, on a day in January.',
-    },
+    look: { title: 'Just look', example: 'An example, on a day in January.' },
     pick: {
       title: 'Pick an hour',
-      body: 'Now it is a comparison. Slide along the day and see what time that is everywhere, to the minute.',
+      /** Only for a screen reader, from which the drawing is hidden. */
+      heard: 'Slide along the day and read what time that is everywhere.',
     },
-    type: {
-      title: 'Or type it',
-      body: 'It converts too. Write “3pm in Lisbon” or “tomorrow 9am in Tokyo” and the whole screen goes there.',
-      typed: '3pm in Lisbon',
-    },
+    type: { title: 'Or type it', typed: '3pm in Lisbon' },
     best: {
       title: 'Or let it choose',
-      body: 'One button goes to the best hour for everyone.',
+      /** As above. */
+      heard: 'One button goes to the best hour for everyone.',
       some: (count: number, total: number) => `${count} of ${total} can talk`,
       all: 'Everyone can talk',
     },
@@ -78,51 +71,45 @@ export const siteText = {
 
   hours: {
     title: ['The taller the hour,', 'the better'],
-    body: 'One whole day, with midnight at the top. Point at an hour and see if it is a good one to call.',
-    work: { name: 'At work', body: 'The tallest. The best time to call.' },
-    edge: { name: 'Almost', body: 'One hour before or after. Somebody is usually around.' },
-    off: { name: 'Off work', body: 'Awake, but it is their own time.' },
-    night: { name: 'Night', body: 'The lowest. Let them sleep.' },
-    shared: {
-      name: 'Works for everyone',
-      body: 'Green, from the top of the board to the last city.',
-    },
+    work: { name: 'At work', body: 'Best time to call.' },
+    edge: { name: 'Almost', body: 'Just before or after.' },
+    off: { name: 'Off work', body: 'Their own time.' },
+    night: { name: 'Night', body: 'Let them sleep.' },
+    shared: { name: 'Works for everyone' },
     /** How many hours of a day are of one kind. */
     count: (hours: number) => `${hours} <small>hours</small>`,
-    yours: 'Nine to five is only where it starts. You set the working hours.',
+    yours: 'You set the working hours.',
   },
 
   care: {
     title: ['Time zones are odd.', 'Leave them to us.'],
     half: {
       title: 'Half hours sit where they belong',
-      body: (here: string, there: string) =>
-        `When it is ${here} in São Paulo, it is ${there} in Mumbai. So the whole row moves half a step to the side, and nothing is rounded.`,
+      body: 'Nothing is rounded.',
     },
     change: {
       title: 'Clock changes come with a warning',
-      body: 'When a city is about to move its clock, its row tells you how many days are left.',
+      body: 'You see how many days are left.',
     },
     rules: {
       title: 'Time zone rules checked every day',
-      body: 'Governments change them, sometimes at short notice. Every day we check ours against IANA, the body that keeps them.',
-      inUse: (release: string, date: string) => `In use: release ${release}, confirmed on ${date}.`,
+      body: 'Against IANA, their source.',
     },
   },
 
   send: {
     title: ['Send the time', 'already converted'],
-    link: 'A link that opens with your cities and the time you picked.',
-    text: 'The times as text, ready to paste into a chat.',
-    calendar: 'An event for Google Calendar, or an .ics file for any other.',
+    link: 'As a link',
+    text: 'As text for a chat',
+    calendar: 'As a calendar event',
     reply: (time: string) => `${time} here. Make it quick.`,
   },
 
   keep: {
     title: ['Your cities', 'stay with you'],
-    browser: 'Keep up to 20, plus your own. They are saved in your browser.',
-    account: 'Want them on another device? Sign in with Google, only if you like.',
-    choices: 'Light or dark, with a 12 or 24 hour clock.',
+    browser: 'Up to 20, saved in your browser',
+    account: 'On every device, if you sign in',
+    choices: 'Light or dark, 12 or 24 hours',
   },
 
   closing: { title: ['Which cities', 'do you talk to?'] },

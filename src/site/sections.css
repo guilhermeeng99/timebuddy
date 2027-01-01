@@ -5,6 +5,8 @@
   /* The ink of the other tiles, which is the same in both themes. */
   .care {
     --tile: var(--on-brand);
+    margin-block: var(--apart);
+    padding-block: calc(var(--pad) + var(--apart) / 2);
   }
 
   @container page (min-width: 42rem) {
@@ -81,17 +83,12 @@
   }
 
   .reasons h3 {
-    font-size: clamp(1.3125rem, 1.8cqi, 1.625rem);
+    font-size: 1.3125rem;
   }
 
   .reasons p {
     margin-top: 0.75rem;
     line-height: 1.45;
-  }
-
-  .reasons .fact {
-    color: var(--ink-soft);
-    font-size: 1rem;
   }
 
   /* --- Send and keep --------------------------------------------------------------- */
@@ -192,6 +189,7 @@
     display: grid;
     justify-items: start;
     gap: clamp(1.5rem, 3.8cqi, 4rem);
+    margin-top: var(--apart);
     padding-top: clamp(2.5rem, 7cqi, 7rem);
     padding-bottom: 0;
   }
@@ -206,6 +204,7 @@
     justify-self: stretch;
     display: grid;
     grid-template-columns: repeat(24, minmax(0, 1fr));
+    --curve: clamp(5px, 1.2cqi, 20px);
     gap: clamp(3px, 0.6cqi, 10px);
     height: max(7rem, 22cqi);
     margin-top: clamp(1rem, 3cqi, 3rem);
@@ -221,7 +220,18 @@
   .skyline .level::before {
     border-width: clamp(1px, 0.15cqi, 2px);
     border-bottom: 0;
-    border-radius: clamp(5px, 1.2cqi, 20px) clamp(5px, 1.2cqi, 20px) 0 0;
+    border-radius: var(--curve) var(--curve) 0 0;
+  }
+
+  /* Once the column is as wide as it gets, the day goes on as far as the colour it stands on, up
+   * to the round corners. Before that it would only miss the words by a few pixels. Its bars are
+   * wider there, so they are taller too. */
+  @container window (min-width: 80rem) {
+    .skyline {
+      --curve: calc(1.2cqi + var(--beyond) / 60);
+      height: calc(22cqi + var(--beyond) / 5);
+      margin-inline: calc(var(--round) - var(--beyond));
+    }
   }
 
   @container page (min-width: 50rem) {

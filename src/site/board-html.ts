@@ -47,11 +47,9 @@ export interface BoardLook {
 
 /** The board of the first screen, as the app draws it. */
 export function boardHtml(board: LiveBoard, look: BoardLook): string {
-  const isVisitor = board.rows[0]?.code === null;
-  const liveNote = isVisitor ? text.board.liveNote : text.board.liveNoteElsewhere;
   return `<p class="answer">${answerHtml(board, look)}</p>
 ${hoursHtml(board, look)}
-<p class="note">${look.now === null ? text.board.exampleNote : liveNote}</p>`;
+<p class="note">${look.now === null ? text.board.exampleNote : text.board.liveNote}</p>`;
 }
 
 /** The ruler and one row for each city, with what crosses them all. */

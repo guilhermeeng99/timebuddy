@@ -22,8 +22,9 @@ the colour of the browser's own bar, the web app manifest and the icons.
   the card that says who can talk, the bead on a good hour.
 * **Apricot `#F8532D` means "now"**, and is the hand of the mark. A button that deletes is not
   apricot: it says what it does and asks again.
-* **The sky at the top follows the hour on the screen** in the person's own city: blue by day,
-  peach early and late, ink at night. So a chosen hour is felt before it is read.
+* **The sky at the top of the app follows the hour on the screen** in the person's own city: blue
+  by day, peach early and late, ink at night. So a chosen hour is felt before it is read. The
+  landing page opens in sky blue at every hour.
 * The page is a very pale blue and what sits on it is white. There are no grey borders:
   a tile is told by its colour.
 * Large colours have a grain, `--grain`, so they look printed. Nothing else is drawn on them: a

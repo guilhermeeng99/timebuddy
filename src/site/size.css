@@ -12,10 +12,6 @@
   }
 
   .size h2 {
-    order: -2;
-  }
-
-  .size .lead {
     order: -1;
   }
 
@@ -249,7 +245,7 @@
 
   @container page (min-width: 64rem) {
     .size {
-      grid-template-columns: minmax(0, 9fr) minmax(0, 7fr);
+      grid-template-columns: minmax(0, 8fr) minmax(0, 7fr);
     }
 
     .size-words {

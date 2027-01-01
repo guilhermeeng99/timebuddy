@@ -46,6 +46,63 @@ test.describe('the drawings of the landing page', () => {
     }
   });
 
+  test('keep to a column with the words, and only colour goes on to the edges', async ({
+    page,
+  }) => {
+    const sides = await atEach(page, [320, 390, 768, 1024, 1180, 1280, 1440, 1710, 2560], () =>
+      page.evaluate(() => {
+        const sidesOf = (query: string) =>
+          [...document.querySelectorAll(query)].map((box) => {
+            const { left, right } = box.getBoundingClientRect();
+            return [left, document.documentElement.clientWidth - right] as const;
+          });
+        return {
+          cards: sidesOf('.bento, .size, .pair'),
+          colour: sidesOf('.hero, .care, .closing'),
+          words: sidesOf('h1, .pitch, .ways-title h2, .care h2, .closing h2, .foot > .brand'),
+          day: sidesOf('.skyline'),
+        };
+      }),
+    );
+    for (const [width, { cards, colour, words, day }] of sides) {
+      // As in a page whose column is 1120 px. It gets to that in a window of 1280.
+      const side = width < 768 ? 12 : Math.max(width * 0.035, (width - 1120) / 2);
+      for (const [left, right] of cards) {
+        expect(left, `a card at ${width} px`).toBeGreaterThan(side - 0.5);
+        expect(right, `a card at ${width} px`).toBeCloseTo(left, 1);
+        if (width >= 1280) expect(left, `a card at ${width} px`).toBeCloseTo(side, 1);
+      }
+      for (const edges of colour) expect(edges, `a wide tile at ${width} px`).toEqual([12, 12]);
+      // What is written on a wide tile begins where the cards do.
+      const [[begins] = [0]] = cards;
+      for (const [left] of words) {
+        expect(left, `words at ${width} px`).toBeGreaterThan(begins - 0.5);
+        if (width >= 768) expect(left, `words at ${width} px`).toBeCloseTo(begins, 1);
+      }
+      // The day at the end stands with the words, or well outside them and as far as its colour.
+      for (const [left, right] of day) {
+        expect(right, `the day at ${width} px`).toBeCloseTo(left, 1);
+        if (width >= 1280) expect(left, `the day at ${width} px`).toBeLessThan(60);
+        else if (width >= 768) expect(left, `the day at ${width} px`).toBeCloseTo(begins, 1);
+      }
+    }
+  });
+
+  test('say what is under a title in one line, where the cards stand side by side', async ({
+    page,
+  }) => {
+    const lines = await atEach(page, [1124, 1180, 1280, 1440, 1900], () =>
+      page.locator('.legend dd, .reasons p').evaluateAll((all) =>
+        all.flatMap((words) => {
+          const line = Number.parseFloat(getComputedStyle(words).lineHeight);
+          const count = Math.round(words.getBoundingClientRect().height / line);
+          return count > 1 ? [words.textContent] : [];
+        }),
+      ),
+    );
+    for (const [width, broken] of lines) expect(broken, `at ${width} px`).toEqual([]);
+  });
+
   test('leave the sentence of the first screen some air over the board', async ({ page }) => {
     const gaps = await atEach(page, WIDTHS, () =>
       page.evaluate(() => {
@@ -57,8 +114,8 @@ test.describe('the drawings of the landing page', () => {
     for (const [width, gap] of gaps) expect(gap, `at ${width} px`).toBeGreaterThan(24);
   });
 
-  test('fill the row of "One screen is enough", from a tablet on', async ({ page }) => {
-    const shares = await atEach(page, [700, 768, 1024, 1440, 1900], () =>
+  test('fill the row of "One screen is enough", from a small tablet on', async ({ page }) => {
+    const shares = await atEach(page, [744, 768, 1024, 1440, 1900], () =>
       page.locator('.ways-title').evaluate((row) => {
         const { left, width } = row.getBoundingClientRect();
         const pieces = [...row.querySelectorAll('h2 > *')].map((piece) => {
@@ -114,6 +171,20 @@ test.describe('the drawings of the landing page', () => {
       for (const [width, gap] of room) expect(gap, `at ${width} px`).toBeGreaterThanOrEqual(3);
     });
   }
+
+  test('keep the words of the green card apart from its time', async ({ page }) => {
+    const gaps = await atEach(page, [...WIDTHS, 744, 800, 1124, 1180, 1280], () =>
+      page.locator('.best').evaluate((box) => {
+        const [count, time] = ['.best-count', 'time'].map((query) => {
+          const words = document.createRange();
+          words.selectNodeContents(box.querySelector(query) ?? box);
+          return words.getBoundingClientRect();
+        });
+        return count && time ? time.left - count.right : 0;
+      }),
+    );
+    for (const [width, gap] of gaps) expect(gap, `at ${width} px`).toBeGreaterThan(12);
+  });
 
   test('have each mark of the green card under its own bar', async ({ page }) => {
     const apart = await atEach(page, [...WIDTHS, 700], () =>

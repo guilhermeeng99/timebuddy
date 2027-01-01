@@ -4,7 +4,7 @@
   .board {
     --pad: clamp(18px, 3cqi, 44px);
     z-index: 2;
-    margin: calc(-9rem - 12px) clamp(8px, 2.6cqi, 40px) 0;
+    margin: calc(-9rem - 12px) max(0px, 20px - var(--side)) 0;
     padding-block: clamp(20px, 2.6cqi, 38px) clamp(18px, 2cqi, 28px);
     border-radius: clamp(24px, 2.6cqi, 38px);
     container: board / inline-size;
@@ -195,7 +195,7 @@
 
   @container board (min-width: 62rem) {
     .grid {
-      --label: clamp(20rem, 26cqi, 22.5rem);
+      --label: 20rem;
       --track: 72px;
       --tall: 58px;
       --middle: 44px;
@@ -215,7 +215,7 @@
     }
 
     .board .words time {
-      font-size: clamp(1.75rem, 2.2cqi, 2.125rem);
+      font-size: 1.75rem;
     }
 
     .date {
@@ -274,23 +274,7 @@
     }
 
     .pick .words time {
-      font-size: clamp(2.25rem, 3.4cqi, 3.25rem);
-    }
-  }
-
-  /* As tall as its two neighbours, and the bars take what that leaves. */
-  @container page (min-width: 80rem) {
-    .pick .grid {
-      --track: 120px;
-      --tall: 112px;
-      --middle: 86px;
-      --low: 58px;
-      --lowest: 42px;
-      --end: 22px;
-    }
-
-    .pick .row + .row {
-      margin-top: 3.25rem;
+      font-size: 2.25rem;
     }
   }
 }

@@ -17,16 +17,8 @@ const ALMOST_THERE_MS = 240;
 
 type How = 'slide' | 'tap' | 'key';
 
-/** Hears what hour it is at home at the time shown. */
-type Seen = (localHour: number) => void;
-
 /** The live board on the screen: the present, or the hour somebody points at. */
-export function createScreenBoard(
-  box: HTMLElement,
-  home: BoardPlace,
-  clock: ClockFormat,
-  seen: Seen,
-) {
+export function createScreenBoard(box: HTMLElement, home: BoardPlace, clock: ClockFormat) {
   let now = 0;
   let board: LiveBoard | null = null;
   let picked: number | null = null;
@@ -54,14 +46,12 @@ export function createScreenBoard(
   /** Points at the hour on the screen: the string, the knob, the beads and the keyboard's range. */
   function mark(shown: LiveBoard): HTMLElement[] {
     const at = picked ?? now;
-    const local = zones.localAt(home.zoneId, at);
-    const time = formatClock(local, clock);
+    const time = formatClock(zones.localAt(home.zoneId, at), clock);
     box.classList.toggle('stirred', picked !== null);
     box.dataset.hour = works(picked) ? 'works' : picked === null ? 'now' : 'picked';
     const moved = pointRows(box, shown, at, clock);
     const knob = box.querySelector('.knob b');
     if (knob) knob.textContent = picked === null ? text.board.now : time;
-    seen(local.hour);
     const range = box.querySelector<HTMLInputElement>('.range');
     if (range) {
       range.value = String((at - shown.day.from) / MINUTE);

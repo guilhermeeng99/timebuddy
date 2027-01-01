@@ -69,6 +69,25 @@ describe('fillPage', () => {
     expect([...bars.matchAll(/<b>(\d+)</g)].map(([, hour]) => hour)).toEqual(['8', '11', '2', '4']);
   });
 
+  it('lets the titles and the drawings speak', () => {
+    const seen = page.replace(/<(p|span) class="sr-only">.*?<\/\1>/g, '');
+    const lines = [...seen.matchAll(/<(p|dd|li)(?: [^>]*)?>([^<]+)<\/\1>/g)].map(
+      ([, , line]) => line,
+    );
+    expect(lines).toContain('Your cities on one screen, hour by hour.');
+    expect(lines.filter((line = '') => line.split(' ').length > 13)).toEqual([]);
+    // From the second title on, which is all of the page but the live board.
+    const below = seen.split('class="ways"')[1]?.replace(/<(h2|h3|dt)>.*?<\/\1>/g, '') ?? '';
+    const running = [...below.matchAll(/<(p|dd|li|span)(?: [^>]*)?>([^<]+)</g)];
+    const count = running.flatMap(([, , line = '']) => line.match(/[a-z]{2,}/gi) ?? []).length;
+    expect(count).toBeLessThan(100);
+  });
+
+  it('tells a screen reader what the drawings that are hidden from it show', () => {
+    expect(words).toContain('Pick an hour Slide along the day');
+    expect(words).toContain('Or let it choose One button goes to the best hour');
+  });
+
   it('keeps long dashes out of the sentences', () => {
     expect(words).not.toMatch(/[—–]/);
   });

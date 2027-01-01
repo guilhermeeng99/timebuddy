@@ -225,7 +225,7 @@ test.describe('its movement', () => {
     await page.locator('#board .grid').scrollIntoViewIfNeeded();
     await page.mouse.move(...(await pointAt(page, 8.5)));
     await expect(clocksOf(page).first()).toHaveText('08:30');
-    // Not one that was asked for just now, either: the levels, the sky and the string jump.
+    // Not one that was asked for just now, either: the levels and the string jump.
     expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
     await scrollToTheEnd(page);
     const moving = await page.evaluate(() => document.getAnimations().length);

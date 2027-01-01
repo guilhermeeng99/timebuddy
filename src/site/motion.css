@@ -181,14 +181,6 @@
         scale 0.4s var(--spring);
     }
 
-    /* --- The sky over the question -------------------------------------------------------- */
-
-    .hero {
-      transition:
-        background-color 0.7s,
-        color 0.4s;
-    }
-
     /* --- The day opens, from morning to night ------------------------------------------- */
 
     /* On the first screen no words start hidden: all the bars begin as low as the night. */

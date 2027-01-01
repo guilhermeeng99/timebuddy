@@ -56,7 +56,7 @@ ${property('image:alt', text.meta.imageAlt)}
 <meta name="twitter:image" content="${IMAGE}" />`;
 }
 
-const bodyHtml = (): string => `<div class="page">
+const bodyHtml = (): string => `<div class="window"><div class="page">
 <main>
 ${heroHtml()}
 ${boardSectionHtml()}
@@ -66,24 +66,24 @@ ${careHtml()}
 ${sendHtml()}
 ${closingHtml()}
 </main>
-${footerHtml()}</div>`;
+${footerHtml()}</div></div>`;
 
 const openLink = (name: string, words: string): string =>
   `<a class="${name}" href="./app/">${words}</a>`;
 
-const actHtml = (): string =>
-  `<p class="act">${openLink('button', text.open + iconHtml('go'))}<span>${text.free}</span></p>`;
+const actHtml = (rest = ''): string =>
+  `<p class="act">${openLink('button', text.open + iconHtml('go'))}${rest}</p>`;
 
 const brandHtml = (): string =>
   '<p class="brand"><img src="./src/ui/icon.svg" alt="" width="48" height="48" />TimeBuddy</p>';
 
-/** The sky over the visitor, a question as large as it goes, and the way in. */
+/** A question as large as it goes, and the way in. */
 function heroHtml(): string {
   const [first, second, last] = text.hero.title;
-  return `<section class="tile sky hero" data-sky="day">
+  return `<section class="tile wide sky hero">
 <div class="masthead">${brandHtml()}${openLink('button small', text.openShort)}</div>
 <h1><span>${first}</span> <span>${second} <span class="last">${last}</span></span></h1>
-<div class="pitch"><p>${text.hero.body}</p>${actHtml()}</div>
+<div class="pitch"><p>${text.hero.body}</p>${actHtml(`<span>${text.free}</span>`)}</div>
 </section>`;
 }
 
@@ -95,7 +95,7 @@ function boardSectionHtml(): string {
 /** A whole day stands on the lower edge of the last tile, one bar for each hour. */
 function closingHtml(): string {
   const bars = Array.from({ length: 24 }, (_, hour) => levelHtml(bandOf(hour), { at: hour + 0.5 }));
-  return `<section class="tile peach closing">
+  return `<section class="tile wide peach closing">
 <h2>${titleHtml(text.closing.title)}</h2>${actHtml()}
 <div class="skyline" aria-hidden="true">${bars.join('')}</div></section>`;
 }

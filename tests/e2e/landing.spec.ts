@@ -51,20 +51,27 @@ test.describe('for somebody in São Paulo', () => {
     expect(await beadAt(page, 3)).toBeCloseTo(13, 1);
   });
 
-  test('gives every city the level of its hour, and the sky the colour of home', async ({
-    page,
-  }) => {
+  test('gives every city the level of its hour', async ({ page }) => {
     await openAtNow(page);
-    const sky = page.locator('.hero');
     expect(await bandsOf(page, '#board li .level')).toEqual(['work', 'work', 'off', 'off']);
-    await expect(sky).toHaveAttribute('data-sky', 'day');
     await hourPicker(page).fill(String(8 * 60));
     expect(await bandsOf(page, '#board li .level')).toEqual(['edge', 'work', 'work', 'work']);
-    await hourPicker(page).fill(String(19 * 60));
-    await expect(sky).toHaveAttribute('data-sky', 'dusk');
     await hourPicker(page).fill(String(23 * 60));
-    await expect(sky).toHaveAttribute('data-sky', 'night');
     expect(await bandsOf(page, '#board li .level')).toEqual(['night', 'night', 'night', 'off']);
+  });
+
+  test('opens in the same blue at every hour', async ({ page }) => {
+    await openAtNow(page);
+    const colours = () =>
+      page.locator('.hero').evaluate((tile) => {
+        const { backgroundColor, color } = getComputedStyle(tile);
+        return `${color} on ${backgroundColor}`;
+      });
+    for (const hour of [3, 7, 12, 19, 23]) {
+      await hourPicker(page).fill(String(hour * 60));
+      // The ink of the brand on its sky blue.
+      expect(await colours(), `at ${hour}`).toBe('rgb(0, 37, 53) on rgb(162, 216, 255)');
+    }
   });
 
   for (const [width, height] of [
@@ -102,21 +109,13 @@ test.describe('for somebody in São Paulo', () => {
     expect((await request.get(name)).headers()['content-type']).toBe('image/png');
   });
 
-  test('draws the ring of the focus so it can be seen on any sky, and on peach', async ({
-    page,
-  }) => {
+  test('draws the ring of the focus so it can be seen on blue and on peach', async ({ page }) => {
     await openAtNow(page);
-    for (const [hour, tile] of [
-      [12, '.hero'],
-      [19, '.hero'],
-      [23, '.hero'],
-      [23, '.closing'],
-    ] as const) {
-      await hourPicker(page).fill(String(hour * 60));
+    for (const tile of ['.hero', '.closing']) {
       // Pressed on the keyboard, so the browser draws a ring for what has the focus next.
       await page.keyboard.press('Shift');
       await page.locator(`${tile} .button`).last().focus();
-      expect(await ringContrast(page.locator(tile)), `${tile} at ${hour}`).toBeGreaterThan(3);
+      expect(await ringContrast(page.locator(tile)), tile).toBeGreaterThan(3);
     }
   });
 

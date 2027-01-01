@@ -1,7 +1,6 @@
 import { defaultPreferences } from '../preferences/preferences';
 import { deviceZone } from '../time/browser';
 import { createClock } from '../time/clock';
-import { skyAt } from '../time/sky';
 import { zones } from '../time/zone-table';
 import { watchArrivals, whenSeen } from './arrivals';
 import { clocksHtml } from './board-html';
@@ -44,11 +43,7 @@ function drawPresent({ rows }: LiveBoard, utcInstant: number): void {
 
 function startBoard(box: HTMLElement): void {
   const clock = createClock();
-  const hero = find('.hero');
-  const board = createScreenBoard(box, home, format, (localHour) => {
-    // The sky over the question is the one of the hour shown.
-    if (hero) hero.dataset.sky = skyAt(localHour);
-  });
+  const board = createScreenBoard(box, home, format);
   const draw = () => drawPresent(board.show(clock.now()), clock.now());
   draw();
   clock.subscribe(draw);

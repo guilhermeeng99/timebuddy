@@ -130,26 +130,19 @@ export function bestHtml(zones: Zones, clock: ClockFormat): string {
 
 /* --- Half an hour --------------------------------------------------------- */
 
-/** 9:00 in São Paulo, which the sentence and the drawing about half hours are at. */
+/** 9:00 in São Paulo, which the drawing about half hours is at. */
 const nine = (zones: Zones): number => exampleDay(zones).from + 9 * HOUR;
-
-/** 9:00 in São Paulo and what Mumbai shows then. */
-export function nineOClock(zones: Zones, clock: ClockFormat): [here: string, there: string] {
-  const read = (code: SiteCityCode) =>
-    formatClock(zones.localAt(place(code).zoneId, nine(zones)), clock);
-  return [read('sao-paulo'), read('mumbai')];
-}
 
 /** The two rows that show why half an hour matters, and one string through both. */
 export function halfHourHtml(zones: Zones, clock: ClockFormat): string {
   const drawn = exampleDay(zones);
   const at = nine(zones);
-  const [here, there] = nineOClock(zones, clock);
-  const row = (code: SiteCityCode, time: string) => {
+  const row = (code: SiteCityCode) => {
     const { hours } = rowOf(zones, place(code), drawn);
+    const time = formatClock(zones.localAt(place(code).zoneId, at), clock);
     const content =
       lineHtml('string', at, drawn) + barsHtml(hours, drawn, clock) + knobHtml(at, time, drawn);
     return `<div class="strip-row"><p>${text.cities[code]}</p>${trackHtml(content, 'strip')}</div>`;
   };
-  return `<div class="strips" style="${hoursOf(drawn)}">${row('sao-paulo', here)}${row('mumbai', there)}</div>`;
+  return `<div class="strips" style="${hoursOf(drawn)}">${row('sao-paulo')}${row('mumbai')}</div>`;
 }

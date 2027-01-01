@@ -1,12 +1,26 @@
 /* What every part of the page is made of: tiles of flat colour, levels and buttons. The
  * parts come after it, and change what they need. */
+
+/* What the window leaves on each side of the column. It is a length, and not the words that
+ * count it: a wide tile is inside the column, where those would count the column. */
+@property --side {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 12px;
+}
+
 @layer components {
-  /* The page is a wall of tiles, a hair apart. */
+  .window {
+    container: window / inline-size;
+  }
+
+  /* Words and cards keep to a column, and so do the sizes of everything in it. Counted by the
+   * container and not in vw, which would forget the bar that scrolls the page. */
   .page {
+    --side: max(12px, 5.5cqi - 12px, (100cqi - 70rem) / 2);
     container: page / inline-size;
-    max-width: 1704px;
-    margin-inline: auto;
-    padding: 12px;
+    margin-inline: var(--side);
+    padding-block: 12px;
   }
 
   .page main {
@@ -25,6 +39,16 @@
     border-radius: var(--round);
     background: var(--grain), var(--tile);
     color: var(--on-tile);
+  }
+
+  /* Only its colour leaves the column. What it says begins where the cards begin, but on a
+   * phone, where it is a tile like the others and has the room inside that they have. */
+  .wide {
+    --beyond: calc(var(--side) - 12px);
+    /* Further from the cards than they are from each other, once it is wider than they are. */
+    --apart: min(var(--beyond), 2.5rem);
+    margin-inline: calc(-1 * var(--beyond));
+    padding-inline: max(18px, var(--beyond));
   }
 
   .sky {
@@ -73,12 +97,6 @@
   .note {
     font-size: 1rem;
     text-wrap: balance;
-  }
-
-  .lead {
-    max-width: 34rem;
-    font-size: clamp(1.125rem, 1.6cqi, 1.5rem);
-    line-height: 1.4;
   }
 
   .icon {
@@ -183,7 +201,7 @@
   }
 
   .foot {
-    padding: 1.75rem clamp(8px, 3cqi, 48px) 1rem;
+    padding: 1.75rem max(0px, 24px - var(--side)) 1rem;
   }
 
   /* Paper leaves every background out, and the hours are drawn with them. */
