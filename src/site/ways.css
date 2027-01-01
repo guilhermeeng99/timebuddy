@@ -228,7 +228,7 @@
   .best-count,
   .best time {
     font-family: var(--display);
-    font-size: min(4.6cqi, clamp(1.0625rem, 1.7cqi, 1.5rem));
+    font-size: min(4.4cqi, clamp(1.0625rem, 1.7cqi, 1.5rem));
     line-height: 1.1;
     letter-spacing: -0.02em;
     white-space: nowrap;
@@ -313,7 +313,7 @@
     /* The card is half of the page here, and its words and its time stand in one line. */
     .best-count,
     .best time {
-      font-size: clamp(0.9375rem, 2.2cqi, 1.25rem);
+      font-size: clamp(0.875rem, 2.1cqi, 1.25rem);
     }
 
     .best .meter i {
