@@ -133,8 +133,11 @@
 
   .sky-greeting span {
     display: block;
+    /* Room for the tail of a "g", which goes below its line. */
+    margin-bottom: -0.2em;
+    padding-bottom: 0.2em;
     overflow: hidden;
-    font-size: min(22px, 7.7cqi);
+    font-size: min(22px, 7.5cqi);
     text-overflow: ellipsis;
   }
 
@@ -210,8 +213,9 @@
       gap: 20px 24px;
     }
 
+    /* As wide as its words, which are wider on some systems: in two lines it pushed the board. */
     .sky-day {
-      grid-template-columns: 256px 150px;
+      grid-template-columns: 256px auto;
       justify-items: start;
     }
 
@@ -221,9 +225,11 @@
 
     .sky-greeting {
       overflow: hidden;
-      margin-top: 18px;
-      /* "Good afternoon, Bandar Seri Begawan" is the longest there is. */
-      font-size: min(25px, 4.85cqi);
+      margin-block: 18px -0.2em;
+      padding-bottom: 0.2em;
+      /* "Good afternoon, Bandar Seri Begawan" is the longest there is. Linux gives every letter
+       * a whole number of pixels, which makes it up to 2% wider than elsewhere. */
+      font-size: min(25px, 4.7cqi);
       text-overflow: ellipsis;
     }
 

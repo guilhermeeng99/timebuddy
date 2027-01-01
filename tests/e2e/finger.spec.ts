@@ -32,6 +32,15 @@ test.describe('with a finger', () => {
     return { touch, slide };
   }
 
+  /** Waits until the page has been in one place for ten frames. */
+  const stopSliding = (page: Page) =>
+    page.evaluate(async () => {
+      for (let still = 0, last = scrollY; still < 10; last = scrollY) {
+        await new Promise((done) => requestAnimationFrame(done));
+        still = scrollY === last ? still + 1 : 0;
+      }
+    });
+
   /** Lisbon in the air, over Mumbai. Tells where the finger is. */
   async function pullByTheGrip(page: Page) {
     const { touch, slide } = await fingersOn(page);
@@ -120,7 +129,10 @@ test.describe('with a finger', () => {
     await touch('touchEnd');
     await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(50);
     await expect(handle(page)).toHaveAttribute('aria-valuetext', /^now/);
+    // While the page still slides, a tap only stops it.
+    await stopSliding(page);
     await page.evaluate(() => scrollTo(0, 0));
+    await nextFrame(page);
     await page.touchscreen.tap(start.x, start.y);
     await expect(handle(page)).toHaveAttribute('aria-valuetext', /^0[23]:/);
   });

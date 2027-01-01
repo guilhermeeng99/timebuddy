@@ -30,6 +30,9 @@
   .board-name {
     display: -webkit-box;
     max-width: 100%;
+    /* The tail of a "g" goes below its line, and would be cut with what does not fit. */
+    margin-bottom: -0.2em;
+    padding-bottom: 0.2em;
     overflow: hidden;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;

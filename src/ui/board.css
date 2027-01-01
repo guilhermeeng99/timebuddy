@@ -310,7 +310,7 @@
 
   @container board (min-width: 940px) {
     .board {
-      --label: 346px;
+      --label: 352px;
       --track: 84px;
     }
 

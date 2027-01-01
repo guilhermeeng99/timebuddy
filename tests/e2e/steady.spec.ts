@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import {
   cityButton,
   handle,
@@ -150,13 +150,13 @@ for (const width of [320, 346, 360, 390, 768, 960, 1100, 1280, 1440]) {
           rows: Math.round(
             node.clientHeight / Number.parseFloat(getComputedStyle(node).lineHeight),
           ),
-          // The tails of the letters take a pixel or two more than the line.
+          // Also the tail of a "p", which goes below its line.
           hidden: Math.max(
             node.scrollWidth - node.clientWidth,
             node.scrollHeight - node.clientHeight,
           ),
         }));
-        expect(hidden, name).toBeLessThan(5);
+        expect(hidden, name).toBeLessThanOrEqual(1);
         expect(rows, name).toBeLessThanOrEqual(name.split(' ').length);
       }
     });
@@ -187,6 +187,30 @@ for (const width of [320, 390, 640, 768, 900, 944, 1160]) {
       ),
     );
     expect(isCut).toBe(false);
+  });
+}
+
+// Linux gives every letter a whole number of pixels, so words come out wider there than on a Mac.
+// This asks for the same room everywhere, and does not wait for a Linux to find out.
+for (const width of [640, 900, 960]) {
+  test(`has room for wider letters, at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 700 });
+    const home = line('bandar', 'Asia/Brunei', 'Bandar Seri Begawan');
+    const other = line('srednekolymsk', 'Asia/Srednekolymsk', 'Srednekolymsk');
+    await openApp(page, { cities: [home, other], now: '2026-12-30T06:00:00Z' });
+    await page.addStyleTag({
+      content: `#back-to-now, .sky-greeting { letter-spacing: 0.2px }
+        .board-name { letter-spacing: -0.1px }`,
+    });
+    const spare = (target: Locator) =>
+      target.evaluate((node) => node.clientWidth - node.scrollWidth);
+    expect(await spare(page.locator('.sky-greeting'))).toBe(0);
+    const { height } = (await cityButton(page, 'Srednekolymsk').boundingBox()) ?? { height: 0 };
+    expect(height).toBeLessThan(30);
+    const before = await topOf(page);
+    await handle(page).press('PageUp');
+    await expect(page.locator('#back-to-now')).toBeVisible();
+    expect(await topOf(page)).toBe(before);
   });
 }
 

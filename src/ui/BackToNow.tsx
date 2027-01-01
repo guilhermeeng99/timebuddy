@@ -24,7 +24,7 @@ function WayBack() {
       ref={button}
       look="sky"
       id="back-to-now"
-      className="pop shrink-0 max-sm:w-[44px] max-sm:px-0"
+      className="pop shrink-0 whitespace-nowrap max-sm:w-[44px] max-sm:px-0"
       onClick={goBack}
     >
       <RotateCcw size={18} aria-hidden />
